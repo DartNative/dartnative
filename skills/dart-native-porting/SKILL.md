@@ -33,8 +33,10 @@ dependencies:
   # dartnative_skia: ^1.0.0   # GPU canvas, about 9 MB on iPhone; two steps, see docs/skia.md
 ```
 
-- [ ] Remove `flutter:` sdk dependency and `flutter_test:` (and delete the
-      scaffold `test/widget_test.dart`).
+- [ ] Remove `flutter:` sdk dependency and `flutter_test:`. Port widget
+      tests to `package:dartnative/testing.dart` with `test: ^1.25.0` in
+      `dev_dependencies` (docs/testing.md); delete the scaffold
+      `test/widget_test.dart`.
 - [ ] Remove packages that reach into Flutter's renderer or web layer —
       they cannot work: `go_router` (use `Navigator` + `registerRoutes`),
       anything importing `RenderObject`/`flutter_web_plugins`.

@@ -128,6 +128,9 @@ final stop = effect(() {
 For `StatefulWidget`, dartnative supports Flutter's core lifecycle hooks:
 `initState()`, `didChangeDependencies()`, `didUpdateWidget()`, and `dispose()`.
 
+`dispose()` runs on the states below first, as in Flutter, so what a state
+owns, such as a controller, is still there when its children are disposed.
+
 `didChangeDependencies()` runs after `initState()` on first build, and runs
 again whenever an inherited dependency (for example `Provided<T>`) notifies.
 

@@ -84,8 +84,11 @@ if (photos.isLimited) {
 
 ### iOS
 
-For every permission you request, add its usage-description key to `ios/Runner/Info.plist` —
-iOS shows it in the prompt and rejects apps that prompt without one:
+For every permission you request, add its usage-description key to `ios/Runner/Info.plist`.
+iOS shows it in the prompt, and the key also puts the permission's code in your app: each
+permission with a key is its own small library, linked only when its key is there. Apple
+refuses an upload whose code uses a protected API without its key, so your app carries only
+the permissions it declares.
 
 | Permission | Info.plist key |
 |---|---|
@@ -95,6 +98,10 @@ iOS shows it in the prompt and rejects apps that prompt without one:
 | `location`, `locationWhenInUse` | `NSLocationWhenInUseUsageDescription` |
 | `contacts` | `NSContactsUsageDescription` |
 | `notification` | *(none)* |
+
+A permission whose key is missing is not in the build: asking for it prints a warning that
+names the key, and it answers `denied`. This needs a recent `dn`; run `dn upgrade` when
+`dn pub get` or that warning asks you to.
 
 `storage` and `videos` have no iOS equivalent and always resolve to `granted`.
 

@@ -12,14 +12,16 @@ ARB-to-Dart localisation code generator for DartNative apps — a drop-in replac
 - **Same generated API** — `S.of(context)` and `S.delegate` are identical
   (`supportedLocales` lives on the delegate: `S.delegate.supportedLocales`);
   existing app code needs no changes beyond swapping the dependency.
-- **Familiar** — `dart run dartnative_intl:generate`, like `intl_utils`.
+- **One command** — `dn run-tool dartnative_intl:generate`, the DartNative
+  equivalent of `intl_utils`' own generate step.
 
 ## Highlights
 
-- **`dart run dartnative_intl:generate`** — reads your ARB files and generates the full
+- **`dn run-tool dartnative_intl:generate`** — reads your ARB files and generates the full
   l10n class tree.
 - **`Locale`, `LocalizationsDelegate`, `Localizations`** — pure-Dart runtime shims
-  included so generated code compiles with no extra dependencies.
+  included so generated code compiles with no extra dependencies. `Locale` is
+  Flutter's own, the one `showDatePicker(locale:)` takes.
 - **Localizely support** — optional download step pulls ARBs from Localizely before
   generating (same as upstream).
 
@@ -56,7 +58,7 @@ lib/l10n/intl_pt.arb
 Run the generator:
 
 ```bash
-dart run dartnative_intl:generate
+dn run-tool dartnative_intl:generate
 ```
 
 Use the generated class in your app:

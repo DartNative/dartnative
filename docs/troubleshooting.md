@@ -248,7 +248,7 @@ dev_dependencies:
   #   sdk: flutter        ← DELETE
 ```
 
-Also delete `test/widget_test.dart` and the `test/` directory if they only contain the Flutter scaffold counter test. Then re-run `dn pub get`.
+Then re-run `dn pub get`. Widget tests written with `flutter_test` port to `package:dartnative/testing.dart` ([testing](testing.md)); the counter test a new Flutter app comes with can simply be deleted.
 
 ---
 
@@ -274,6 +274,38 @@ Remove the offending package and replace its functionality:
 |---|---|
 | `go_router` | `Navigator.push` / `Navigator.pop` / `Navigator.popUntil` |
 | Other packages with `flutter_web_plugins` dependency | Check each individually |
+
+---
+
+## `dn pub get` fails: a package "requires SDK version"
+
+### Symptom
+
+```
+The current Dart SDK version is 3.12.2.
+
+Because <app> depends on some_package 2.0.0 which requires SDK version
+>=3.13.0 <4.0.0, version solving failed.
+```
+
+### Root cause
+
+Each DartNative release comes with one version of Dart, and each package
+names the oldest Dart it works with. `dn doctor` prints the Dart you have,
+and the notes of each release name the Dart it comes with.
+
+### Fix
+
+Use the newest version of the package that works with your Dart. On
+pub.dev, a package's Versions tab lists the Dart each version needs; add
+that version with `dn pub add some_package:1.4.0`. Once a DartNative release
+with a newer Dart is out, `dn upgrade` installs it and the newer package
+resolves.
+
+Going back to an older release with `dn use` or `dn downgrade` can stop the
+same way on your own app: a new app's `environment: sdk:` line asks for the
+Dart it was created with. Lower that line to the older release's Dart, and
+use package versions that work with it.
 
 ---
 
@@ -706,14 +738,18 @@ code from the new file. Removing or renaming a file can fail the same way.
 
 An app builds a plugin it takes by path from the plugin's own sources,
 through CocoaPods, and the list of files that build compiles is written
-when `pod install` runs. `dn run` runs `pod install` again when the app's
-Podfile or its set of plugins changes, not when a file inside a plugin
+when `pod install` runs. An older `dn` runs `pod install` again when the
+app's Podfile or its set of plugins changes, not when a file inside a plugin
 does, so the build keeps the old list. A plugin from dartpub never meets
 this: its native code arrives built.
 
 ### Fix
 
-Run `pod install` in the app's `ios` folder, then build again:
+Run `dn upgrade`. `dn` now runs `pod install` by itself when a file of such a
+plugin is added, removed or renamed.
+
+Without upgrading, run `pod install` in the app's `ios` folder, then build
+again:
 
 ```bash
 cd example/ios && pod install && cd ../..

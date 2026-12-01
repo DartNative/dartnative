@@ -1331,10 +1331,10 @@ save hours:
   `ios/Podfile.lock`, re-run `dn pub get`, then `pod install`. Never add
   manual `pod 'dartnative_…'` lines — pods are auto-discovered; manual
   entries cause "multiple dependencies with different sources".
-- **iOS, a Swift file added, removed or renamed:** run `pod install` in the
-  example's `ios` folder before the next build. Until then the example
-  builds the plugin's old file list and fails with "Cannot find '…' in
-  scope" (see [troubleshooting.md](troubleshooting.md)).
+- **iOS, a Swift file added, removed or renamed:** the next `dn` build runs
+  `pod install` by itself. If it fails with "Cannot find '…' in scope", your
+  `dn` is older than this: run `dn upgrade`
+  (see [troubleshooting.md](troubleshooting.md)).
 
 ### Read the registry from your own tools
 

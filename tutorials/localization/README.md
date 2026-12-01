@@ -14,7 +14,7 @@ dn run
 - [`l10n/`](l10n/) — one ARB file per language. `intl_en.arb` is the source
   of truth: every key you add there gets a method on `S`.
 - [`lib/generated/`](lib/generated/) — written by
-  `dart run dartnative_intl:generate` from the ARB files. Never edit by
+  `dn run-tool dartnative_intl:generate` from the ARB files. Never edit by
   hand; regenerate after every change to a `.arb`.
 - [`lib/state/language_provider.dart`](lib/state/language_provider.dart) —
   the current language, saved in SharedPreferences and restored on the next
@@ -30,6 +30,6 @@ dn run
 1. Copy `l10n/intl_en.arb` to `l10n/intl_<code>.arb` and translate the
    values.
 2. Add an `AppLanguage` entry in `lib/state/language_provider.dart`.
-3. Run `dart run dartnative_intl:generate`.
+3. Run `dn run-tool dartnative_intl:generate`.
 
 Verified against dartnative `^1.0.0`.

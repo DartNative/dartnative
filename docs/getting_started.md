@@ -172,7 +172,8 @@ the registry it came from, on every machine and in CI.
 When a new DartNative release is out, `dn` tells you, and `dn upgrade`
 installs it. `dn downgrade` goes back to the release you used before,
 `dn releases` lists them all, and `dn use 1.4.0` switches to that one. After a
-switch, run `dn pub get` in each app. These commands came with a newer `dn`:
+switch, run `dn pub get` in each app. The notes of each release name the
+Dart it comes with, and `dn doctor` shows the one you have. These commands came with a newer `dn`:
 if yours does not have them, run the install command from step 1 again.
 
 ### Teams (Standard and Pro)

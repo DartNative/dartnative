@@ -1,3 +1,16 @@
+## 1.1.0
+
+- `show` and `showChat` take `at`, a date and time to show the notification
+  at. A local time follows the device's clock, also after the user sets the
+  clock or travels to another time zone; a UTC time is one moment.
+- `pending()` lists the scheduled notifications that have not shown yet.
+- `permissionStatus()` reads whether the app's notifications are on, without
+  asking, and follows what the user changes in Settings.
+- On Android, a scheduled notification now shows while the app is closed and
+  after the phone restarts. Before, one scheduled with `delaySeconds` showed
+  only while the app was running.
+- Release builds no longer print the plugin's own log lines.
+
 ## 1.0.4
 
 - On Android, a notification tap that opened the app is no longer reported a

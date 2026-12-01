@@ -1,3 +1,13 @@
+## 1.0.2
+
+- On iOS every permission now asks and answers. Before, each one answered
+  `restricted` without asking.
+- On iOS a permission's code is in your app only when its purpose string is
+  in `Info.plist`, so App Store Connect never asks for a string you don't use.
+  Asking for a permission without its string prints a warning that names the
+  key, and it answers `denied`.
+- Needs a recent `dn`: run `dn upgrade`.
+
 ## 1.0.1
 
 - On Android, the plugin no longer prints a log line when the app starts.

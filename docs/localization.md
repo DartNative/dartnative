@@ -20,7 +20,7 @@ dependencies:
   intl: ^0.20.2                           # formatting, and the message catalogue
 
 dev_dependencies:
-  dartnative_intl: ^1.0.1                 # the generator
+  dartnative_intl: ^1.0.3                 # the generator
 
 flutter_intl:
   enabled: true

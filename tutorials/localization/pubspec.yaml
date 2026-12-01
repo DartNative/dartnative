@@ -20,9 +20,9 @@ dependencies:
 dev_dependencies:
   lints: ^6.0.0
   # Reads the ARB files and generates lib/generated/l10n.dart.
-  dartnative_intl: ^1.0.0
+  dartnative_intl: ^1.0.3
 
-# Same keys as intl_utils. `dart run dartnative_intl:generate` reads this.
+# Same keys as intl_utils. `dn run-tool dartnative_intl:generate` reads this.
 flutter_intl:
   enabled: true
   arb_dir: l10n

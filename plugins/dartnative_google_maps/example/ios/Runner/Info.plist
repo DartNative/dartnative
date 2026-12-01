@@ -39,8 +39,8 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>This app uses your location to show your position on the map.</string>
 	<!-- Google Maps API key — value comes from the MAPS_API_KEY build setting,
-	     defined in the gitignored DartNative/Secrets.xcconfig. AppDelegate reads it
-	     and calls GMSServices.provideAPIKey(). No key is committed. See README. -->
+	     defined in the gitignored DartNative/Secrets.xcconfig. The plugin reads it
+	     and hands it to the Maps SDK. No key is committed. See README. -->
 	<key>GMSApiKey</key>
 	<string>$(MAPS_API_KEY)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

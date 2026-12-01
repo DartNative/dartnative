@@ -5,24 +5,32 @@ chat-style Communication Notifications with a sender avatar. iOS and Android.
 
 ## Why you'll like it
 
-- **Simple to fire** — `show(id, title, body)` and you're done; tap handling is one `setup` call.
-- **Permission built in** — `requestPermission()` returns whether the user said yes.
-- **Communication Notifications** — `showChat(...)` renders the iOS 15+ messaging style (sender
+- **Simple to fire**: `show(id, title, body)` and you're done; tap handling is one `setup` call.
+- **Reminders that keep time**: schedule for a date and time with `at`, list what is still to come
+  with `pending()`; a scheduled notification shows while the app is closed and after a restart.
+- **Permission built in**: `requestPermission()` returns whether the user said yes, and
+  `permissionStatus()` reads the current setting without asking.
+- **Communication Notifications**: `showChat(...)` renders the iOS 15+ messaging style (sender
   name + avatar via `INSendMessageIntent`), falling back to a plain notification elsewhere.
 
 ## Highlights
 
-- **`DartNativeNotifications.setup({onTap})`** — wire a tap handler (receives the payload).
+- **`DartNativeNotifications.setup({onTap})`**: wire a tap handler (receives the payload).
 - **`requestPermission()`** → `Future<bool>` (alert / badge / sound).
-- **`show({id, title, body, payload})`** — a standard notification.
-- **`showChat({id, senderName, body, avatar, payload})`** — Communication Notification (iOS 15+).
-- **`cancel(id)` / `cancelAll()`** — dismiss one notification, or all of them.
+- **`permissionStatus()`** → `Future<NotificationPermission>`: `granted`, `denied`, `notDetermined`
+  or `provisional`, read without asking.
+- **`show({id, title, body, payload, delaySeconds, at})`**: a standard notification, now or later.
+- **`showChat({id, senderName, body, avatar, payload, delaySeconds, at})`**: Communication
+  Notification (iOS 15+).
+- **`pending()`** → `Future<List<PendingNotification>>`: the scheduled ones still to come, each with
+  its `id`, `title`, `body`, `payload` and `fireAt`.
+- **`cancel(id)` / `cancelAll()`**: cancel one notification, scheduled or shown, or all of them.
 
 ## Install
 
 ```yaml
 dependencies:
-  dartnative_notifications: ^1.0.1   # from dartpub.dev
+  dartnative_notifications: ^1.1.0   # from dartpub.dev
 ```
 
 ```bash
@@ -56,6 +64,23 @@ DartNativeNotifications.show(
 );
 ```
 
+Schedule a reminder for a time on the clock, and check what is still to come:
+
+```dart
+DartNativeNotifications.show(
+  id: 'leave-now',
+  title: 'Time to leave',
+  body: 'Your table is at 9:30.',
+  at: DateTime(2026, 12, 31, 21, 5), // 21:05 on the device's clock
+);
+
+final pending = await DartNativeNotifications.pending();
+final reminderSet = pending.any((n) => n.id == 'leave-now');
+
+final remindersOn =
+    await DartNativeNotifications.permissionStatus() == NotificationPermission.granted;
+```
+
 A chat-style Communication Notification (iOS 15+):
 
 ```dart
@@ -66,6 +91,33 @@ DartNativeNotifications.showChat(
   avatar: avatarBytes, // Uint8List
 );
 ```
+
+## Scheduling
+
+`show` and `showChat` show a notification now, or later with one of:
+
+- **`delaySeconds`**: after that many seconds.
+- **`at`**: at a date and time. A local `DateTime`, such as `DateTime(2026, 12, 31, 21, 5)`, is a
+  time on the device's clock: it shows when the clock reads 21:05 on that day, in the time zone the
+  device is in by then, also after the user sets the clock or travels. A UTC `DateTime` is one
+  moment, whatever the clock shows then. `at` must be in the future, and `delaySeconds` and `at`
+  don't go together: either mistake throws an `ArgumentError`.
+
+A scheduled notification shows while the app is closed and after the device restarts. Showing
+another notification with the same `id` replaces it, and `cancel(id)` removes it. `pending()` lists
+the ones still to come, read from the system (iOS) or from the plugin's own record of its alarms
+(Android), so it agrees with what will show.
+
+On Android a notification shows at the exact second when the app may set exact alarms: on Android
+11 and earlier always; on Android 12 and later when the app's `AndroidManifest.xml` asks for it,
+
+```xml
+<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+```
+
+and, on Android 14 and later, the user also allows **Alarms & reminders** for the app in Settings.
+Without it Android may show the notification later than asked, by up to an hour for one scheduled
+hours ahead, and the plugin prints a warning once.
 
 ## Platform setup
 
@@ -91,8 +143,10 @@ Without both, `showChat` falls back to a plain notification.
 
 ### Android
 
-The `POST_NOTIFICATIONS` (Android 13+) and `VIBRATE` permissions are declared **for you** (merged
-from the plugin manifest); the runtime prompt comes from `requestPermission()`.
+The `POST_NOTIFICATIONS` (Android 13+), `VIBRATE` and `RECEIVE_BOOT_COMPLETED` permissions are
+declared **for you** (merged from the plugin manifest); the runtime prompt comes from
+`requestPermission()`. `RECEIVE_BOOT_COMPLETED` lets the plugin set its scheduled notifications
+again after the phone restarts. For exact times, see [Scheduling](#scheduling).
 
 Notification **taps are delivered automatically** — the plugin watches the Activity lifecycle
 (`Application.ActivityLifecycleCallbacks`) and reads the tap `Intent` itself, so you no longer
@@ -190,8 +244,8 @@ recent apps, does not report it again. A few small things remain:
 
 ## Example
 
-The [`example/`](./example) app posts standard and chat-style notifications — borrow from it
-freely.
+The [`example/`](./example) app posts standard and chat-style notifications, schedules one for the
+next minute, lists the pending ones and reads the permission status. Borrow from it freely.
 
 ## Credits & license
 

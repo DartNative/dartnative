@@ -1,8 +1,9 @@
 /// Notifications demo — standalone example for dartnative_notifications.
 ///
 /// Tests all local notification APIs without Firebase:
-///   - Request notification permission
+///   - Request notification permission, and read its status
 ///   - Show a standard alert notification
+///   - Schedule one at a time, and list the scheduled ones
 ///   - Show a Communication-style chat notification (iOS 15+ INSendMessageIntent)
 ///   - Cancel a specific notification
 ///   - Cancel all notifications
@@ -30,6 +31,11 @@ class _NotificationsDemoState extends State<NotificationsDemo> {
   // ── Permission ────────────────────────────────────────────────────────────
   bool? _permissionGranted;
   bool _permissionLoading = false;
+  NotificationPermission? _permissionStatus;
+
+  // ── Scheduled ─────────────────────────────────────────────────────────────
+  String _scheduleStatus = '';
+  List<PendingNotification>? _pending;
 
   // ── Notification status ───────────────────────────────────────────────────
   String _defaultStatus = '';
@@ -68,6 +74,39 @@ class _NotificationsDemoState extends State<NotificationsDemo> {
       setState(() => _permissionLoading = false);
     }
   }
+
+  Future<void> _readPermissionStatus() async {
+    final status = await DartNativeNotifications.permissionStatus();
+    if (mounted) setState(() => _permissionStatus = status);
+  }
+
+  void _scheduleInOneMinute() {
+    final now = DateTime.now();
+    // The next whole minute, at least 30 seconds away: a time on the clock.
+    var at = DateTime(now.year, now.month, now.day, now.hour, now.minute + 1);
+    if (at.difference(now).inSeconds < 30) {
+      at = at.add(const Duration(minutes: 1));
+    }
+    DartNativeNotifications.show(
+      id: 'demo-at',
+      title: 'Scheduled',
+      body: 'Due at ${_clock(at)}.',
+      payload: '{"type":"scheduled","id":"demo-at"}',
+      at: at,
+    );
+    setState(() => _scheduleStatus = 'Scheduled for ${_clock(at)} ✓');
+    _listPending();
+  }
+
+  Future<void> _listPending() async {
+    final pending = await DartNativeNotifications.pending();
+    if (mounted) setState(() => _pending = pending);
+  }
+
+  static String _clock(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:'
+      '${t.minute.toString().padLeft(2, '0')}:'
+      '${t.second.toString().padLeft(2, '0')}';
 
   void _showDefaultNotification() {
     try {
@@ -124,12 +163,15 @@ class _NotificationsDemoState extends State<NotificationsDemo> {
   void _cancelOne() {
     DartNativeNotifications.cancel('demo-default-1');
     DartNativeNotifications.cancel('demo-chat-1');
-    setState(() => _cancelStatus = 'Cancelled demo-default-1 + demo-chat-1 ✓');
+    DartNativeNotifications.cancel('demo-at');
+    setState(() => _cancelStatus = 'Cancelled the demo notifications ✓');
+    _listPending();
   }
 
   void _cancelAll() {
     DartNativeNotifications.cancelAll();
     setState(() => _cancelStatus = 'All notifications cancelled ✓');
+    _listPending();
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
@@ -187,6 +229,22 @@ class _NotificationsDemoState extends State<NotificationsDemo> {
                   : const Color(0xFFFF3B30),
             ),
           ],
+          const SizedBox(height: 12),
+          _ActionButton(
+            label: 'Read Permission Status',
+            isLoading: false,
+            onTap: _readPermissionStatus,
+          ),
+          if (_permissionStatus != null) ...[
+            const SizedBox(height: 10),
+            _ResultRow(
+              label: 'Status',
+              value: _permissionStatus!.name,
+              valueColor: _permissionStatus == NotificationPermission.granted
+                  ? const Color(0xFF34C759)
+                  : const Color(0xFFFF9F0A),
+            ),
+          ],
           const SizedBox(height: 24),
 
           // ── Default notification ──────────────────────────────────────
@@ -240,8 +298,61 @@ class _NotificationsDemoState extends State<NotificationsDemo> {
           ],
           const SizedBox(height: 24),
 
+          // ── Scheduled ─────────────────────────────────────────────────
+          const _SectionHeader('4 · Scheduled'),
+          const SizedBox(height: 8),
+          const Text(
+            'Shows at the next whole minute on the clock, also with the app '
+            'closed. The list reads what the system still has to show.',
+            style: TextStyle(color: Color(0xFF8E8E93), fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _ActionButton(
+                  label: 'Show at Next Minute',
+                  isLoading: false,
+                  onTap: _scheduleInOneMinute,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _ActionButton(
+                  label: 'List Pending',
+                  isLoading: false,
+                  onTap: _listPending,
+                ),
+              ),
+            ],
+          ),
+          if (_scheduleStatus.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _ResultRow(
+              label: 'Status',
+              value: _scheduleStatus,
+              valueColor: const Color(0xFF34C759),
+            ),
+          ],
+          if (_pending != null) ...[
+            const SizedBox(height: 10),
+            if (_pending!.isEmpty)
+              const _ResultRow(label: 'Pending', value: 'None')
+            else
+              for (final n in _pending!)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _ResultRow(
+                    label: 'Pending',
+                    value: '${n.id} at '
+                        '${n.fireAt == null ? '?' : _clock(n.fireAt!)}',
+                  ),
+                ),
+          ],
+          const SizedBox(height: 24),
+
           // ── Cancel ────────────────────────────────────────────────────
-          const _SectionHeader('4 · Cancel'),
+          const _SectionHeader('5 · Cancel'),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -273,7 +384,7 @@ class _NotificationsDemoState extends State<NotificationsDemo> {
           const SizedBox(height: 24),
 
           // ── Tap log ───────────────────────────────────────────────────
-          const _SectionHeader('5 · Tap Payload Log'),
+          const _SectionHeader('6 · Tap Payload Log'),
           const SizedBox(height: 8),
           const Text(
             'Tap a delivered notification to bring the app to the foreground. '

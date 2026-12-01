@@ -4,12 +4,15 @@
 ///   - Display a native Google Map
 ///   - Toggle map type (normal, satellite, terrain, hybrid)
 ///   - Animate camera to different locations
-///   - Add/clear markers
+///   - Add/clear markers (titled, coloured pins)
+///   - Shapes: a route line, an area and a circle
 ///   - Toggle gesture settings
+///   - The map's callbacks: the tapped marker and the camera, at the top
 ///
-/// Requires a valid Google Maps API key. Set it in each platform's config:
+/// Requires a Google Maps API key in each platform's config (README →
+/// "Setting up your API key"); without one the screen says so instead:
 ///
-///   iOS:   example/ios/Runner/Info.plist       → GoogleMapsAPIKey
+///   iOS:   example/ios/Runner/Info.plist       → GMSApiKey
 ///   Android: example/android/app/src/main/AndroidManifest.xml → com.google.android.geo.API_KEY
 
 import 'dart:io';
@@ -31,8 +34,34 @@ class _GoogleMapsDemoState extends State<GoogleMapsDemo> {
   bool _scrollGesturesEnabled = true;
   List<Marker> _markers = [];
   int _markerCounter = 0;
+  bool _showShapes = false;
+
+  // A route across San Francisco, the area around its centre and Golden
+  // Gate Park, drawn when Shapes is on.
+  static const _route = [
+    LatLng(37.7955, -122.3937),
+    LatLng(37.7880, -122.4075),
+    LatLng(37.7749, -122.4194),
+    LatLng(37.7694, -122.4862),
+  ];
+  static const _park = [
+    LatLng(37.7735, -122.5110),
+    LatLng(37.7735, -122.4545),
+    LatLng(37.7660, -122.4545),
+    LatLng(37.7660, -122.5110),
+  ];
   int _cameraNonce = 0;
   String _statusText = '';
+
+  /// The camera while it moves, shown at the top; its own listener rebuilds
+  /// only the label, not the screen, on every frame of a move.
+  final ValueNotifier<CameraPosition?> _camera = ValueNotifier(null);
+
+  @override
+  void dispose() {
+    _camera.dispose();
+    super.dispose();
+  }
 
   CameraPosition _currentPosition = const CameraPosition(
     latitude: 37.7749,
@@ -87,17 +116,66 @@ class _GoogleMapsDemoState extends State<GoogleMapsDemo> {
         children: [
           // Map fills the entire screen
           Positioned.fill(
-            child: GoogleMaps(
-              initialCameraPosition: _currentPosition,
-              mapType: _currentMapType,
-              zoomGesturesEnabled: _zoomGesturesEnabled,
-              scrollGesturesEnabled: _scrollGesturesEnabled,
-              markers: _markers,
-              onMapReady: () {
-                dnLog('Map is ready');
-              },
-            ),
+            child: GoogleMaps.hasApiKey
+                ? GoogleMaps(
+                    initialCameraPosition: _currentPosition,
+                    mapType: _currentMapType,
+                    zoomGesturesEnabled: _zoomGesturesEnabled,
+                    scrollGesturesEnabled: _scrollGesturesEnabled,
+                    markers: _markers,
+                    polylines: _showShapes
+                        ? const [
+                            Polyline(
+                              id: 'route',
+                              points: _route,
+                              color: Color(0xFF36E7A6),
+                              width: 5,
+                            ),
+                          ]
+                        : const [],
+                    polygons: _showShapes
+                        ? const [
+                            Polygon(
+                              id: 'park',
+                              points: _park,
+                              fillColor: Color(0x4436E7A6),
+                              strokeColor: Color(0xFF36E7A6),
+                              strokeWidth: 2,
+                            ),
+                          ]
+                        : const [],
+                    circles: _showShapes
+                        ? const [
+                            Circle(
+                              id: 'centre',
+                              center: LatLng(37.7749, -122.4194),
+                              radius: 800,
+                              fillColor: Color(0x338B7CFF),
+                              strokeColor: Color(0xFF8B7CFF),
+                              strokeWidth: 2,
+                            ),
+                          ]
+                        : const [],
+                    onMapReady: () {
+                      dnLog('Map is ready');
+                    },
+                    onMarkerTap: (id) => setState(() {
+                      _statusText = 'Tapped $id';
+                    }),
+                    onCameraMove: (position) => _camera.value = position,
+                  )
+                : const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Text(
+                        'Add a Google Maps API key to show the map. '
+                        'The README says how.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
           ),
+          if (GoogleMaps.hasApiKey) _buildCameraLabel(),
           // Tap-to-dismiss barrier (zero-size when panel is collapsed)
           _buildDismissBarrier(),
           // Expanded content overlay (above the bottom controls)
@@ -105,6 +183,46 @@ class _GoogleMapsDemoState extends State<GoogleMapsDemo> {
           // Bottom control bar — floats over the map, 30px from bottom
           _buildBottomControls(),
         ],
+      ),
+    );
+  }
+
+  // ── Camera and last tap, from the map's callbacks ─────────────────────────
+
+  Widget _buildCameraLabel() {
+    return Positioned(
+      left: 12,
+      right: 12,
+      top: MediaQuery.of(context).padding.top + 64,
+      child: Center(
+        child: ValueListenableBuilder<CameraPosition?>(
+          valueListenable: _camera,
+          builder: (context, camera, _) {
+            final lines = [
+              if (camera != null)
+                '${camera.latitude.toStringAsFixed(4)}, '
+                    '${camera.longitude.toStringAsFixed(4)}  '
+                    'zoom ${camera.zoom.toStringAsFixed(1)}',
+              if (_statusText.isNotEmpty) _statusText,
+            ];
+            if (lines.isEmpty) return const SizedBox.shrink();
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xE6FFFFFF),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                lines.join('\n'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF000000),
+                  fontSize: 13,
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -282,11 +400,20 @@ class _GoogleMapsDemoState extends State<GoogleMapsDemo> {
               label: 'Add Marker',
               onTap: () => setState(() {
                 _markerCounter++;
+                final latitude =
+                    _currentPosition.latitude + (0.01 * _markerCounter);
+                final longitude =
+                    _currentPosition.longitude + (0.01 * _markerCounter);
                 final marker = Marker(
                   id: 'marker_$_markerCounter',
-                  latitude: _currentPosition.latitude + (0.01 * _markerCounter),
-                  longitude:
-                      _currentPosition.longitude + (0.01 * _markerCounter),
+                  latitude: latitude,
+                  longitude: longitude,
+                  title: 'Marker $_markerCounter',
+                  snippet: '${latitude.toStringAsFixed(4)}, '
+                      '${longitude.toStringAsFixed(4)}',
+                  color: _markerCounter.isOdd
+                      ? const Color(0xFF8B7CFF)
+                      : const Color(0xFF36E7A6),
                 );
                 _markers = [..._markers, marker];
                 _statusText =
@@ -302,6 +429,13 @@ class _GoogleMapsDemoState extends State<GoogleMapsDemo> {
                 _markers = [];
                 _statusText = 'All markers cleared';
                 _expandedSection = null;
+              }),
+            ),
+            _PillButton(
+              label: 'Shapes: ${_showShapes ? "ON" : "OFF"}',
+              active: _showShapes,
+              onTap: () => setState(() {
+                _showShapes = !_showShapes;
               }),
             ),
           ],

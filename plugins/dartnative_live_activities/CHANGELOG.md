@@ -1,3 +1,9 @@
+## 0.1.2
+
+- On iOS, a lock screen card that reuses the expanded island now shows its
+  `leading` whatever it holds: a `LiveBox` with a text, a ring or a text.
+  Before, only an icon, an image or an avatar showed there.
+
 ## 0.1.1
 
 - Apps now build with Xcode 26.3 and later.

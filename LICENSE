@@ -139,9 +139,10 @@ DARTNATIVE FRAMEWORK LICENSE
        may run projects in DartNative Go to develop, try and show them; and
        (b) a Licensee may build DartNative Go from its source code, changed
        or not, to use it for their own development or to contribute to it.
-   8.3 Limits. The exception does not allow: (a) distributing to end users,
-       under any name, DartNative Go, a copy or changed version of it, or
-       any other application that runs the Software in Interpreted Mode; or
-       (b) using DartNative Go to provide a finished product to end users.
+   8.3 Limits. The exception does not allow: (a) publishing in any app
+       store, including its test or beta channels, or distributing to end
+       users, under any name, DartNative Go, a copy or changed version of it,
+       or any other application that runs the Software in Interpreted Mode;
+       or (b) using DartNative Go to provide a finished product to end users.
    8.4 Its source code. The source code of DartNative Go is under its own
        open-source license. That license grants no right to the Software.

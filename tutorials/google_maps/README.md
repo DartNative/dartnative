@@ -8,7 +8,7 @@ API keys required (one per platform, provided natively — never in Dart).
 Handle them the way the plugin's example app does: keys live in
 **gitignored files**, flow into the build, and are never committed.
 
-**iOS** — `Secrets.xcconfig → Info.plist → AppDelegate`:
+**iOS** — `Secrets.xcconfig → Info.plist`:
 
 1. Create `ios/DartNative/Secrets.xcconfig` (gitignored) with your key:
    `MAPS_API_KEY = AIza...`
@@ -16,28 +16,17 @@ Handle them the way the plugin's example app does: keys live in
    `#include? "Secrets.xcconfig"`
 3. In `ios/Runner/Info.plist`:
    `<key>GMSApiKey</key> <string>$(MAPS_API_KEY)</string>`
-4. In `AppDelegate.swift`, hand the key to the SDK before anything uses it
-   (`import GoogleMaps`, then in `didFinishLaunchingWithOptions` before the
-   `super` call):
 
-   ```swift
-   if let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String,
-      !key.isEmpty {
-     GMSServices.provideAPIKey(key)
-   }
-   ```
-
-   Without this call the first map view aborts with `GMSServicesException`
-   — the key handoff is app-side by design (keys vary per environment and
-   are your secret to manage; the plugin never auto-reads them).
+   The plugin hands the key to the Maps SDK before the first map, so
+   `AppDelegate.swift` needs no code for it.
 
 **Android** — `secrets.properties → build.gradle.kts → manifest placeholder`:
 
 1. Create `android/secrets.properties` (gitignored) with your key:
    `MAPS_API_KEY=AIza...`
    (`secrets.properties`, NOT `local.properties` — the dn tool rewrites
-   `local.properties` on every run and drops unknown keys, which yields an
-   empty placeholder → auth failure → a white map.)
+   `local.properties` on every run and drops unknown keys, which leaves the
+   placeholder empty and the map empty.)
 2. In `android/app/build.gradle.kts`, read it and feed the placeholder
    (plus `import java.util.Properties` at the top):
 

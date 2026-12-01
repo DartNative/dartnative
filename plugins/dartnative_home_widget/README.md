@@ -27,6 +27,9 @@ widget is added to the home screen. This is the plugin's example app.
 - **Changes on its own.** Give a widget values for later, an agenda's next
   event or the hours of a forecast, and it shows each at its time with your
   app closed.
+- **One widget, many copies.** A configurable widget lets people pick, per
+  placed copy, which of your options it shows: two copies of "Next buses",
+  each at its own stop.
 - **Taps and buttons.** A tap opens your app at a link you choose; a button
   runs your Dart code without opening the app, even when it is closed (iOS
   17 and later, and Android).
@@ -38,15 +41,15 @@ widget is added to the home screen. This is the plugin's example app.
 
 | | Minimum | Notes |
 | --- | --- | --- |
-| DartNative | 1.8.0 | On an earlier release, run `dn upgrade` |
-| iOS | 16.0 | Buttons need iOS 17 |
+| DartNative | 1.8.0 | On an earlier release, run `dn upgrade`. Configurable widgets need 1.10.1 |
+| iOS | 16.0 | Buttons and configurable widgets need iOS 17 |
 | Android | 12 | Up to 16 widgets per app |
 
 ## Install
 
 ```yaml
 dependencies:
-  dartnative_home_widget: ^0.1.1   # from dartpub.dev
+  dartnative_home_widget: ^0.2.0   # from dartpub.dev
 ```
 
 ```bash
@@ -82,6 +85,9 @@ dartnative_home_widget:
   widget starts at its smallest home screen size (small is 2 × 2 cells,
   medium 4 × 2, large 4 × 4) and can be resized across the sizes it lists;
   Android has no lock screen widgets.
+- `configurable: true` makes a widget people set up per copy, and
+  `optionName` is what its settings call the choice (default Option): see
+  [A widget set up per copy](#a-widget-set-up-per-copy).
 
 The widgets are built into the app, so a change to this list takes a new
 build.
@@ -204,6 +210,72 @@ For a countdown or a time that counts up, use `LiveText.countdown` and
 ("in 5 min") keeps up on its own on iOS; on Android it is written when the
 widget is drawn.
 
+## A widget set up per copy
+
+A configurable widget shows one of your options per placed copy, chosen by
+the person: two copies of a "Next buses" widget can show two stops. List it
+with `configurable: true`:
+
+```yaml
+dartnative_home_widget:
+  widgets:
+    - id: stop
+      name: Next buses
+      description: The next buses at a stop you choose.
+      sizes: [small, medium]
+      configurable: true
+      optionName: Stop
+```
+
+Give it the options, then the values of each option. The design is shared
+by every copy; the values given with `option:` go to the copies showing
+that option, on top of the widget's own values:
+
+```dart
+await HomeWidgets.setOptions('stop', const [
+  HomeWidgetOption(id: '1234', title: 'Main St & 5th'),
+  HomeWidgetOption(id: '5678', title: 'Central Station'),
+]);
+await HomeWidgets.update('stop', design: stopDesign);
+await HomeWidgets.update('stop', option: '1234', values: {'stop': 'Main St & 5th', 'next': '3 min'});
+await HomeWidgets.update('stop', option: '5678', values: {'stop': 'Central Station', 'next': '9 min'});
+```
+
+A new copy shows the first option. On iOS people change it with Edit
+Widget (touch and hold the widget), on Android from the widget's settings
+(touch and hold, then the pencil). `timeline:` works per option too, and
+`HomeWidgets.values('stop', option: '5678')` returns what a copy showing
+that option shows. `setOptions` replaces the list; a copy whose option is
+gone shows the first one, and the values of a removed option are dropped.
+
+`placed()` gives each copy's option, so the app knows which options to keep
+fresh, and a tap gives the option of the copy tapped (`tap.option`).
+
+On iOS a configurable widget uses App Intents, which arrived in iOS 17: on
+iOS 16 it is not offered, and the app's other widgets are.
+
+## Values the widget fetches (basic, for testing)
+
+A widget can fetch its values by itself, with your app closed. This is a
+basic version, for trying the idea: one address, called with a plain GET and
+no headers, whose answer is a JSON object of values.
+
+```dart
+await HomeWidgets.refreshFrom('stop', 'https://example.com/stops/{option}.json',
+    every: const Duration(minutes: 30));
+```
+
+The answer's fields join the widget's values as an `update` would; for a
+configurable widget `{option}` in the address becomes each copy's option and
+the answer goes to that option's values. `refreshFrom('stop', null)` stops
+it. The address must be https, and on Android your app needs the INTERNET
+permission (apps made with `dn create` have it).
+
+The system decides when a widget runs: `every` is at least 15 minutes and
+the time between fetches can be longer, as iOS gives each widget a daily
+budget and Android's alarm may come late. A fetch that fails waits as long
+as `every` before the next try.
+
 ## Taps and buttons
 
 ```dart
@@ -213,6 +285,8 @@ final tap = await HomeWidgets.launchTap();
 // Taps while the app runs:
 HomeWidgets.taps.listen((t) => print('${t.widget} opened ${t.link}'));
 ```
+
+For a configurable widget, `t.option` is the option the tapped copy showed.
 
 A button runs your Dart code without opening the app (iOS 17 and later, and
 Android), whether the app is open, in the background or closed:
@@ -266,6 +340,8 @@ and on Android launchers that cannot do it.
 ```dart
 final placed = await HomeWidgets.placed(); // [HomeWidgetPlacement(weather, medium)]
 ```
+
+A copy of a configurable widget also gives its `option`.
 
 ## With dartnative_live_activities
 
