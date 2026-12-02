@@ -71,7 +71,11 @@ Stream raw PCM (e.g. TTS output):
 
 ```dart
 final pcm = PcmStreamPlayer()..configure(sampleRate: 22050, channels: 1);
-pcm.feedChunk(bytes); // feed chunks as they arrive
+final last = pcm.feedChunk(bytes); // feed chunks as they arrive
+
+// Know when the audio has really been heard — not by adding up durations,
+// which runs ahead whenever a chunk arrives late and the speaker waits:
+await pcm.chunkPlayed.firstWhere((n) => n == last);
 pcm.flush();          // between utterances
 ```
 
