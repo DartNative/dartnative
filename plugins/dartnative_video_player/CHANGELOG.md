@@ -1,3 +1,8 @@
+## 1.3.3
+
+- Apps built with Xcode 26 build for iOS again. The iOS part of 1.3.2 was
+  built with a newer Xcode, and Xcode 26 could not link it.
+
 ## 1.3.2
 
 - On iOS, a video left before it finished downloading now shows its first

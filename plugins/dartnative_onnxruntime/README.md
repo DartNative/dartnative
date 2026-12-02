@@ -108,8 +108,7 @@ final providers = await ort.getAvailableProviders();
 ### iOS
 
 Requires **iOS 16.0+** (`platform :ios, '16.0'` in your Podfile + the Xcode
-deployment target — the podspec's minimum). No other native setup: the plugin
-links the `onnxruntime-objc` CocoaPod automatically.
+deployment target — the podspec's minimum). No other native setup.
 
 ### Android
 
