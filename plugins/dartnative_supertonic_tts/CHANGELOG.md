@@ -1,3 +1,11 @@
+## 1.0.3
+
+- More words are stressed correctly: "confidano", "sanguina", "ministero" and
+  "sperimentino" in Italian, and the same words in German, Dutch, Romanian,
+  Russian, Bulgarian and Ukrainian.
+- A few words that were stressed wrongly, such as "раната" in Bulgarian and
+  "încredere" in Romanian, are now right.
+
 ## 1.0.2
 
 - Romanian words with ă, ș or ț, such as "oboseală" and "ușor", now get their
