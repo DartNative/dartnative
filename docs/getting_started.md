@@ -127,7 +127,7 @@ dependencies:
   dartnative: ^1.0.0          # core
   dartnative_ios: ^1.0.0      # iOS bindings
   dartnative_android: ^1.0.0  # Android bindings
-  # dartnative_skia: ^1.0.0   # GPU canvas, about 9 MB on iPhone; two steps, see skia.md
+  # dartnative_skia: ^1.0.0   # GPU canvas, about 9 MB on iPhone; two steps, see the Skia guide
 ```
 
 Add a package with `dn pub add`: `dn pub add http` for a pub.dev package,
