@@ -22,54 +22,24 @@ All features available at [dartnative.com](https://dartnative.com/).
 
 ---
 
-**About this repo** — everything public lives here: the [docs](docs/), the
+## Used in production
+
+- **Gee** — a voice-first AI companion · [App Store](https://apps.apple.com/app/id6760962082) · [Google Play](https://play.google.com/store/apps/details?id=com.withgee.app)
+- **Presence Messenger** — porting to DartNative · [App Store](https://apps.apple.com/app/presence-messenger/id6504456930) · [Google Play](https://play.google.com/store/apps/details?id=is.presence.app)
+
+The community is building apps with DartNative too. A page listing every
+DartNative app in production is coming soon to [dartnative.com](https://dartnative.com/).
+
+---
+
+**About this repo** — everything public lives here: the [docs](docs/) (also
+at [dartnative.com/docs](https://dartnative.com/docs/)), the
 [playground](playground/) demo app, twenty-plus runnable
 [tutorials](tutorials/), an example for every [plugin](plugins/), and the
 issue tracker. The framework itself is developed in private repositories, so
 the commits you see here are releases, not day-to-day work. DartNative ships
 continuously — fixes arrive in days, not months. To update, run
 `dn upgrade`.
-
----
-
-## The work behind it
-
-**Nearly 600,000 lines of original code**, already used in production — with
-34 first-party plugins, all free, every one backed by the platform's own APIs.
-
-| ~600k | 6,500 | 40 | 100% |
-|:---:|:---:|:---:|:---:|
-| lines of original code | commits | repositories | of plugins always free |
-
-*Counts are original code only — generated and imported code excluded.
-The detailed breakdown behind these numbers — and what ships week by week —
-is on the [changelog](https://dartnative.com/changelog/).*
-
-**Used in production:**
-
-- **Gee** — a voice-first AI companion · [App Store](https://apps.apple.com/app/id6760962082) · [Google Play](https://play.google.com/store/apps/details?id=com.withgee.app)
-- **Presence Messenger** — porting to DartNative · [App Store](https://apps.apple.com/app/presence-messenger/id6504456930) · [Google Play](https://play.google.com/store/apps/details?id=is.presence.app)
-
----
-
-## App size
-
-Shipping no rasterizer shows up in the binary. A new app, built for an
-iPhone in release mode:
-
-| App | Bundle | Compressed |
-|---|---:|---:|
-| DartNative, new app | 10.6 MB | 4.4 MB |
-| Flutter, new app | 13.4 MB | 5.7 MB |
-
-The compressed column is the closer guide to what a user downloads. The
-difference comes from the engine: ours carries the Dart VM and the platform
-bindings at 4.0 MB, where Flutter's carries a rendering engine as well at
-8.6 MB. Your widgets are real platform views, so there is nothing to paint
-them with.
-
-Adding a GPU canvas with [`dartnative_skia`](docs/skia.md) adds about 9 MB.
-That is the one large option, and it is off unless you ask for it.
 
 ---
 
@@ -123,13 +93,17 @@ For a detailed walkthrough of the architecture, see [docs/architecture.md](docs/
 
 ## Runtime Foundations
 
-DartNative runs on **Zero**, our fork of [flutter_zero](https://github.com/knopp/flutter_zero) by Matej Knopp: the Flutter engine with its rendering stack removed and Dart running on the platform's main thread instead of a background isolate. What remains is the Dart VM in AOT mode, `dart:ffi`, and the Flutter toolchain. DartNative builds its widgets and platform bindings on that foundation.
+DartNative runs on **Zero**, our engine and toolchain. Zero started as a fork of [flutter_zero](https://github.com/knopp/flutter_zero) by Matej Knopp: the Flutter engine with its rendering stack removed and Dart running on the platform's main thread instead of a background isolate. What remains is the Dart VM in AOT mode, `dart:ffi`, and the Flutter toolchain.
 
-DartNative CodePush is also built into Zero: `dn release` ships a build, and `dn patch` sends a Dart fix through the [dartpub.dev](https://dartpub.dev) server to apps that are already installed, picked up on the next launch. It works the same on iOS and Android.
+Zero is now hundreds of commits ahead of flutter_zero. What it adds:
+
+- **Engine performance.** Faster startup on iOS, no delay between a tap and the Dart work it triggers, and better memory management.
+- **The `dn` CLI.** A drop-in for the `flutter` command, plus commands of its own for DartNative releases, packages and plugins.
+- **DartNative CodePush.** Send a Dart fix to apps already installed, on iOS and Android, through [dartpub.dev](https://dartpub.dev).
+
+DartNative builds its widgets and platform bindings on that foundation.
 
 None of this would exist without the [Dart team at Google](https://dart.dev) — the language, the AOT compiler, the FFI layer, and the tooling that makes all of this work are their foundation. Dart's AOT mode eliminates JIT warmup and GC pauses from recompilation, and its `dart:ffi` layer makes the synchronous native bridge possible with essentially zero overhead per call.
-
-The `dn` CLI is the developer-facing surface: it wraps the `flutter` tool, points it at Zero's engine artifacts, and downloads them automatically on first run. From a developer's perspective it is a drop-in replacement — `dn run`, `dn build`, `dn pub get` all work exactly as you would expect from Flutter.
 
 Layout on both platforms is powered by [Yoga](https://www.yogalayout.dev) (Meta), the CSS Flexbox engine that computes all view frames.
 
@@ -310,7 +284,7 @@ Load the playground on a device. Scroll a long list, push a screen, type in a te
 
 [Get started →](docs/getting_started.md)
 
-The getting started guide also covers **migrating an existing Flutter app** to DartNative. Most code is unchanged — the guide lists the small set of adjustments required and includes step-by-step instructions for Claude (or any LLM) to perform the conversion automatically. If you are already working with Claude, you can paste your project files and ask it to migrate them: it knows the full widget API and will handle the conversion in one pass.
+Moving an existing Flutter app across? [Port your Flutter app](https://dartnative.com/tutorials/port-your-flutter-app) walks through it: keep your Flutter repository alongside the new one, port the state layer first, then the screens, and write the plugins you are missing. Most of the work is mechanical, and the tutorial shows how to hand it to an LLM.
 
 ---
 

@@ -1,6 +1,6 @@
 # Logging
 
-DartNative unifies Swift and Dart log output into a single terminal stream — no more switching between Xcode and VS Code to correlate native-side behavior with Dart state.
+DartNative unifies Swift, Kotlin and Dart log output into a single terminal stream — no more switching between Xcode and VS Code to correlate native-side behavior with Dart state.
 
 ```
 dnLog()  ──► dn run stdout  ──► VS Code terminal
@@ -10,7 +10,7 @@ dnLog()  ──► dn run stdout  ──► VS Code terminal
 
 ## Setup
 
-The log bridge is **active by default**. Every `dnLog()` call in Swift and every `print()` / `dnLog()` call in Dart appears in your `dn run` terminal with no configuration required.
+The log bridge is **active by default**. Every `dnLog()` call in Swift or Kotlin and every `print()` / `dnLog()` call in Dart appears in your `dn run` terminal with no configuration required.
 
 For file persistence (useful for CI, TestFlight, or Xcode-direct-launch scenarios), wrap your `main()` with `DartNativeLogger.run()`:
 
@@ -29,6 +29,12 @@ void main() {
 }
 ```
 
+| Parameter | Default | What it does |
+|-----------|---------|--------------|
+| `verbose` | `false` | Framework-internal logs (reconciler, navigation, layout) |
+| `saveToFile` | `false` | Keeps the session's output in a file on the device |
+| `filePath` | the app's temporary directory | Where that file goes |
+
 If `saveToFile` is `true`, the file path is printed at startup:
 
 ```
@@ -38,9 +44,10 @@ If `saveToFile` is `true`, the file path is printed at startup:
 All sessions **append to this one fixed-path file**, each opening with a
 `=== dartnative session <time> ===` header — so the pull path never changes
 and a crashed session's tail is still on disk after the relaunch. Size is
-**self-capped with nothing to configure**: the newest couple of megabytes of
-history are always kept and older lines are pruned, so `saveToFile: true` is
-safe to leave enabled in production builds.
+**self-capped with nothing to configure**: once the file passes 1 MB it moves
+to `dartnative_session.log.old` beside it and a fresh file starts, so the two
+always hold the newest 1 to 2 MB of history and `saveToFile: true` is safe to
+leave enabled in production builds.
 
 ---
 

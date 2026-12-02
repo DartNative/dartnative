@@ -201,7 +201,7 @@ FastList mirrors the `ListView.builder` API with the following configuration opt
 > `RecyclerView`), and the content of the rows around the screen is kept by
 > `cacheExtent` (in points, as in Flutter) or `keepAliveCount` (in rows).
 > Long-distance navigation is O(1): use
-> [`FastListController.jumpToItem`](#fastlistcontroller) /
+> `FastListController.jumpToItem` /
 > `scrollToItem` / `animateToItem` to jump to **any** index instantly,
 > regardless of how far it is off-screen. Their `alignment` rests the item
 > at the top (`0.0`), the centre (`0.5`) or the bottom (`1.0`) of the list,

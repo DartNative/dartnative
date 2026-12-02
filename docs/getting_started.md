@@ -65,7 +65,8 @@ screens — lists, chat UI, canvas drawing, system controls, text input, images,
 and more:
 
 ```bash
-cd playground   # or any tutorials/* or plugins/*/example
+git clone https://github.com/DartNative/dartnative
+cd dartnative/playground   # or any tutorials/* or plugins/*/example
 dn pub get
 dn run
 ```
@@ -240,12 +241,32 @@ entry, then open a new terminal.
 
 ## 5. What your app will weigh
 
-A new app built for an iPhone in release mode starts at 4.4 MB as
-downloaded (10.6 MB on disk).
+A new app, built for an iPhone in release mode:
+
+| App | Bundle | Compressed |
+|---|---:|---:|
+| DartNative, new app | 10.6 MB | 4.4 MB |
+| Flutter, new app | 13.4 MB | 5.7 MB |
+
+The compressed column is the closer guide to what a user downloads. The
+difference comes from the engine: ours carries the Dart VM and the platform
+bindings at 4.0 MB, where Flutter's carries a rendering engine as well at
+8.6 MB. Your widgets are real platform views, so there is nothing to paint
+them with.
+
+Adding a GPU canvas with [`dartnative_skia`](skia.md) adds about 9 MB.
+That is the one large option, and it is off unless you ask for it.
 
 ---
 
 ## 6. Build your first app
+
+Coming from Flutter? The widgets, the layout system and the Dart carry over
+as they are. The only change is the import:
+
+```dart
+import 'package:dartnative/dartnative.dart';
+```
 
 Setup done — from here, build something real. Follow
 [Your first DartNative app](https://dartnative.com/tutorials/your-first-app)
