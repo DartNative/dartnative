@@ -1,15 +1,15 @@
-# dartnative — Plugin Development Guide
+# dartnative Plugin Development Guide
 
 This guide explains how to build a third-party plugin (e.g. a video player, map
 view, or camera preview) on top of dartnative **without modifying the framework
 source**. All four integration layers are open for extension by design.
 
-> **Tip — already have a Flutter plugin? Port it, don't rewrite it.** If you
+> **Tip: already have a Flutter plugin? Port it, don't rewrite it.** If you
 > maintain a Flutter plugin, start from your existing native
 > code: keep the SDK-interaction logic as is, strip the method channels, and
 > expose the same operations via FFI (iOS) / JNI (Android) as shown below.
 > The SDK edge cases your plugin has accumulated over the years are the
-> valuable part — carry them over.
+> valuable part, so carry them over.
 
 ---
 
@@ -20,7 +20,7 @@ source**. All four integration layers are open for extension by design.
 │  Dart (your plugin)                                                 │
 │  ┌───────────────────────────────────────────────────────────────┐  │
 │  │  1. Widget  (StatelessWidget / StatefulWidget)                │  │
-│  │     Your public API surface — e.g. VideoPlayer(url: …)       │  │
+│  │     Your public API surface, e.g. VideoPlayer(url: …)         │  │
 │  └───────────────┬───────────────────────────────────────────────┘  │
 │                  │ extends NativeElement                             │
 │  ┌───────────────▼───────────────────────────────────────────────┐  │
@@ -44,7 +44,7 @@ source**. All four integration layers are open for extension by design.
 ```
 
 If your plugin has **no view** (it wraps system APIs that return values or fire
-callbacks), you only write layers 1 and 4 — see
+callbacks), you only write layers 1 and 4. See
 [Pure FFI plugins](#8-pure-ffi-plugins-no-view).
 
 ---
@@ -52,11 +52,11 @@ callbacks), you only write layers 1 and 4 — see
 ## 1. Claim your ViewType
 
 Every native view type travels the wire as an integer `typeIndex`. You never
-pick that integer yourself — you **claim a namespaced string key** (your
+pick that integer yourself. Instead you **claim a namespaced string key** (your
 package name) and the framework assigns the index at runtime:
 
 ```dart
-// In your plugin package — anywhere after registerAll() has run:
+// In your plugin package, anywhere after registerAll() has run:
 abstract final class VideoPlayerViewType {
   /// Assigned at runtime by the framework; the native side claims the
   /// same key and receives the same index.
@@ -64,11 +64,11 @@ abstract final class VideoPlayerViewType {
 }
 ```
 
-Your native side claims the **same key** and receives the **same index** —
-both sides ask one process-global allocator, so they always agree, and two
+Your native side claims the **same key** and receives the **same index**.
+Both sides ask one process-global allocator, so they always agree, and two
 plugins can never collide because package names are already globally unique.
-The claim templates in [§3](#3-swift-side--dnpluginprovider-ios) (Swift) and
-[§4](#4-kotlin-side--dnandroidpluginprovider-android) (Kotlin) show the
+The claim templates in [§3](#3-swift-side-dnpluginprovider-ios) (Swift) and
+[§4](#4-kotlin-side-dnandroidpluginprovider-android) (Kotlin) show the
 one-liner on each platform. Claim one key per view type your plugin provides
 (`com.example.myplugin/player`, `com.example.myplugin/thumbnail`, …).
 
@@ -76,14 +76,14 @@ Indices stay stable for the process lifetime, including across hot
 restarts, and are never re-used for a different key.
 
 **Do not hardcode an integer.** Hardcoded indices collide silently across
-plugins — whichever provider registered first wins, with no error, and the
+plugins: whichever provider registered first wins, with no error, and the
 wrong native view appears. Debug builds therefore **reject** any plugin
 `typeIndex` that was not allocated by `ViewType.claim`.
 `ViewType.claim` is the only supported way to obtain a plugin index.
 
 ---
 
-## 2. Dart side — Widget + NativeElement
+## 2. Dart side: Widget + NativeElement
 
 ### 2a. Write the widget
 
@@ -97,7 +97,7 @@ class VideoPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => throw UnimplementedError(
-    'VideoPlayer is a native leaf widget — build() is never called',
+    'VideoPlayer is a native leaf widget, so build() is never called',
   );
 }
 ```
@@ -199,7 +199,7 @@ drives the view.
 
 ---
 
-## 3. Swift side — `DNPluginProvider` (iOS)
+## 3. Swift side: `DNPluginProvider` (iOS)
 
 Three steps. The pod self-registers; the app developer touches nothing.
 
@@ -236,7 +236,7 @@ private let MY_EVENT_DO_FOO: Int32 = 1                   // must match Dart even
 // ──────────────────────────────────────────────────────────────────────────
 
 /// Claimed lazily on first use. Same key as the Dart side → same index,
-/// assigned by the framework at runtime (collision-free — see §1).
+/// assigned by the framework at runtime (collision-free, see §1).
 private let MY_TYPE_INDEX: Int32 = {
     typealias ClaimFn = @convention(c) (UnsafePointer<CChar>) -> Int32
     guard let s = dlsym(dlopen(nil, RTLD_NOLOAD), "DNViewTypeClaim") else { return -1 }
@@ -286,7 +286,7 @@ private func _viewFor(_ id: Int64) -> UIView? {
 @_cdecl("DNMyPluginRegisterProvider")
 public func DNMyPluginRegisterProvider() {
     guard let s = dlsym(dlopen(nil, RTLD_NOLOAD), "DNRegisterPluginProvider") else {
-        dnLog("dlsym DNRegisterPluginProvider FAILED — is dartnative_ios linked?"); return
+        dnLog("dlsym DNRegisterPluginProvider FAILED: is dartnative_ios linked?"); return
     }
     typealias _RegFn = @convention(c) (Int64, Int64) -> Void
     let reg = unsafeBitCast(s, to: _RegFn.self)
@@ -299,7 +299,7 @@ public func DNMyPluginRegisterProvider() {
 ```
 
 > **Heads-up on `dnLog`.** If your pod already defines a module-level
-> `dnLog` in another file, delete the `private func dnLog` line at the top —
+> `dnLog` in another file, delete the `private func dnLog` line at the top.
 > Swift treats `private` functions as file-private, so two unprefixed `dnLog`
 > declarations across files in the same module collide.
 
@@ -308,7 +308,7 @@ public func DNMyPluginRegisterProvider() {
 Importing `dartnative_ios` from the plugin pod creates a circular CocoaPods
 dependency (the framework loads plugins; plugins can't load the framework).
 `dlsym(dlopen(nil, RTLD_NOLOAD), …)` resolves `DNRegisterPluginProvider` and
-`DNViewRegistryGetView` from the already-linked process image at runtime —
+`DNViewRegistryGetView` from the already-linked process image at runtime, with
 zero compile-time coupling. Every official view plugin uses this trick.
 
 ### 3c. Never do this
@@ -382,11 +382,11 @@ public func DNMyLinksStart() {
 
 ---
 
-## 4. Kotlin side — `DNAndroidPluginProvider` (Android)
+## 4. Kotlin side: `DNAndroidPluginProvider` (Android)
 
 Same shape as iOS, different mechanism. Android already has a built-in
 plugin-registration hook (`FlutterPlugin.onAttachedToEngine`) that the
-generated registrant calls automatically — so we use it instead of
+generated registrant calls automatically, so we use it instead of
 `@_cdecl`+`dlsym`. App developers still touch nothing.
 
 Three steps:
@@ -410,7 +410,7 @@ own Android archive for publishing. A plugin without a view does not need it:
 see [§10, A2](#a2-ship-a-kotlin-flutterplugin-class-that-loads-your-so) for
 taking the `Context` from the plugin binding instead.
 
-**Step 2.** Create two Kotlin files in `android/src/main/kotlin/<pkg>/` —
+**Step 2.** Create two Kotlin files in `android/src/main/kotlin/<pkg>/`:
 the Bridge and the FlutterPlugin entry point (templates below).
 
 **Step 3.** Declare the plugin class in your `pubspec.yaml`, under the
@@ -430,9 +430,9 @@ dartnative:
 > **Critical:** on Android use `package + pluginClass`, **NOT** `ffiPlugin:
 > true`. `ffiPlugin: true` skips `FlutterPlugin` registration, so
 > `JNI_OnLoad` never fires and your `register()` is never called. See
-> [§10](#10-native-library-loading--core-rules) for the full explanation.
+> [§10](#10-native-library-loading-core-rules) for the full explanation.
 
-### 4a. Copy-paste template — Bridge
+### 4a. Copy-paste template: Bridge
 
 ```kotlin
 // android/src/main/kotlin/<pkg>/DNMyPluginBridge.kt
@@ -456,7 +456,7 @@ private const val MY_EVENT_DO_FOO: Int = 1                    // must match Dart
 object DNMyPluginBridge : DNAndroidPluginProvider {
 
     /** Same key as the Dart side → same index, assigned by the framework
-     *  at runtime (collision-free — see §1). */
+     *  at runtime (collision-free, see §1). */
     private val myTypeIndex: Int by lazy { DNPluginRegistry.claimViewType(MY_TYPE_KEY) }
 
     /** Called by DartNativeMyPluginPlugin.onAttachedToEngine. */
@@ -518,7 +518,7 @@ holds it that work. The default, `true`, is safe for any view.
 > `crossAxisAlignment: center`) unless the element emits
 > `SetAlignSelf(viewId, 1)` in `mount()`; (2) a hardware-accelerated view
 > (`WebView` / ExoPlayer `TextureView`) must be **returned directly from
-> `createView` and parented once** — re-parenting it later (e.g. via
+> `createView` and parented once**, because re-parenting it later (e.g. via
 > `mainHandler.post`) renders it black.
 >
 > One more, easy to miss: **never store anything in `View.tag`** on a view the
@@ -528,7 +528,7 @@ holds it that work. The default, `true`, is safe for any view.
 > framework re-set the tag. Keep plugin state on your own `View` subclass
 > or in a map keyed by view id.
 
-### 4b. Copy-paste template — FlutterPlugin entry point
+### 4b. Copy-paste template: FlutterPlugin entry point
 
 ```kotlin
 // android/src/main/kotlin/<pkg>/DartNativeMyPluginPlugin.kt
@@ -537,7 +537,7 @@ package com.dartnative.myplugin
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 
 /**
- * Flutter plugin entry point — auto-registered by the generated registrant.
+ * Flutter plugin entry point, auto-registered by the generated registrant.
  * Its sole job is to fire DNMyPluginBridge.register() once per engine attach.
  */
 class DartNativeMyPluginPlugin : FlutterPlugin {
@@ -569,7 +569,7 @@ static void loadSymbols() {
 ```
 
 **If your plugin only provides a view (no extra FFI symbols), you don't even
-need to call anything in `loadSymbols()` on Android** — `FlutterPlugin`
+need to call anything in `loadSymbols()` on Android.** `FlutterPlugin`
 auto-registration handles everything. Keep the empty-but-guarded
 `loadSymbols()` so the generated `DartNativePluginRegistrant` call is a no-op.
 
@@ -577,7 +577,7 @@ auto-registration handles everything. Keep the empty-but-guarded
 
 Android has a first-class plugin-lifecycle hook (`FlutterPlugin`) that fires
 when the engine attaches. The generated registrant instantiates every
-plugin's `FlutterPlugin` class automatically — that's the Android equivalent
+plugin's `FlutterPlugin` class automatically, which is the Android equivalent
 of iOS's "plugin pod links into the app". No `dlsym` gymnastics needed because
 we can `import com.dartnative.*` directly from a `compileOnly` dependency.
 
@@ -637,21 +637,21 @@ may be added from any thread, but the intent that replays to it then runs on
 that thread, so add it on the main thread (post to it from a service's
 worker thread).
 
-## 5. Calling Dart from native — callback safety
+## 5. Calling Dart from native: callback safety
 
 > **Skip this section** unless your plugin's native code invokes a Dart
 > callback. Pure-Dart plugins, and native code that only *returns values* to
 > Dart, don't need any of it. This is the one genuinely sharp corner of
-> native-interacting plugins — get it right once and everything else is
+> native-interacting plugins. Get it right once and everything else is
 > straightforward.
 
 ### The danger, in plain words
 
 When Dart hands a callback to native code, native does not receive a Dart
-function — it receives a **plain C function pointer** that the Dart VM
+function. It receives a **plain C function pointer** that the Dart VM
 generates. On a **hot restart** (capital `R` in the terminal) Dart throws the
 whole program away and runs `main()` again, *inside the same OS process*.
-Every such pointer from the old run is deleted — but your native code was not
+Every such pointer from the old run is deleted, but your native code was not
 restarted: a video player is still playing, a download is still in flight, a
 listener is still registered. The moment any of them calls a deleted pointer,
 the app dies instantly:
@@ -667,16 +667,16 @@ pointers that Dart handed out die with its engine. So it is a must-fix. The
 framework cannot intercept the call for you; instead it gives you two small
 patterns that make the crash impossible.
 
-### Pick your pattern — one question
+### Pick your pattern: one question
 
 **Does native call your Dart function *after* your FFI call has returned?**
 
 | Answer | Pattern | Where |
 |---|---|---|
-| **No** — fired synchronously *during* the call (a gesture, a text `onChanged`) | The **liveness gate** — two lines of Dart | Below |
-| **Yes** — events, ticks, progress, async results, anything delivered later | The **dispatcher slot** | Summary below; full recipe with copy-paste Dart / Swift / Kotlin snippets in [plugin_async_callbacks.md](plugin_async_callbacks.md) |
+| **No**: fired synchronously *during* the call (a gesture, a text `onChanged`) | The **liveness gate** (two lines of Dart) | Below |
+| **Yes**: events, ticks, progress, async results, anything delivered later | The **dispatcher slot** | Summary below; full recipe with copy-paste Dart / Swift / Kotlin snippets in [plugin_async_callbacks.md](plugin_async_callbacks.md) |
 
-### Synchronous callbacks — the liveness gate (MANDATORY)
+### Synchronous callbacks: the liveness gate (MANDATORY)
 
 For a callback fired **synchronously, in-frame** (gesture, text `onChanged`),
 use the core gate instead of the raw API:
@@ -702,49 +702,49 @@ returns, so the work runs right after it, with no polling. An exception
 thrown out of the callback's body is swallowed by the VM
 at the boundary, so catch and log it inside ([plugin_async_callbacks.md](plugin_async_callbacks.md) has the snippet).
 
-### Async callbacks (fired later) — the dispatcher slot (REQUIRED)
+### Async callbacks (fired later): the dispatcher slot (REQUIRED)
 
 This covers **everything native delivers after your call returns**: one-shot
 results (a network reply, a completion handler) and repeating streams (player
-ticks, push events, sensors) alike. The shape, in four steps — no framework
-internals needed:
+ticks, push events, sensors) alike. The shape takes four steps and needs no
+framework internals:
 
 1. **Dart creates ONE callback pointer for your whole plugin** (a single
    top-level dispatcher via `Pointer.fromFunction`) and hands its address to
    native. Every call carries a `token` (an int id) so one pointer serves many
-   objects — Dart routes by token to the right handler/`Completer`/stream.
-2. **Native stores the address in ONE variable — "the slot"** — and registers
-   it with the framework once: iOS hands the slot's location to
-   `DNRegisterAsyncDispatcherSlot(&slot)`; Android captures the framework's
+   objects, and Dart routes by token to the right handler/`Completer`/stream.
+2. **Native stores the address in ONE variable, which we call "the slot",**
+   and registers it with the framework once. iOS hands the slot's location to
+   `DNRegisterAsyncDispatcherSlot(&slot)`, and Android captures the framework's
    restart counter `DN_IsolateGen()` next to the pointer.
-3. **Before every call into Dart, native re-checks**: slot still non-zero
-   (iOS) / counter unchanged (Android) — otherwise drop the event. Always call
-   on the **main thread**.
+3. **Before every call into Dart, native re-checks** that the slot is still
+   non-zero (iOS) or the counter is unchanged (Android). Otherwise it drops the
+   event. Always call on the **main thread**.
 4. That's it. On hot restart the framework clears the slot and bumps the
    counter before any old pointer dies, so the check is always truthful, and
    the new session refills the slot when your plugin re-initialises.
 
-Three rules make the guarantee hold — break any one and the crash returns:
+Three rules make the guarantee hold. Break any one and the crash returns:
 **(1)** never copy the raw address into a closure, listener, or per-object
 field; **(2)** register with the framework once; **(3)** re-check before every
 single fire.
 
 **Do NOT rely on** any of these look-alike fixes:
 
-- a "stable" global `Pointer.fromFunction` on its own — its address is deleted
-  with the rest of the program; without step 2 native still calls a dead
-  pointer;
-- a Dart-side token map — the app aborts on *entering* the dead pointer,
-  before your lookup ever runs; the check must be native-side;
-- Android's `DNViewRegistry.registerResetHook { … }` as the crash guard — reset
+- A "stable" global `Pointer.fromFunction` on its own. Its address is deleted
+  with the rest of the program, so without step 2 native still calls a dead
+  pointer.
+- A Dart-side token map. The app aborts on *entering* the dead pointer,
+  before your lookup ever runs, so the check must be native-side.
+- Android's `DNViewRegistry.registerResetHook { … }` as the crash guard. Reset
   hooks run when the **new** session starts, which is too late. Use them for
   what they're good at: **resource cleanup** (dispose players, cancel work
   left over from the old session). iOS equivalent: expose a `…DisposeAll()`
   FFI function and call it from your Dart `loadSymbols()`.
 
 Full recipe with complete copy-paste snippets (Dart + Swift + Kotlin/C++),
-payload/error conventions, and the alternatives (polling; native ports — the
-latter required for worker isolates):
+payload/error conventions, and the alternatives of polling and native ports
+(worker isolates require native ports):
 **[plugin_async_callbacks.md](plugin_async_callbacks.md)**.
 
 ### Dart that runs without the app
@@ -765,9 +765,9 @@ destroying it (Android `DNRunsWithoutApp`, iOS `DNRunsWithoutApp*` by
 
 ---
 
-## 6. Wire format — `PluginMutation`
+## 6. Wire format: `PluginMutation`
 
-The framework cannot know your plugin's operations — it has no
+The framework cannot know your plugin's operations. It has no
 `AddMarkerMutation` because it doesn't know Google Maps exists.
 `PluginMutation` is the **generic escape hatch**. The framework tells the
 plugin: _"I'll give you a `viewId`, an integer `eventTag` you define, and a
@@ -785,14 +785,14 @@ With it, the framework stays generic and plugins are fully self-contained.
 
 ## 7. Error handling guidelines
 
-- If `createView(typeIndex:)` receives an unknown type index, return `nil` —
-  never crash.
-- If `handleMutation` receives an unknown `eventTag`, log and return — never
+- If `createView(typeIndex:)` receives an unknown type index, return `nil`.
+  Never crash.
+- If `handleMutation` receives an unknown `eventTag`, log and return. Never
   crash.
 - Validate `data.count` before reading multi-byte values from the payload.
 - Clean up native resources (e.g. `AVPlayer`, subscriptions) when the view is
-  removed — override `unmount()` on the Dart element, and register hot-restart
-  cleanup (see [§5](#5-calling-dart-from-native--callback-safety)).
+  removed. Override `unmount()` on the Dart element, and register hot-restart
+  cleanup (see [§5](#5-calling-dart-from-native-callback-safety)).
 
 ---
 
@@ -800,15 +800,15 @@ With it, the framework stays generic and plugins are fully self-contained.
 
 Not all plugins need a `NativeElement`, `ViewType`, or `DNPluginProvider`. If
 your plugin wraps system APIs that **return values** or **fire callbacks** (no
-view involved), you write only layers 1 and 4 — a Dart API class and `@_cdecl`
-Swift functions — and skip the mutation pipeline entirely. The official
+view involved), you write only layers 1 and 4. That means a Dart API class and
+`@_cdecl` Swift functions, and you skip the mutation pipeline entirely. The official
 `dartnative_system`, `dartnative_permissions`, `dartnative_share`, and
 `dartnative_audio` plugins follow this shape.
 
 ### Dart side
 
 ```yaml
-# pubspec.yaml — ALWAYS use pluginClass on Android, even for "pure FFI"
+# pubspec.yaml: ALWAYS use pluginClass on Android, even for "pure FFI"
 # plugins. See §10 for rationale.
 dartnative:
   plugin:
@@ -821,7 +821,7 @@ dartnative:
 ```
 
 ```dart
-// Singleton bindings class — look up @_cdecl symbols at startup
+// Singleton bindings class that looks up @_cdecl symbols at startup
 class SystemFFIBindings {
   static final instance = SystemFFIBindings._();
   SystemFFIBindings._();
@@ -842,7 +842,7 @@ class SystemFFIBindings {
 ### Swift side
 
 ```swift
-// Cached strdup pointers — valid for app lifetime
+// Cached strdup pointers, valid for app lifetime
 private var _pkgVersionPtr: UnsafeMutablePointer<CChar> = strdup("")!
 
 @_cdecl("DNPackageInfoGetVersion")
@@ -857,16 +857,16 @@ public func DNPackageInfoGetVersion() -> UnsafePointer<CChar> {
 
 - No `NativeElement`, `ViewType`, or `PluginMutation` needed.
 - `DynamicLibrary.process()` finds `@_cdecl` symbols linked into the app binary.
-- For string returns use cached `strdup` pointers (valid for app lifetime) —
+- For string returns use cached `strdup` pointers (valid for app lifetime).
   `Pointer<Utf8>.toDartString()` copies the bytes into a Dart `String`.
 - For async callbacks use the dispatcher slot
-  ([§5](#5-calling-dart-from-native--callback-safety)).
-- For logging use `print("[MyPlugin] \(msg)")` — see
+  ([§5](#5-calling-dart-from-native-callback-safety)).
+- For logging use `print("[MyPlugin] \(msg)")`. See
   [§12](#12-debugging-plugins).
 
 ---
 
-## 9. FFI string lifetime — async listener callbacks
+## 9. FFI string lifetime: async listener callbacks
 
 > **TL;DR**: When the Dart side uses `NativeCallable<…>.listener` to receive
 > a `Pointer<Utf8>`, the native side **must heap-allocate the bytes with
@@ -877,18 +877,18 @@ public func DNPackageInfoGetVersion() -> UnsafePointer<CChar> {
 
 ### The trap
 
-`NativeCallable<…>.listener` is **asynchronous** — invoking the trampoline
+`NativeCallable<…>.listener` is **asynchronous**: invoking the trampoline
 from native code queues a message onto the Dart isolate's event loop. The
 Dart handler runs on a *later* iteration, after the native function has
 already returned. If the native side handed Dart a `Pointer<Utf8>` whose
 buffer was tied to the call stack (Swift `withCString { … }`, JNI
 `GetStringUTFChars` + `ReleaseStringUTFChars`, C++ `std::string::c_str()`),
 that buffer is freed before the Dart listener wakes up. `ptr.toDartString()`
-then reads dangling memory — usually `""`, sometimes garbage, sometimes
-the right value if the heap hasn't been touched yet (which is why this
-bug is intermittent and easy to ship).
+then reads dangling memory. The result is usually `""`, sometimes garbage, and
+sometimes the right value if the heap hasn't been touched yet (which is why
+this bug is intermittent and easy to ship).
 
-The sibling type — `NativeCallable<…>.isolateLocal` — is **synchronous**:
+The sibling type, `NativeCallable<…>.isolateLocal`, is **synchronous**:
 the Dart handler runs on the same stack frame before the trampoline
 returns. `withCString` is safe there. The two call sites are visually
 identical, so this rule has to be enforced by convention.
@@ -933,7 +933,7 @@ Java_..._nativeOnEvent(JNIEnv* env, jobject, jstring jstr) {
 }
 ```
 
-### Dart — `calloc.free` is REQUIRED
+### Dart: `calloc.free` is REQUIRED
 
 The native side allocated; the Dart side now owns the buffer and is the
 only party that can free it. Leaking is a permanent per-event waste of heap.
@@ -963,26 +963,26 @@ Dart, no native error, no crash).
 
 ---
 
-## 10. Native library loading — CORE RULES
+## 10. Native library loading: CORE RULES
 
 > **Read this section once. It is the single source of truth.** It defines the
 > exact contract between plugin authors and app developers on both platforms.
 > Following it eliminates `LateInitializationError`, `undefined symbol`, and
-> `SIGSEGV in _JavaVM::GetEnv` — the three most common dartnative bugs.
+> `SIGSEGV in _JavaVM::GetEnv`, which are the three most common dartnative bugs.
 
 A dartnative plugin has **two layers** of native loading:
 
 | Layer | Purpose | iOS | Android |
 |-------|---------|-----|---------|
-| **A — JVM/Process load** | Make symbols reachable by the JVM (Android) or stay statically linked into the app binary (iOS) | Static link via `ffiPlugin: true` (no runtime load needed) | `System.loadLibrary("name")` from a Java-side call site — only this fires `JNI_OnLoad` |
-| **B — Dart symbol lookup** | Convert C function names into `Pointer<NativeFunction>` for `lookupFunction` | `DynamicLibrary.process()` | `DynamicLibrary.open('libname.so')` |
+| **A: JVM/Process load** | Make symbols reachable by the JVM (Android) or stay statically linked into the app binary (iOS) | Static link via `ffiPlugin: true` (no runtime load needed) | `System.loadLibrary("name")` from a Java-side call site. Only this fires `JNI_OnLoad` |
+| **B: Dart symbol lookup** | Convert C function names into `Pointer<NativeFunction>` for `lookupFunction` | `DynamicLibrary.process()` | `DynamicLibrary.open('libname.so')` |
 
 If either layer is missing on Android, the plugin will crash. If layer B is
 missing on iOS, the first FFI call throws `LateInitializationError`.
 
 ### Rules for PLUGIN AUTHORS
 
-#### A1. `pubspec.yaml` — declare both platforms correctly
+#### A1. `pubspec.yaml`: declare both platforms correctly
 
 ```yaml
 dartnative:
@@ -991,17 +991,17 @@ dartnative:
       ios:
         ffiPlugin: true                      # iOS: always ffiPlugin: true
       android:
-        package: com.dartnative.my_plugin     # Android: ALWAYS pluginClass —
+        package: com.dartnative.my_plugin     # Android: ALWAYS pluginClass,
         pluginClass: DartNativeMyPluginPlugin # never `ffiPlugin: true`
 ```
 
 > ⚠️ **Never use `android: ffiPlugin: true` in dartnative plugins.**
-> `ffiPlugin: true` on Android only bundles the `.so` — it does **not**
+> `ffiPlugin: true` on Android only bundles the `.so`. It does **not**
 > generate any `System.loadLibrary` call. Without a `pluginClass`, the JVM
 > never loads the library, `JNI_OnLoad` never fires, the C++ `g_jvm` stays
 > NULL, and the first JNI callback crashes with `SIGSEGV` in `_JavaVM::GetEnv`.
-> **Always declare `pluginClass` on Android, even for "pure FFI" plugins** —
-> it costs you one ~30-line Kotlin file and gives every consumer a
+> **Always declare `pluginClass` on Android, even for "pure FFI" plugins.**
+> It costs you one ~30-line Kotlin file and gives every consumer a
 > zero-config integration.
 
 #### A2. Ship a Kotlin `FlutterPlugin` class that loads your `.so`
@@ -1041,7 +1041,7 @@ needs one, keep the application `Context` where the bridge can read it
 Do not register `MethodChannel`s, do not start services. dartnative plugins
 communicate exclusively over FFI.
 
-#### A3. Dart `loadSymbols()` — guard the platform, branch the loader
+#### A3. Dart `loadSymbols()`: guard the platform, branch the loader
 
 ```dart
 static void loadSymbols() {
@@ -1058,13 +1058,13 @@ static void loadSymbols() {
 Every plugin's `loadSymbols()` **must** start with a `Platform.is…` guard
 because `DartNativePluginRegistrant.registerAll()` is called unconditionally
 on every platform. If your plugin only supports iOS, guard with
-`if (!Platform.isIOS) return;` — and mirror that for Android-only.
+`if (!Platform.isIOS) return;`, and mirror that for Android-only.
 
 #### A4. Native build files
 
-`android/CMakeLists.txt` — use `find_library`, NOT `find_package(JNI)`
-(the NDK provides JNI headers automatically; `find_package` looks for a host
-JDK and fails during cross-compilation):
+In `android/CMakeLists.txt`, use `find_library`, NOT `find_package(JNI)`.
+The NDK provides JNI headers automatically, while `find_package` looks for a
+host JDK and fails during cross-compilation:
 
 ```cmake
 find_library(log-lib log)
@@ -1072,7 +1072,7 @@ find_library(android-lib android)
 target_link_libraries(my_plugin ${log-lib} ${android-lib})
 ```
 
-`android/build.gradle` — include the CMake config:
+In `android/build.gradle`, include the CMake config:
 
 ```groovy
 android {
@@ -1111,18 +1111,18 @@ dn pub get   # also regenerates lib/dartnative_plugin_registrant.dart
 ```
 
 ```dart
-DartNativePluginRegistrant.registerAll();   // one line in main() — covers ALL plugins
+DartNativePluginRegistrant.registerAll();   // one line in main() covers ALL plugins
 ```
 
-Do **not** touch `AppDelegate.swift` or `Application.kt` when adding a plugin
-— plugin wiring is fully automatic on both platforms.
+Do **not** touch `AppDelegate.swift` or `Application.kt` when adding a plugin.
+Plugin wiring is fully automatic on both platforms.
 
 ### Common errors → which rule fixes them
 
 | Error | Platform | Cause | Fix |
 |-------|----------|-------|-----|
 | `LateInitializationError: Field '_foo'` | iOS / Android | `loadSymbols()` was never called | App developer: call `DartNativePluginRegistrant.registerAll()` in `main()` |
-| `SIGSEGV in _JavaVM::GetEnv` at `JNI_OnLoad` time | Android | `.so` was loaded by `dlopen` (FFI), not by JVM — `JNI_OnLoad` never fired | Plugin author: add `pluginClass` (A1) + `FlutterPlugin` class (A2). NEVER use `android: ffiPlugin: true` |
+| `SIGSEGV in _JavaVM::GetEnv` at `JNI_OnLoad` time | Android | `.so` was loaded by `dlopen` (FFI), not by JVM, so `JNI_OnLoad` never fired | Plugin author: add `pluginClass` (A1) + `FlutterPlugin` class (A2). NEVER use `android: ffiPlugin: true` |
 | `undefined symbol: DNFooBar` from `lookupFunction` | Android | `loadSymbols()` used `DynamicLibrary.process()` instead of `.open('libname.so')` | Plugin author: branch by `Platform.isAndroid` (A3) |
 | `Attempted to register plugin … but it was already registered` | Android | The app calls the generated registrant manually after engine construction | App developer: remove the manual call |
 | Plugin works locally but `dn pub get` doesn't pick it up | Both | Registrant files stale | App developer: re-run `dn pub get` |
@@ -1132,7 +1132,7 @@ Do **not** touch `AppDelegate.swift` or `Application.kt` when adding a plugin
 ## 11. Plugin registration in app `main()`
 
 Every dartnative plugin exposes a `loadSymbols()` method that must be called
-before any FFI usage. Apps don't write one line per plugin — a generated file,
+before any FFI usage. Apps don't write one line per plugin. A generated file,
 `lib/dartnative_plugin_registrant.dart`, consolidates all calls, and `main()`
 needs exactly one line:
 
@@ -1145,17 +1145,17 @@ void main() {
 }
 ```
 
-### Plugin authors — declare yourself in `pubspec.yaml`
+### Plugin authors: declare yourself in `pubspec.yaml`
 
 **This is mandatory for every dartnative plugin.** The registrant generator
 discovers plugins by reading a `dartnative.registrant` block from each
-plugin's own `pubspec.yaml` — there is no central registry, and adding a
+plugin's own `pubspec.yaml`. There is no central registry, and adding a
 plugin requires zero framework edits.
 
 Add this block at the end of your plugin's `pubspec.yaml`:
 
 ```yaml
-# dartnative plugin registrant — the generator discovers this block and
+# dartnative plugin registrant. The generator discovers this block and
 # emits the corresponding import + loadSymbols() call into the app's
 # lib/dartnative_plugin_registrant.dart.
 dartnative:
@@ -1168,26 +1168,26 @@ dartnative:
 
 Rules:
 
-- **`imports`** — one or more Dart import URIs the generated file must add.
-- **`calls`** — one or more statements (one per line, including the trailing
+- **`imports`**: one or more Dart import URIs the generated file must add.
+- **`calls`**: one or more statements (one per line, including the trailing
   `;`) that load the plugin's FFI symbols. Multiple calls are supported for
   plugins that expose more than one FFI bindings class.
 - **Omit the block** if your package is Dart-only or has no `loadSymbols()`
-  entry point — the generator silently skips it.
+  entry point. The generator silently skips it.
 
 App developers regenerate the file by running `dn pub get` after adding or
 removing a `dartnative_*` dependency.
 
 ### Init must be self-contained
 
-`registerAll()` calls each plugin's registrant entries — nothing else. Two
+`registerAll()` calls each plugin's registrant entries and nothing else. Two
 consequences for plugin authors:
 
 - **API keys and setup belong inside your init**, not as a separate call the
   app makes afterwards. Views can be created immediately after
   `registerAll()`; if your SDK needs a key first, take it in your init
   function (or an explicit early `configure()` you document).
-- **Never require the app to call your init separately** — double
+- **Never require the app to call your init separately**, because double
   initialisation causes ordering bugs and duplicate-registration warnings.
 
 ---
@@ -1215,16 +1215,16 @@ Plugin Swift/ObjC code writes to the Xcode console via `print()` / `NSLog()`.
 No Dart registration needed.
 
 ```swift
-// Swift — one-liner, visible in Xcode console and device log
+// Swift: one-liner, visible in Xcode console and device log
 private func dnLog(_ msg: String) {
     print("[MyPlugin] \(msg)")
 }
 ```
 
-Note that `dn logs` captures Dart VM logs only — native `print()` goes to the
+Note that `dn logs` captures Dart VM logs only. Native `print()` goes to the
 device syslog (`idevicesyslog -u <udid> | grep MyPlugin` shows it live). If
 you want plugin logs to appear in the `dn run` terminal alongside Dart output,
-opt in by calling `DNAppendLog` — a symbol exported by `dartnative_ios`:
+opt in by calling `DNAppendLog`, a symbol exported by `dartnative_ios`:
 
 ```swift
 private typealias _AppendLogFn = @convention(c) (UnsafePointer<CChar>) -> Void
@@ -1304,11 +1304,11 @@ Pod::Spec.new do |s|
 end
 ```
 
-- `s.platform = :ios, '15.0'` — the minimum the tool declares for every app.
+- `s.platform = :ios, '15.0'`: the minimum the tool declares for every app.
   A plugin asking for less is raised to the app's minimum when the pods are
   installed, so it still builds but states the wrong version; a plugin asking
   for more than the app is the one that fails.
-- `DEFINES_MODULE => 'YES'` — required for Swift module visibility.
+- `DEFINES_MODULE => 'YES'`: required for Swift module visibility.
 - Static libs (`.a` files) go in `ios/` root, declared via
   `s.vendored_libraries`; closed-source Swift can ship as a vendored
   XCFramework instead of `source_files`.
@@ -1318,7 +1318,7 @@ end
 
 Scaffold it with `dn create` (see
 [getting_started.md](getting_started.md)) and add your plugin as a path
-dependency — never hand-build the native boilerplate from scratch, and never
+dependency. Never hand-build the native boilerplate from scratch, and never
 use raw `flutter create` output (its `AppDelegate` doesn't set up the
 dartnative root view, which yields a white screen). Three debugging tips that
 save hours:
@@ -1329,7 +1329,7 @@ save hours:
   manifest.
 - **iOS:** on `pod install` conflicts, delete `ios/Pods/` +
   `ios/Podfile.lock`, re-run `dn pub get`, then `pod install`. Never add
-  manual `pod 'dartnative_…'` lines — pods are auto-discovered; manual
+  manual `pod 'dartnative_…'` lines. Pods are auto-discovered, and manual
   entries cause "multiple dependencies with different sources".
 - **iOS, a Swift file added, removed or renamed:** the next `dn` build runs
   `pod install` by itself. If it fails with "Cannot find '…' in scope", your
@@ -1345,17 +1345,17 @@ API: [dartpub.dev/registry-api](https://dartpub.dev/registry-api).
 
 ## 14. Views with no intrinsic size inside a Stack
 
-**The normal case:** every widget tells layout how big it wants to be —
-`Text` measures its glyphs, `Image` its bitmap, containers take their size
+**The normal case:** every widget tells layout how big it wants to be.
+`Text` measures its glyphs, `Image` its bitmap, and containers take their size
 from children or an explicit width/height. A `Stack` relies on that: it
 sizes itself to its first non-`Positioned` child and places it according to
 `Stack.alignment`.
 
-**The edge case:** some native views have no size of their own — they are
+**The edge case:** some native views have no size of their own. They are
 sized purely by an **aspect ratio** ("give me a width and I'll compute my
 height"; typical of video players and canvas surfaces). In most layouts
-something upstream provides that width — a sized parent, an `Expanded`, your
-own widget wrapper. Inside a `Stack` nothing does: no intrinsic size and no
+something upstream provides that width, such as a sized parent, an `Expanded`
+or your own widget wrapper. Inside a `Stack` nothing does: no intrinsic size and no
 width given means the ratio multiplies zero, and the view measures `0×0`.
 
 **If your view is sized purely by aspect ratio**, declare it on your
@@ -1369,7 +1369,7 @@ class VideoPlayerElement extends NativeElement {
 }
 ```
 
-Leave the default (`false`) for any view with a real intrinsic size — the
+Leave the default (`false`) for any view with a real intrinsic size. The
 framework can't infer this for you, because stretching automatically would
 change layouts where the view is explicitly sized and `Stack.alignment`
 should govern its placement.

@@ -13,7 +13,7 @@ DartNative supports two target platforms. Your development machine requirements 
 | iOS | macOS only | Xcode 26.3 or newer, a physical device or simulator |
 | Android | macOS, Windows, or Linux | **Android SDK 36** + build-tools, a device or emulator |
 
-> iOS builds require macOS because Xcode only runs on macOS. Android builds are cross-platform — you can develop for Android on Windows or Linux with no macOS involvement.
+> iOS builds require macOS because Xcode only runs on macOS. Android builds are cross-platform, so you can develop for Android on Windows or Linux with no macOS involvement.
 
 > **`dn` requires Android SDK 36.** It builds against API 36 and refuses an
 > older platform outright (`DartNative requires Android SDK 36`). Install it
@@ -25,14 +25,14 @@ DartNative supports two target platforms. Your development machine requirements 
 
 ## 1. Install the dn CLI
 
-**macOS / Linux** — one command; it unpacks the SDK to `~/zero` and adds
+**macOS / Linux:** run one command. It unpacks the SDK to `~/zero` and adds
 `~/zero/bin` to your PATH:
 
 ```bash
 curl -fsSL https://cdn.dartnative.com/install.sh | sh
 ```
 
-**Windows** — open PowerShell and run:
+**Windows:** open PowerShell and run:
 
 ```powershell
 curl.exe -fsSL https://cdn.dartnative.com/dn_infra/sdk/latest/dn-sdk.tar.gz -o dn-sdk.tar.gz
@@ -42,7 +42,7 @@ tar -xzf dn-sdk.tar.gz -C $HOME
 This unpacks the SDK to a `zero` folder in your home directory. Two more steps for Windows:
 
 1. Search Windows for "environment variables" and add `%USERPROFILE%\zero\bin` to `Path`. If Flutter is already in `Path`, keep the new entry below Flutter's (select it and click **Move Down**): the folder also holds `flutter` and `dart` commands, and the entry higher in the list wins. Use `dn` for DartNative.
-2. Install [Git for Windows](https://git-scm.com/download/win) if you don't have it — `dn` needs it.
+2. Install [Git for Windows](https://git-scm.com/download/win) if you don't have it, because `dn` needs it.
 
 > **A space in your Windows user name** (`C:\Users\Jane Doe`) breaks the build of an app that uses a package with native code, such as `sqlite3`. Give the SDK a path without a space: open Command Prompt, run `mklink /J C:\zero "%USERPROFILE%\zero"`, and add `C:\zero\bin` to `Path` instead of `%USERPROFILE%\zero\bin`.
 
@@ -57,12 +57,12 @@ The first run downloads the prebuilt engine (a few hundred MB) into
 
 ---
 
-## 2. Try it free — run a demo
+## 2. Try it free: run a demo
 
-The fastest way to see DartNative is an official demo — no account, no key,
-nothing to configure. The playground demonstrates the framework across multiple
-screens — lists, chat UI, canvas drawing, system controls, text input, images,
-and more:
+The fastest way to see DartNative is an official demo, with no account, no key,
+and nothing to configure. The playground demonstrates the framework across
+multiple screens, including lists, chat UI, canvas drawing, system controls,
+text input, images, and more:
 
 ```bash
 git clone https://github.com/DartNative/dartnative
@@ -72,7 +72,7 @@ dn run
 ```
 
 The [playground](../playground/), the [tutorials](../tutorials/), and every
-[plugin example](../plugins/) are free to build and run — **including release
+[plugin example](../plugins/) are free to build and run, **including release
 builds**, so you can measure real performance.
 
 On the iOS Simulator nothing needs signing. To run on a physical iPhone, open
@@ -90,7 +90,7 @@ To build and ship **your own** apps, get a license at
 [dartpub.dev](https://dartpub.dev/framework). The Community license is free and
 lets you build and ship your apps at no cost.
 [Pricing](https://dartnative.com/#pricing) lists what each plan covers. Then copy your
-**license key** (`dnk_…`) from the Framework panel. Run the `dn config` command once — then
+**license key** (`dnk_…`) from the Framework panel. Run the `dn config` command once, and then
 `dn run` just works as usual. Keep the key private, and regenerate it on the
 Framework panel if it ever leaks.
 
@@ -110,17 +110,17 @@ cd my_app
 dn run
 ```
 
-Or run without storing the key — same command, the key just rides the invocation:
+Or run without storing the key, by passing it to the same command:
 
 ```bash
 dn run --dart-define=DN_LICENSE_KEY=dnk_...
 ```
 
-An explicitly-passed key always wins; with neither, `dn` uses your trial token —
+An explicitly-passed key always wins. With neither, `dn` uses your trial token,
 so running a demo never conflicts with your own builds.
 
-Add DartNative dependencies — served from **dartpub.dev** and fetched by
-`dn pub get` (just the package name; no registry or token setup):
+DartNative dependencies are served from **dartpub.dev** and fetched by
+`dn pub get`. Add them by package name, with no registry or token setup:
 
 ```yaml
 dependencies:
@@ -268,22 +268,22 @@ as they are. The only change is the import:
 import 'package:dartnative/dartnative.dart';
 ```
 
-Setup done — from here, build something real. Follow
+Setup done. From here, build something real. Follow
 [Your first DartNative app](https://dartnative.com/tutorials/your-first-app)
-step by step, or copy any [tutorial](../tutorials/) folder — each one is a
+step by step, or copy any [tutorial](../tutorials/) folder. Each one is a
 complete, runnable app.
 
 ---
 
 ## Learn more
 
-- [Architecture](architecture.md) — how the framework works and how it differs from React Native
-- [Widget reference](widgets.md) — full list of available widgets
-- [Canvas & shaders](skia.md) — GPU canvas, SkSL shaders, rich text via `dartnative_skia`
-- [Debugging & logging](logging.md) — native log bridge, `DartNativeLogger`, file persistence
-- [Localization](localization.md) — ARB files, the generated `S` class, switching language at runtime
-- [JSON](json.md) — decoding JSON from bytes, faster than `jsonDecode`, in the background
-- [Work in the background](background.md) — `compute` and `runInBackground`: background work at less cost to the UI thread than `Isolate.run`
-- [Playground](../playground/) — working demo app to build and explore
-- [Writing your own plugin](plugin_development.md) — plugins are ordinary Dart packages with FFI/JNI native sides; if your native code calls Dart back, see [async callbacks](plugin_async_callbacks.md)
-- [Code push](../tutorials/code_push/) — send a fix directly to phones, without a release to App Store and Google Play
+- [Architecture](architecture.md): how the framework works and how it differs from React Native
+- [Widget reference](widgets.md): full list of available widgets
+- [Canvas & shaders](skia.md): GPU canvas, SkSL shaders, rich text via `dartnative_skia`
+- [Debugging & logging](logging.md): native log bridge, `DartNativeLogger`, file persistence
+- [Localization](localization.md): ARB files, the generated `S` class, switching language at runtime
+- [JSON](json.md): decoding JSON from bytes, faster than `jsonDecode`, in the background
+- [Work in the background](background.md): `compute` and `runInBackground`, for background work at less cost to the UI thread than `Isolate.run`
+- [Playground](../playground/): working demo app to build and explore
+- [Writing your own plugin](plugin_development.md): plugins are ordinary Dart packages with FFI/JNI native sides; if your native code calls Dart back, see [async callbacks](plugin_async_callbacks.md)
+- [Code push](../tutorials/code_push/): send a fix directly to phones, without a release to App Store and Google Play

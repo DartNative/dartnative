@@ -1,9 +1,9 @@
 # Skia (dartnative_skia)
 
-**Skia** is the industry-standard 2D graphics engine — the same one that renders
+**Skia** is the industry-standard 2D graphics engine, the same one that renders
 Chrome and Android. `dartnative_skia` compiles **Skia Graphite**
-(Skia's modern GPU backend — Metal on iOS, Vulkan on Android) into your app and
-exposes it as a `CanvasSurface` widget you draw into from Dart.
+(Skia's modern GPU backend, which uses Metal on iOS and Vulkan on Android) into
+your app and exposes it as a `CanvasSurface` widget you draw into from Dart.
 
 Skia is powerful but **not free**: every frame is GPU work outside the
 platform's own view compositing, so it adds binary size and costs more per
@@ -16,13 +16,13 @@ canvas.
 
 For most drawing you don't need Skia at all: `dartnative` ships a native
 **`CustomPaint`** (backed by Core Graphics on iOS and `android.graphics.Canvas`
-on Android) plus native backends for blur, animation, and gradients — all
+on Android) plus native backends for blur, animation, and gradients. All of this is
 rendered by the platform at **zero binary cost**. If your screen matches one of
 these, skip `dartnative_skia`:
 
 | Use case | Use instead |
 |----------|-------------|
-| Standard UI — buttons, lists, text, navigation | [widgets](widgets.md) |
+| Standard UI: buttons, lists, text, navigation | [widgets](widgets.md) |
 | Shapes, paths, lines, clipping in a region | `CustomPaint` (native) |
 | Blurred backdrop (panel over busy content) | `BackdropFilter` |
 | Blurring the widget's own content (frosted text/icon) | `ImageFiltered` |
@@ -41,14 +41,14 @@ Reach for the canvas only when there's no native equivalent:
 | Particle systems / high-density real-time 2D (100s–1000s of moving elements) | bare |
 | Exotic blend modes or mesh rendering (`drawVertices`) | bare |
 | Pixel-identical output across iOS & Android | bare |
-| Shaped text you must draw *inside* a Skia canvas — HarfBuzz, BiDi, Arabic/CJK | full |
+| Shaped text you must draw *inside* a Skia canvas: HarfBuzz, BiDi, Arabic/CJK | full |
 
 > **Charts and text are usually native, not Skia.** Simple charts, graphs, and
-> diagrams draw fine with the native `CustomPaint` (paths, lines, fills, text) —
-> reach for Skia only if a chart needs custom GPU shaders or thousands of
+> diagrams draw fine with the native `CustomPaint` (paths, lines, fills, text).
+> Reach for Skia only if a chart needs custom GPU shaders or thousands of
 > animated points. And **text is best rendered with `Text` widgets or
-> `CustomPaint`** (they already handle BiDi, Arabic, CJK); the Skia `full` tier
-> exists only for shaped text you need *inside* a Skia canvas — e.g. a label
+> `CustomPaint`** (they already handle BiDi, Arabic, CJK). The Skia `full` tier
+> exists only for shaped text you need *inside* a Skia canvas, such as a label
 > baked into a shader effect.
 
 ---
@@ -237,10 +237,10 @@ class _ShaderPainter extends CustomPainter {
 ## Rich text rendering (full tier)
 
 > Only needed for text drawn *inside* a Skia canvas. For normal on-screen text,
-> use `Text` widgets or the native `CustomPaint` — they already handle BiDi,
+> use `Text` widgets or the native `CustomPaint`, which already handle BiDi,
 > Arabic, and CJK. Don't pull in the Skia full tier just for labels.
 
-For shaped text with HarfBuzz — Arabic, CJK, RTL layouts — drawn onto a
+For shaped text with HarfBuzz (Arabic, CJK, RTL layouts) drawn onto a
 `CanvasSurface`:
 
 ```dart
@@ -266,11 +266,11 @@ no extra setup.
 
 ## Frame pump
 
-`CanvasSurface` repaints on the display's own rhythm — every vsync, at up to
+`CanvasSurface` repaints on every vsync, the display's own rhythm, at up to
 120 Hz on ProMotion iPhones and iPads. For content that doesn't animate, use
 `CanvasSurface.static` (or `animating: false`): it renders once and repaints
 only when the widget updates or the device rotates, costing no GPU or battery
-in between — and when every surface on screen is static, the frame driver
+in between. When every surface on screen is static, the frame driver
 stops completely. To stop an animating surface that's merely hidden, wrap it
 in `Visibility`.
 
@@ -322,18 +322,18 @@ Include this snapshot when reporting a canvas problem.
 | Class / function | Description |
 |-----------------|-------------|
 | `CanvasSurface` | Widget that hosts a GPU canvas. Calls `painter.paint()` every display frame while animating (see Frame pump) |
-| `CanvasDiagnostics` | `CanvasDiagnostics.now()` — the frame loop's state and why each surface dropped its last frame (see Frame pump) |
+| `CanvasDiagnostics` | `CanvasDiagnostics.now()` returns the frame loop's state and why each surface dropped its last frame (see Frame pump) |
 | `kCanvasDriverWatchdog` | Off by default. Set true to have the framework watch for a frame loop that is armed but delivering nothing, and restart it |
 | `CanvasSkipReason` | Why a surface skipped a frame: `none`, `routeCovered`, `noPainter`, `surfaceNotRegistered`, `zeroSize`, `measuring`, `surfaceNotReady` |
-| `CustomPainter` | Base class — implement `paint(Canvas, Size)` |
+| `CustomPainter` | Base class: implement `paint(Canvas, Size)` |
 | `Canvas` | Drawing surface. `drawRect`, `drawCircle`, `drawPath`, `drawImage`, `drawParagraph`, `drawPaint`, `save`/`restore`, `clipRect`, `scale`, `translate`, `rotate` |
 | `Paint` | Stroke/fill style. `color`, `strokeWidth`, `style`, `shader`, `blendMode`, `imageFilter` |
 | `Path` | Vector path. `moveTo`, `lineTo`, `cubicTo`, `arcTo`, `close` |
 | `RuntimeEffect` | Compiled SkSL shader. `make(sksl)`, `makeShader(uniforms)`, `makeShaderWithChildren(uniforms, children)` |
-| `Shader` | Result of `RuntimeEffect.makeShader()` — attach to `Paint.shader` |
+| `Shader` | Result of `RuntimeEffect.makeShader()`. Attach to `Paint.shader` |
 | `SkiaImage` | GPU-resident image. Create via `SkiaImage.fromBytes()` or `SkiaPictureRecorder` |
 | `SkiaPictureRecorder` | Offscreen canvas → `SkiaImage`. Use as child shader input |
-| `SimpleParagraph` | Quick Latin text with font size and color — no shaping, available in all tiers |
+| `SimpleParagraph` | Quick Latin text with font size and color. No shaping, available in all tiers |
 | `ParagraphBuilder` | Full shaped text (full tier). HarfBuzz + BiDi |
 
 ---
@@ -352,7 +352,7 @@ Do you need shaped text *inside* the canvas (Arabic, CJK, RTL, HarfBuzz)?
 
 **Canvas is blank / shows a black rectangle**
 - Confirm `dartnative_skia` is in `pubspec.yaml` dependencies.
-- Check `shouldRepaint()` — if it always returns `false`, the first frame
+- Check `shouldRepaint()`: if it always returns `false`, the first frame
   will render but subsequent frames won't.
 - **Android**: check logcat for `[DN-Skia]` lines and look for `FAILED` to
   see where the GPU setup stopped. Also confirm the device supports Vulkan
@@ -370,7 +370,7 @@ Do you need shaped text *inside* the canvas (Arabic, CJK, RTL, HarfBuzz)?
   `RuntimeEffect.makeWithError(sksl)` to get the compiler message.
 
 **Text looks incorrect / not shaped (Arabic/CJK displays as boxes)**
-- Switch to the `full` tier — the `bare` tier uses `SkFont` which
+- Switch to the `full` tier. The `bare` tier uses `SkFont` which
   only handles Latin/ASCII without HarfBuzz shaping.
 
 See also: [troubleshooting.md](troubleshooting.md)

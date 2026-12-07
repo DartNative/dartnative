@@ -2,7 +2,7 @@
 
 Every cross-platform framework eventually makes the same trade-off: how much of the native platform do you preserve, and how much do you replace?
 
-Flutter replaces everything below the widget layer. React Native preserves the native views but routes every update through a JavaScript runtime in a separate thread. Both choices leave a gap between your code and the platform — and that gap shows in scrolling, in text input, in keyboard behavior, in animation latency, in the subtle feel of every interaction.
+Flutter replaces everything below the widget layer. React Native preserves the native views but routes every update through a JavaScript runtime in a separate thread. Both choices leave a gap between your code and the platform, and that gap shows in scrolling, in text input, in keyboard behavior, in animation latency, in the subtle feel of every interaction.
 
 DartNative closes the gap. This document explains how.
 
@@ -39,7 +39,7 @@ Every widget that paints or lays out is a real platform view: a `Text` is a `UIL
 
 ---
 
-## Layout — Yoga
+## Layout: Yoga
 
 All layout in DartNative is computed by **Yoga** (Meta), the same CSS Flexbox engine used by React Native.
 
@@ -73,7 +73,7 @@ DartNative provides Flutter-compatible scroll widgets plus a native **Fast famil
 | `FastGrid` | `UICollectionView` / `RecyclerView` + `GridLayoutManager` | Long uniform grids that need its own options |
 | `MasonryFastGrid` | staggered collection / layout manager | Pinterest-style variable-height grids |
 
-### FastList — real recycling
+### FastList: real recycling
 
 `FastList` is a real `UICollectionView` / `RecyclerView`: cells recycle as they scroll off-screen, only the rows on screen are laid out, scrolling stays smooth at any length, and index jumps are exact. The item builder runs for the rows that fill the first screen, for a margin beyond them right after the first frame, then for each row as the scroll brings it near, so the mount costs the same at any `itemCount`. Only a sliding window around the viewport holds content, independent of `itemCount`: 250 points on each side by default, as Flutter's `cacheExtent`, or **`keepAliveCount`** rows. Pair it with `Image.cacheWidth`/`cacheHeight` (decode at cell size) for image lists. Add **`recycleItems: true`** and the rows the window lets go are reused for the rows that scroll in, as the platform reuses its cells. On Android, rows built ahead of the viewport wait in the window with their drawing already done, so the frame that scrolls a row in only puts it in place.
 
@@ -102,7 +102,7 @@ The same model in two dimensions: `FastGrid` for uniform grids, `MasonryFastGrid
 
 ---
 
-## Scroll Events — Native → Dart
+## Scroll Events: Native → Dart
 
 `ScrollController` receives every scroll position update from the native scroll view synchronously, in the same call the platform makes on the main thread, and notifies its listeners right there. There is no polling, no timer, no latency.
 
@@ -125,9 +125,9 @@ ListView.builder(
 
 ---
 
-## Navigation — Real Platform Navigation
+## Navigation: Real Platform Navigation
 
-DartNative's `Navigator` API is a drop-in replacement for Flutter's Navigator, backed by `UINavigationController` on iOS and a native view stack on Android. Push, pop, and transition are real platform navigation events — system slide animations, interactive back swipe, system back gesture, and native navigation bars are all 100% native.
+DartNative's `Navigator` API is a drop-in replacement for Flutter's Navigator, backed by `UINavigationController` on iOS and a native view stack on Android. Push, pop, and transition are real platform navigation events. System slide animations, interactive back swipe, system back gesture, and native navigation bars are all 100% native.
 
 ### Why Flutter navigation looks wrong
 
@@ -157,11 +157,11 @@ Navigator.popUntil(context, (route) => route.isFirst);
 
 Each pushed screen is its own root: `setState()` on Screen B never touches Screen A.
 
-### Pop — the platform's own animation
+### Pop: the platform's own animation
 
 `Navigator.pop()` plays the platform's own slide-out animation. The outgoing screen stays intact for the whole animation, so there is no white flash.
 
-### Hot restart — navigation stack preserved
+### Hot restart: navigation stack preserved
 
 Flutter preserves the navigation stack across hot reload but not hot restart. DartNative preserves it across **hot restart** too: register your routes by name, and after a restart the stack is rebuilt from the route map before the first frame.
 
@@ -191,9 +191,9 @@ void main() {
 
 ---
 
-## Keyboard Animation — Identical to UIKit
+## Keyboard Animation: Identical to UIKit
 
-DartNative matches the native UIKit keyboard animation with zero per-frame CPU overhead and the exact system curve — not an approximation.
+DartNative matches the native UIKit keyboard animation with zero per-frame CPU overhead and the exact system curve, not an approximation.
 
 ### Why Flutter stutters
 
@@ -214,15 +214,15 @@ Stock React Native reacts to keyboard events on the JavaScript thread and lays o
 
 Two gaps remain relative to DartNative:
 
-1. **Imperative per-frame vs. declarative GPU.** Worklets are still CPU-driven per frame: each frame the worklet reads the current keyboard position and sets view transforms. DartNative hands the whole move to the GPU compositor as one declarative animation, riding with the keyboard's own slide — zero CPU per frame, zero phase lag. On 120 Hz ProMotion under load, the worklet approach can produce a 1-frame phase lag and subtle curve approximation drift (worklets sample position values rather than using the exact curve the keyboard uses).
+1. **Imperative per-frame vs. declarative GPU.** Worklets are still CPU-driven per frame: each frame the worklet reads the current keyboard position and sets view transforms. DartNative hands the whole move to the GPU compositor as one declarative animation that rides with the keyboard's own slide, so it costs zero CPU per frame and has zero phase lag. On 120 Hz ProMotion under load, the worklet approach can produce a 1-frame phase lag and subtle curve approximation drift (worklets sample position values rather than using the exact curve the keyboard uses).
 
 2. **One animation vs. many.** DartNative's bar and body are driven by the keyboard's own system animation, in one transaction, in perfect lockstep. In React Native, the text input, scroll view, and toolbar are separate `UIView` instances each needing their own animated property driven by the worklet, so their changes can land in slightly different sub-frame windows on complex screens at high refresh rates.
 
 ### How DartNative solves it
 
-Dart runs on the main thread, so keyboard notifications arrive in the right execution context to begin with — no thread hop, no waiting for the next vsync.
+Dart runs on the main thread, so keyboard notifications arrive in the right execution context to begin with. There is no thread hop and no waiting for the next vsync.
 
-Chat-style screens have their input bar and body move with the keyboard's own system animation, the way Apple Messages' input bar does. The bar isn't merely synchronized with the keyboard; it is animated *by the same system animation*, which also carries it correctly through interactive dismiss and rotation. And when the focused field lives in the body — a form rather than a chat — the content lifts exactly as much as the field is actually obscured and no more, riding the same GPU animation: zero CPU per frame, zero phase lag, the exact system curve.
+Chat-style screens have their input bar and body move with the keyboard's own system animation, the way Apple Messages' input bar does. The bar isn't merely synchronized with the keyboard; it is animated *by the same system animation*, which also carries it correctly through interactive dismiss and rotation. And when the focused field lives in the body, as it does in a form rather than a chat, the content lifts exactly as much as the field is actually obscured and no more, riding the same GPU animation: zero CPU per frame, zero phase lag, the exact system curve.
 
 | Capability | Flutter | React Native (stock) | RN + keyboard-controller | DartNative |
 |---|---|---|---|---|
@@ -233,9 +233,9 @@ Chat-style screens have their input bar and body move with the keyboard's own sy
 
 ---
 
-## Image Loading — Zero Dart CPU
+## Image Loading: Zero Dart CPU
 
-`Image.network()` sends the URL to native once via FFI. Everything else — download, decode, caching, display — happens entirely on the native side.
+`Image.network()` sends the URL to native once via FFI. Everything else happens entirely on the native side: download, decode, caching, and display.
 
 ### How Flutter does it
 
@@ -246,7 +246,7 @@ Flutter fetches with Dart's own `HttpClient`, which does not use the OS cache, d
 `Image.network()` hands the URL and the target size to the platform once. Download, caching, sized decode and display all happen natively. Four properties make this fast:
 
 1. **Zero Dart-side download or decode.** The system HTTP stack and its disk and memory cache fetch the bytes; the platform's hardware-accelerated decoder turns them into pixels.
-2. **Decode at display size.** `cacheWidth`/`cacheHeight` decode the image AT the target pixel size (a 280 px thumb costs ~0.3 MB instead of a full-res ~2.5 MB) — the single biggest memory lever for image lists.
+2. **Decode at display size.** `cacheWidth`/`cacheHeight` decode the image AT the target pixel size (a 280 px thumb costs ~0.3 MB instead of a full-res ~2.5 MB). This is the single biggest memory lever for image lists.
 3. **Image bytes never touch Dart.** Only the URL crosses the language boundary.
 4. **Bounded decode.** A burst of images can never saturate the cores and starve the main thread mid-animation.
 
@@ -286,10 +286,10 @@ ImageCache.clearAll();
 
 ## Where DartNative Differs From React Native
 
-Both DartNative and React Native (New Architecture) use Yoga for layout. The difference is everything around it — and the clearest place to see it is *where Yoga runs*. Per React Native's own threading model, layout executes on the JavaScript thread and only mounting happens on the UI thread; in DartNative, layout and mounting are the same call stack on the main thread.
+Both DartNative and React Native (New Architecture) use Yoga for layout. The difference is everything around it, and the clearest place to see it is *where Yoga runs*. Per React Native's own threading model, layout executes on the JavaScript thread and only mounting happens on the UI thread; in DartNative, layout and mounting are the same call stack on the main thread.
 
 ```
-React Native (New Arch — JSI + Fabric)           DartNative
+React Native (New Arch: JSI + Fabric)            DartNative
 ──────────────────────────────────────           ───────────
 
 ┌───────────────┐                        ┌─────────────────────┐
@@ -319,30 +319,30 @@ JS overhead:  bytecode interpreter + GC
 
 | Dimension | React Native | DartNative |
 |---|---|---|
-| Language runtime | Hermes — JavaScript compiled to bytecode ahead of time, then interpreted (no JIT) | Dart AOT — compiled to native machine code |
+| Language runtime | Hermes: JavaScript compiled to bytecode ahead of time, then interpreted (no JIT) | Dart AOT: compiled to native machine code |
 | Thread model | JS thread → main thread | Main thread only |
 | FFI mechanism | JSI (direct C++ references, still cross-thread) | Dart FFI (direct C call, same thread) |
 | Mutation batching | Fabric commit pipeline | One batch per frame |
-| Layout engine | Yoga | Yoga — the same one |
+| Layout engine | Yoga | Yoga, the same one |
 
 The runtime row is the one worth reading twice: **both** runtimes compile ahead
-of time, so "AOT vs JIT" is not the difference. Hermes deliberately has no JIT —
-it ships bytecode and interprets it, which is why it starts fast. The difference
+of time, so "AOT vs JIT" is not the difference. Hermes deliberately has no JIT.
+It ships bytecode and interprets it, which is why it starts fast. The difference
 is what each one executes: interpreted bytecode versus native machine code.
 
 Deliberately absent from that table: gesture-latency and cold-start rows. We
 don't publish comparison numbers we haven't measured ourselves with a stated
 device and method.
 
-### Why this is faster — and where it isn't
+### Why this is faster, and where it isn't
 
 The New Architecture removed React Native's worst bottleneck, the serialized
-async bridge. Four structural differences remain — each checkable by reading
-either project, no benchmark required:
+async bridge. Four structural differences remain, and you can check each one by
+reading either project, with no benchmark required:
 
 1. **Native machine code, not interpreted bytecode.** Hermes has no JIT by
    design: it ships bytecode and interprets it. Dart AOT compiles the same work
-   to native instructions — a per-operation cost paid on every frame.
+   to native instructions. The difference is a per-operation cost paid on every frame.
 2. **No thread boundary.** Per React Native's
    [threading model](https://reactnative.dev/architecture/threading-model), the
    UI thread is "the only thread that can manipulate host views," while render
@@ -351,14 +351,14 @@ either project, no benchmark required:
    thread; a DartNative one is already there. (Their C++ State path can run on
    any thread, but that serves component internals, not app logic.)
 3. **Synchronous input.** A tap calls straight into Dart on the main thread in
-   the same run-loop turn — touch, state change and view update in one frame.
+   the same run-loop turn, so touch, state change and view update happen in one frame.
 4. **Scrolling never enters the language runtime.** `FastList` is a real
    `UICollectionView` / `RecyclerView`; React Native's list virtualization is
    JavaScript-driven, so a fast fling can outrun it.
 
 **Where we're even:** real native views, the same Yoga engine (no
 layout-algorithm advantage for anyone), batched mounts, native image loading,
-and Hermes's no-JIT startup — all good design. Reanimated worklets close much
+and Hermes's no-JIT startup. All of that is good design. Reanimated worklets close much
 of the animation gap too.
 
 The claim is not that React Native is slow. It's that its design requires a
@@ -394,16 +394,16 @@ DartNativeLogger.run(() {
 | Dart logs in IDE terminal | ✅ | ✅ | ✅ |
 | Swift/Kotlin logs in IDE terminal | device log lines | ❌ Xcode / logcat | ✅ |
 | Unified Dart + native stream | ❌ | ❌ | ✅ |
-| Thread overhead for log forwarding | — | — | zero |
+| Thread overhead for log forwarding | n/a | n/a | zero |
 
 ### Other debug tools
 
 | Tool | How to enable |
 |------|--------------|
 | Verbose Dart logs | `DartNativeLogger.run(…, verbose: true)` around `runApp()` |
-| Hot restart | `R` (capital) in `dn run` — restarts Dart and replays navigation. Lowercase `r` is hot reload |
+| Hot restart | `R` (capital) in `dn run`, which restarts Dart and replays navigation. Lowercase `r` is hot reload |
 
-### Persisting logs to a file — `DartNativeLogger`
+### Persisting logs to a file: `DartNativeLogger`
 
 The `dn run` pipe only captures output when you launch through the `dn` CLI. For on-device captures (Xcode launch, tap-to-open, CI, customer field reports), wrap `runApp` in the framework-level logger:
 
@@ -424,13 +424,13 @@ void main() {
 
 Every line, Dart and native alike, is timestamped and appended to a size-capped log file in the app's container; the path is announced on stdout at startup.
 
-**See also**: [`logging.md`](logging.md) — setup, API reference, and troubleshooting for the log bridge and `DartNativeLogger`.
+**See also**: [`logging.md`](logging.md) covers setup, the API reference, and troubleshooting for the log bridge and `DartNativeLogger`.
 
 ---
 
 ## Custom Painting
 
-`CustomPaint` is native in the core package: Core Graphics on iOS, `android.graphics.Canvas` on Android. For GPU work — shaders, particle systems — the `dartnative_skia` package adds `CanvasSurface`, driven by the same `CustomPainter` API:
+`CustomPaint` is native in the core package: Core Graphics on iOS, `android.graphics.Canvas` on Android. For GPU work such as shaders and particle systems, the `dartnative_skia` package adds `CanvasSurface`, driven by the same `CustomPainter` API:
 
 ```dart
 class MyPainter extends CustomPainter {
@@ -456,7 +456,7 @@ Third-party plugins extend DartNative at four independent layers without modifyi
 
 ### Pure FFI plugins (no view)
 
-A second, simpler plugin pattern exists for system-level APIs with no `UIView`. These plugins write only `@_cdecl` Swift functions and `DynamicLibrary.process().lookupFunction` calls in Dart — no `NativeElement`, `PluginMutation`, or `DNPluginProvider` needed.
+A second, simpler plugin pattern exists for system-level APIs with no `UIView`. These plugins write only `@_cdecl` Swift functions and `DynamicLibrary.process().lookupFunction` calls in Dart. They need no `NativeElement`, `PluginMutation`, or `DNPluginProvider`.
 
 | Plugin | Replaces | Native API |
 |--------|----------|------------|
@@ -471,8 +471,8 @@ A second, simpler plugin pattern exists for system-level APIs with no `UIView`. 
 
 DartNative is built on the work of several open-source projects and teams:
 
-- **[flutter_zero](https://github.com/knopp/flutter_zero)** by Matej Knopp — the project that established running Dart on the platform main thread with the rendering stack removed, and the starting point our Zero engine was forked from.
-- **[Dart team at Google](https://dart.dev)** — the AOT compiler, `dart:ffi`, and the `flutter` toolchain that the `dn` CLI wraps.
-- **[Yoga](https://www.yogalayout.dev)** (Meta) — the CSS Flexbox layout engine used for all layout computation.
-- **[FlexLayout](https://github.com/layoutBox/FlexLayout)** — the UIKit/Yoga integration layer on iOS.
-- **[Flutter](https://flutter.dev) and [React Native](https://reactnative.dev) teams** — years of pushing cross-platform mobile development forward, and an API design (Flutter's widget model) that proved worth being compatible with.
+- **[flutter_zero](https://github.com/knopp/flutter_zero)** by Matej Knopp: the project that established running Dart on the platform main thread with the rendering stack removed, and the starting point our Zero engine was forked from.
+- **[Dart team at Google](https://dart.dev)**: the AOT compiler, `dart:ffi`, and the `flutter` toolchain that the `dn` CLI wraps.
+- **[Yoga](https://www.yogalayout.dev)** (Meta): the CSS Flexbox layout engine used for all layout computation.
+- **[FlexLayout](https://github.com/layoutBox/FlexLayout)**: the UIKit/Yoga integration layer on iOS.
+- **[Flutter](https://flutter.dev) and [React Native](https://reactnative.dev) teams**: years of pushing cross-platform mobile development forward, and an API design (Flutter's widget model) that proved worth being compatible with.

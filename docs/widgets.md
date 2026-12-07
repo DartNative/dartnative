@@ -31,10 +31,10 @@ As in Flutter, a colour or text style set back to `null` returns the widget to i
 | `Divider` / `VerticalDivider` | ✅ | On iPhone the table separator: one pixel in the separator grey. |
 | `AspectRatio` | ✅ | In a `Center` or an `Align`, also through a `Padding`, the box is the largest with its ratio that fits, placed by the alignment, as in Flutter |
 | `Opacity` | ✅ | A child at opacity 0 still takes taps, as in Flutter |
-| `Visibility` | ✅ | Default flags match Flutter (hidden child is replaced and its state disposed). The full `maintain*` set is supported: with `maintainState: true` the child stays mounted and is hidden natively — pair with `maintainSize` to keep its layout slot. A hidden child takes no taps, unless `maintainInteractivity` is set |
-| `Offstage` | ⚠️ | The offstage child is unmounted (state lost) — Flutter keeps it mounted at zero size. For state-preserving show/hide, use `IndexedStack` |
+| `Visibility` | ✅ | Default flags match Flutter (hidden child is replaced and its state disposed). The full `maintain*` set is supported. With `maintainState: true` the child stays mounted and is hidden natively. Pair it with `maintainSize` to keep its layout slot. A hidden child takes no taps, unless `maintainInteractivity` is set |
+| `Offstage` | ⚠️ | The offstage child is unmounted (state lost), while Flutter keeps it mounted at zero size. For state-preserving show/hide, use `IndexedStack` |
 | `ClipRRect` | ✅ | Takes the size of what it clips, as in Flutter: in a `Row` or a `Column` it is as long as its child, and in a sized box or an `Expanded` its child fills it. In a `Column`, a picture inside keeps its proportions. Each corner takes its own radius, as in Flutter |
-| `ClipRSuperellipse` | ✅ | iOS squircle clip — wraps child in `ShapeDecoration(shape: RoundedSuperellipseBorder(...))` |
+| `ClipRSuperellipse` | ✅ | iOS squircle clip: wraps child in `ShapeDecoration(shape: RoundedSuperellipseBorder(...))` |
 | `ClipOval` | ✅ | Circle clip via `BoxDecoration(shape: BoxShape.circle)` |
 | `ClipRect` | ✅ | As large as its child, or as the room it is given when that is fixed (an `Expanded` share, a sized parent), and clips what reaches past its edges. `clipBehavior: Clip.none` draws the child unclipped |
 | `Wrap` | ✅ | flex-wrap. `alignment`, `runAlignment`, `spacing`, `runSpacing` and `crossAxisAlignment` work as in Flutter: runs that overflow start at the wrap's start, a child is at most the wrap's width, and what overflows a wrap in a box of fixed size draws past it |
@@ -44,7 +44,7 @@ As in Flutter, a colour or text style set back to `null` returns the widget to i
 | `ColoredBox` | ✅ | Prefer over `Container(color:…)` for simple fills |
 | `IgnorePointer` | ✅ | Blocks hit testing for the subtree. Decided when a pointer goes down: a drag already in progress keeps flowing when `ignoring` flips mid-gesture |
 | `AbsorbPointer` | ✅ | Touches in its box reach neither its child nor what is behind it; widgets around it, such as an outer `GestureDetector` or a scroll view, still get them. Decided when a pointer goes down |
-| `IndexedStack` | ✅ | One child visible at a time; all children stay mounted (state + scroll position preserved — the tab-switcher pattern). Sizing note: fills its parent (Flutter sizes to the largest child) — wrap in a `SizedBox` when you need an intrinsic size |
+| `IndexedStack` | ✅ | One child visible at a time; all children stay mounted (state + scroll position preserved, the tab-switcher pattern). Sizing note: it fills its parent, while Flutter sizes to the largest child. Wrap it in a `SizedBox` when you need an intrinsic size |
 | `LayoutBuilder` | ✅ | The builder gets the constraints Flutter gives it: the space left inside the boxes around it, their padding and margins taken off; no limit along a Row's or a Column's main axis outside an `Expanded`, along a scrolling list, nor across a `Wrap`; an `Expanded`'s share and a `GridView` cell, tight; as a `Scaffold`'s body, the screen's width and the height between the bars. After the first frame the constraints are measured on screen, and the builder runs again if they changed, and again after a rotation |
 | `Directionality` | ✅ | `Directionality.of(context)` works everywhere: every screen starts from the direction the platform lays the app out in, which is right-to-left only when the app declares a right-to-left language (`CFBundleLocalizations` on iOS, `android:supportsRtl` on Android). Wrap a subtree to override it: its rows, cross-axis alignment, directional padding and alignment and `TextAlign.start` follow it. Horizontal scroll views keep the app's direction. `MediaQueryData.textDirection` carries the same value |
 | `EdgeInsetsDirectional` / `AlignmentDirectional` | ✅ | `EdgeInsetsDirectional.fromSTEB` included; `start` and `end` follow the nearest `Directionality`; `AlignmentDirectional` is its own type, as in Flutter, and `AlignmentGeometry.resolve` gives the physical `Alignment` |
@@ -73,7 +73,7 @@ As in Flutter, a colour or text style set back to `null` returns the widget to i
 | `findRenderObject()` | ✅ | Returns the `RenderBox` of the first native view the widget draws into, as in Flutter, so it works on the context of a `StatelessWidget` or a `StatefulWidget` as well as on a `Container` or a `Text`. Null before the widget is on screen |
 | `context.size` | ✅ | The size of that view, as in Flutter |
 | `RenderBox.size` | ✅ | The native view's size, in logical pixels |
-| `RenderBox.localToGlobal` | ✅ | Converts to screen coordinates. Use it whenever the answer has to be the truth rather than a calculation — a bar that follows the keyboard does not sit where inset arithmetic says. With `ancestor:`, in the coordinates of a box the view is inside, as in Flutter |
+| `RenderBox.localToGlobal` | ✅ | Converts to screen coordinates. Use it whenever the answer has to be the truth rather than a calculation. A bar that follows the keyboard, for example, does not sit where inset arithmetic says. With `ancestor:`, in the coordinates of a box the view is inside, as in Flutter |
 | `RenderBox.globalToLocal` | ✅ | Converts screen coordinates to the view's, as in Flutter, `ancestor:` included |
 | `findAncestorStateOfType` | ✅ | The `State` of the nearest ancestor of that type, as in Flutter; `findRootAncestorStateOfType` returns the furthest. The lookups go up the screen the widget is on, then on above the app's navigator, as in Flutter: from a pushed screen, a sheet or a dialog they reach the widgets above `App`, not the ones around the app's first screen. For the `Navigator`, use `Navigator.of(context)`, and for a `Scaffold`'s drawer, `Scaffold.of(context)` |
 | `findAncestorWidgetOfExactType` | ✅ | The nearest ancestor widget of exactly that type, as in Flutter |
@@ -87,18 +87,18 @@ As in Flutter, a colour or text style set back to `null` returns the widget to i
 | Widget | Status | Notes |
 |---|---|---|
 | `Text` | ✅ | `UILabel`. A `Text` with no colour takes the platform's default text colour: the label colour on iOS; on Android the colour a `TextView` with no style has, the theme's secondary text colour. A `ListTile` title and the bar title use the primary text colour, as Material's styles do. Under a screen with a forced `Scaffold.brightness`, or in a sheet or dialog opened over it, it is the primary colour of that brightness. `textWidthBasis` works as in Flutter: a text that wraps takes the whole width it is given; `TextWidthBasis.longestLine` makes it as wide as its longest line, for a chat bubble. A text taller than its box, such as an `Expanded` body holding more text than fits, is drawn from the top, wrapped, and cut at the box's edge, as in Flutter. On iOS a text with `TextOverflow.visible` is cut at its box too, where Flutter draws past it. `Text.rich(TextSpan(...))` shows styled spans, as a `RichText` does; its `style` applies under the spans' own styles. In a native title or label (an app bar title, a tab, a button), a `Text.rich` shows its plain text. |
-| `RichText` / `TextSpan` | ✅ | `NSMutableAttributedString` — per-span font, color, weight, italic, underline, strikethrough. `const TextSpan(...)` works as in Flutter. `TextSpan.recognizer: TapGestureRecognizer` supported for tappable spans; dispose the recognizer in your `State.dispose`, as in Flutter. `textWidthBasis` as on `Text`. `maxLines` and `overflow: TextOverflow.ellipsis` work on both platforms. `WidgetSpan` puts an `Icon` or an `Image` in a line of text, placed by its `alignment` as in Flutter. Any other widget is left out: put it beside the text in a `Row` or a `Wrap`. |
-| `TextField` | ✅ | `UITextField` / `UITextView`. `style.letterSpacing` spaces the field's text the way it spaces a `Text`, on both platforms. `keyboardType` opens the keyboard each `TextInputType` opens in Flutter: `TextInputType.number` is the digits-only pad, `TextInputType.numberWithOptions(decimal: true)` adds the decimal separator key, the one of the user's region (a comma in much of Europe), and `signed: true` allows a minus sign (on iPhone the numbers and punctuation keyboard, since the number pads have no minus key). `autofillHints` (the `AutofillHints` strings), `AutofillGroup` and `TextInput.finishAutofillContext()` work as in Flutter: the one-time code from Messages above the keyboard, the password manager's entries and its offer to save. A field without `autofillHints` still takes part, as in Flutter: a field with `obscureText` is a password field to the password manager. On Android, `labelText` is Material's floating label: it sits in the field and moves up onto the box's edge when the field is focused. `labelText`, `helperText`, an `OutlineInputBorder` or `filled` give the field Material's box; a field with only `hintText` is Android's plain field, whose hint stays in place and clears as the user types, the kind a chat screen uses. If `InputDecoration.contentPadding` is omitted, the field uses the platform's own inset: on iOS none for a bare field (the rounded field insets its text itself), and 16 beside and above and below the text, in a box at least 56 tall, for a field that draws a box you gave it (an `OutlineInputBorder` with your own side, or `filled`), whose height then follows your `contentPadding` when you set one; on Android the plain field's 4dp beside and 10dp above and below the text, or Material's 16dp for a Material field (override explicitly to customize). `inputFormatters` run on every edit before the keystroke is drawn, caret included: `FilteringTextInputFormatter` (`digitsOnly`, `allow`, `deny`), `LengthLimitingTextInputFormatter`, or your own `TextInputFormatter` over `TextEditingValue` / `TextSelection` `onSubmitted` fires when the user taps the keyboard's action key — the key itself is chosen by `textInputAction` (Done, Go, Search, Send, Next) — and receives the field's current text. As in Flutter, only single-line fields report a submission: in a multiline field that key inserts a newline. The key then ends the edit as in Flutter: Done (the default for a one-line field when you set no `textInputAction`; Apple's search field on iPhone keeps its Search key), Go, Search and Send close the keyboard and take the focus away, and Next moves to the following text field, on iPhone too. On the last field Next closes the keyboard, as a native form does; in Flutter, Next goes to the next widget that can take the focus, a button included, and from the last one back to the first. If your `onSubmitted` moves the focus itself, your choice wins. **The field owns its box:** `InputDecoration.border` given as an `OutlineInputBorder` (its side's colour and width, one radius), `focusedBorder`, `enabledBorder` and `disabledBorder` by Flutter's precedence, and `filled` with a `fillColor`, are drawn by the native field itself, so a decorated field is one native view: the keyboard reveals the whole box, and the focused outline follows focus. `InputBorder.none`, an `UnderlineInputBorder` and no border leave the platform's own look. A box an app draws around a field is not the field, and the keyboard keeps only the field visible, as a native Android field does. On Android, a decoration with `labelText`, `helperText`, an `OutlineInputBorder` or `filled` is drawn by Material's own text field: the label floats onto the edge when the field takes focus, the helper line sits below, and the outlined or filled box has Material's colours and its 56dp height; an explicit border side, corner radius or `fillColor` still applies, and `hintText` is the placeholder. A field with none of those is Android's plain field with its underline; `InputBorder.none` removes it. **Helper and error lines:** `helperText`, and `errorText` in its place, show under the field in the platform's own style: on iPhone a footnote, grey for the helper and red for the error; on Android Material's line, also under a plain field, and a Material field shows Material's error icon at the end of its box when no other icon is there. `helperStyle` and `errorStyle` set their colour, and `helperMaxLines` and `errorMaxLines` let them wrap; by default each is one line ending with an ellipsis, as in Flutter. The space they take moves the widgets below, as in Flutter. While an error shows, the box takes `errorBorder` (`focusedErrorBorder` while focused), or its own border in the error colour; on iPhone the rounded field's outline takes your `errorBorder`'s colour, or the error colour. On iOS `labelText` is not drawn as a floating label. On iPhone a field whose `OutlineInputBorder` keeps its default side is the platform's own rounded field, 34 pt with its grey bezel; `labelText` stands in for a missing `hintText` there; a bare field is the text line alone, with no inset. **Search fields:** a single-line field whose `prefixIcon` is the search icon (`Icons.search` or `CupertinoIcons.search`) is the platform's own search field. On iPhone it is Apple's search field, as tall as the one in a search bar, with its clear button while the user types; Apple draws its box and places its text there, so the decoration's border, fill and `contentPadding` do not apply. A search icon that takes a tap when the field first appears (`onPrefixIconTap`, or an `IconButton`'s `onPressed`) keeps the field a text field with that icon, since Apple's magnifier takes no taps; a tap the icon gains later does not change the field. On Android a field with a label, a border or a fill shows the icon in Material's own place at the start of the box; set `prefixIconPadding` to place it yourself. `prefixIconSize` defaults to the platform's size. `clearButtonMode` adds a clear button (on Android Material's own round ✕ at the end of the box), and `clearIconColor` tints it. A field with a `suffixIcon` too shows both, the clear button just before the icon, so the icon stays in place while the clear button comes and goes. `suffixIconMode` says when the icon shows, as `suffixMode` does on Flutter's `CupertinoTextField`: `OverlayVisibilityMode.always` (the default), `editing`, `notEditing` or `never`; `notEditing` gives the icon's place to the clear button while the user types. **Icons:** `TextField.prefixIcon` and `suffixIcon` take an icon, drawn as the field's own icon; `onPrefixIconTap` and `onSuffixIconTap` make it tappable, for example a show and hide password button that flips `obscureText`. Code written for Flutter works too: an `Icon`, or an `IconButton` whose icon is an `Icon`, in `InputDecoration.prefixIcon` or `suffixIcon` becomes the same native icon, and the button's `onPressed` runs when it is tapped. Other widgets there are not drawn. **`onTapOutside`** is called when a touch starts outside the focused field and its helper or error line, as in Flutter, on a button, on another field or on a list as it starts to scroll; `(_) => FocusManager.instance.primaryFocus?.unfocus()` closes the keyboard. A tap on another field then moves the focus without the keyboard closing and opening again. **A page of text:** `TextField(expands: true, maxLines: null)` is as tall as the height its parent gives it, as in Flutter: as a Scaffold's `body`, in an `Expanded`, or in a box with a height. A text longer than the field scrolls inside it, before it has the focus as well, so a note-style editor is that one widget. `maxLines` works as in Flutter too: a number is the most rows the field shows before it scrolls, and `null` sets no limit, so the field grows with its text. A field that scrolls also keeps clear of the keyboard by itself, on both platforms: tap a line and that line stays in view as the keyboard opens, the page around it stays where it is, and the text scrolls up to its last line above the keyboard. One that runs to the bottom edge of the screen scrolls its text under the home indicator (the navigation bar on Android) and rests its last line above it, with no bottom padding added for it. `counterText` and `buildCounter` are accepted and change nothing, since DartNative draws no character counter; `labelStyle` is accepted and the label keeps the platform's style. |
+| `RichText` / `TextSpan` | ✅ | `NSMutableAttributedString`: per-span font, color, weight, italic, underline, strikethrough. `const TextSpan(...)` works as in Flutter. `TextSpan.recognizer: TapGestureRecognizer` supported for tappable spans; dispose the recognizer in your `State.dispose`, as in Flutter. `textWidthBasis` as on `Text`. `maxLines` and `overflow: TextOverflow.ellipsis` work on both platforms. `WidgetSpan` puts an `Icon` or an `Image` in a line of text, placed by its `alignment` as in Flutter. Any other widget is left out: put it beside the text in a `Row` or a `Wrap`. |
+| `TextField` | ✅ | `UITextField` / `UITextView`. `style.letterSpacing` spaces the field's text the way it spaces a `Text`, on both platforms. `keyboardType` opens the keyboard each `TextInputType` opens in Flutter: `TextInputType.number` is the digits-only pad, `TextInputType.numberWithOptions(decimal: true)` adds the decimal separator key, the one of the user's region (a comma in much of Europe), and `signed: true` allows a minus sign (on iPhone the numbers and punctuation keyboard, since the number pads have no minus key). `autofillHints` (the `AutofillHints` strings), `AutofillGroup` and `TextInput.finishAutofillContext()` work as in Flutter: the one-time code from Messages above the keyboard, the password manager's entries and its offer to save. A field without `autofillHints` still takes part, as in Flutter: a field with `obscureText` is a password field to the password manager. On Android, `labelText` is Material's floating label: it sits in the field and moves up onto the box's edge when the field is focused. `labelText`, `helperText`, an `OutlineInputBorder` or `filled` give the field Material's box; a field with only `hintText` is Android's plain field, whose hint stays in place and clears as the user types, the kind a chat screen uses. If `InputDecoration.contentPadding` is omitted, the field uses the platform's own inset: on iOS none for a bare field (the rounded field insets its text itself), and 16 beside and above and below the text, in a box at least 56 tall, for a field that draws a box you gave it (an `OutlineInputBorder` with your own side, or `filled`), whose height then follows your `contentPadding` when you set one; on Android the plain field's 4dp beside and 10dp above and below the text, or Material's 16dp for a Material field (override explicitly to customize). `inputFormatters` run on every edit before the keystroke is drawn, caret included: `FilteringTextInputFormatter` (`digitsOnly`, `allow`, `deny`), `LengthLimitingTextInputFormatter`, or your own `TextInputFormatter` over `TextEditingValue` / `TextSelection`. `onSubmitted` fires when the user taps the keyboard's action key and receives the field's current text. The key itself is chosen by `textInputAction` (Done, Go, Search, Send, Next). As in Flutter, only single-line fields report a submission: in a multiline field that key inserts a newline. The key then ends the edit as in Flutter: Done (the default for a one-line field when you set no `textInputAction`; Apple's search field on iPhone keeps its Search key), Go, Search and Send close the keyboard and take the focus away, and Next moves to the following text field, on iPhone too. On the last field Next closes the keyboard, as a native form does; in Flutter, Next goes to the next widget that can take the focus, a button included, and from the last one back to the first. If your `onSubmitted` moves the focus itself, your choice wins. **The field owns its box:** `InputDecoration.border` given as an `OutlineInputBorder` (its side's colour and width, one radius), `focusedBorder`, `enabledBorder` and `disabledBorder` by Flutter's precedence, and `filled` with a `fillColor`, are drawn by the native field itself, so a decorated field is one native view: the keyboard reveals the whole box, and the focused outline follows focus. `InputBorder.none`, an `UnderlineInputBorder` and no border leave the platform's own look. A box an app draws around a field is not the field, and the keyboard keeps only the field visible, as a native Android field does. On Android, a decoration with `labelText`, `helperText`, an `OutlineInputBorder` or `filled` is drawn by Material's own text field: the label floats onto the edge when the field takes focus, the helper line sits below, and the outlined or filled box has Material's colours and its 56dp height; an explicit border side, corner radius or `fillColor` still applies, and `hintText` is the placeholder. A field with none of those is Android's plain field with its underline; `InputBorder.none` removes it. **Helper and error lines:** `helperText`, and `errorText` in its place, show under the field in the platform's own style: on iPhone a footnote, grey for the helper and red for the error; on Android Material's line, also under a plain field, and a Material field shows Material's error icon at the end of its box when no other icon is there. `helperStyle` and `errorStyle` set their colour, and `helperMaxLines` and `errorMaxLines` let them wrap; by default each is one line ending with an ellipsis, as in Flutter. The space they take moves the widgets below, as in Flutter. While an error shows, the box takes `errorBorder` (`focusedErrorBorder` while focused), or its own border in the error colour; on iPhone the rounded field's outline takes your `errorBorder`'s colour, or the error colour. On iOS `labelText` is not drawn as a floating label. On iPhone a field whose `OutlineInputBorder` keeps its default side is the platform's own rounded field, 34 pt with its grey bezel; `labelText` stands in for a missing `hintText` there; a bare field is the text line alone, with no inset. **Search fields:** a single-line field whose `prefixIcon` is the search icon (`Icons.search` or `CupertinoIcons.search`) is the platform's own search field. On iPhone it is Apple's search field, as tall as the one in a search bar, with its clear button while the user types; Apple draws its box and places its text there, so the decoration's border, fill and `contentPadding` do not apply. A search icon that takes a tap when the field first appears (`onPrefixIconTap`, or an `IconButton`'s `onPressed`) keeps the field a text field with that icon, since Apple's magnifier takes no taps; a tap the icon gains later does not change the field. On Android a field with a label, a border or a fill shows the icon in Material's own place at the start of the box; set `prefixIconPadding` to place it yourself. `prefixIconSize` defaults to the platform's size. `clearButtonMode` adds a clear button (on Android Material's own round ✕ at the end of the box), and `clearIconColor` tints it. A field with a `suffixIcon` too shows both, the clear button just before the icon, so the icon stays in place while the clear button comes and goes. `suffixIconMode` says when the icon shows, as `suffixMode` does on Flutter's `CupertinoTextField`: `OverlayVisibilityMode.always` (the default), `editing`, `notEditing` or `never`; `notEditing` gives the icon's place to the clear button while the user types. **Icons:** `TextField.prefixIcon` and `suffixIcon` take an icon, drawn as the field's own icon; `onPrefixIconTap` and `onSuffixIconTap` make it tappable, for example a show and hide password button that flips `obscureText`. Code written for Flutter works too: an `Icon`, or an `IconButton` whose icon is an `Icon`, in `InputDecoration.prefixIcon` or `suffixIcon` becomes the same native icon, and the button's `onPressed` runs when it is tapped. Other widgets there are not drawn. **`onTapOutside`** is called when a touch starts outside the focused field and its helper or error line, as in Flutter, on a button, on another field or on a list as it starts to scroll; `(_) => FocusManager.instance.primaryFocus?.unfocus()` closes the keyboard. A tap on another field then moves the focus without the keyboard closing and opening again. **A page of text:** `TextField(expands: true, maxLines: null)` is as tall as the height its parent gives it, as in Flutter: as a Scaffold's `body`, in an `Expanded`, or in a box with a height. A text longer than the field scrolls inside it, before it has the focus as well, so a note-style editor is that one widget. `maxLines` works as in Flutter too: a number is the most rows the field shows before it scrolls, and `null` sets no limit, so the field grows with its text. A field that scrolls also keeps clear of the keyboard by itself, on both platforms: tap a line and that line stays in view as the keyboard opens, the page around it stays where it is, and the text scrolls up to its last line above the keyboard. One that runs to the bottom edge of the screen scrolls its text under the home indicator (the navigation bar on Android) and rests its last line above it, with no bottom padding added for it. `counterText` and `buildCounter` are accepted and change nothing, since DartNative draws no character counter; `labelStyle` is accepted and the label keeps the platform's style. |
 | `TextEditingController` | ✅ | `text`, `value`, `selection`, `clear()`. Typing updates the controller before `onChanged`; a selection the user makes, or a caret they move, updates `selection` and tells the listeners, without calling `onChanged`. Setting `selection` or `value` moves the caret, setting `text` keeps it where the field has it. Focusing the field from code keeps a selection the controller already has, as in Flutter |
 | `Form` / `FormField` / `TextFormField` | ✅ | As in Flutter: `Form` with a `GlobalKey<FormState>` or `Form.of(context)`, `validate()`, `validateGranularly()`, `save()`, `reset()`, `autovalidateMode` (every `AutovalidateMode`), `onChanged`, and `canPop` / `onPopInvokedWithResult`. `TextFormField` takes the `TextField` parameters plus `initialValue`, `validator`, `onSaved`, `onFieldSubmitted`, `autovalidateMode` and `forceErrorText`, and shows the validator's message as the decoration's `errorText`. `FormField<T>` builds any other kind of field from its `FormFieldState`. `errorBuilder` and `restorationId` are not available. |
 
-> **Font size units.** dartnative renders text using real native APIs, so `TextStyle.fontSize` follows each platform's conventional unit — **UIKit points** on iOS (fixed, does not scale with Dynamic Type) and **SP** on Android (scales with the user's font-size accessibility setting). This is identical to what you get writing native UIKit or Android code directly.
-| `TextPainter` | ✅ | Drop-in replacement backed by the platform's text measurement — call `layout(maxWidth:)` then read `.size`. As in Flutter, a text that wraps is as wide as the `maxWidth` given (`textWidthBasis: TextWidthBasis.longestLine` keeps the longest line), and `minWidth` is honoured. After `layout`, `computeLineMetrics()`, `getPositionForOffset()` and `getLineBoundary()` work as in Flutter, from the same layout a `Text` of that style and width is drawn with, so the lines break where the `Text` breaks them: use them to split a text into pages before it is shown. Spans are laid out in the root span's style |
-| `RenderParagraph` | ✅ | Drop-in replacement — `layout(BoxConstraints)` + `.size`; no RenderObject tree required |
-| `SelectableText` | ✅ | Covered by `Text(selectable: true)` — long-press to select/copy on BOTH platforms. Plain `Text` stays `UILabel` / `TextView`; the flag swaps in a read-only `UITextView` (iOS) / read-only `EditText` (Android), so use plain `Text` when selection isn't needed. Its width is Flutter's `SelectableText`'s: a text that wraps takes the whole width it is given, or its longest line with `textWidthBasis: TextWidthBasis.longestLine`, and the box keeps a 3-point margin for the caret. A dedicated `SelectableText` class is not exported; pass the flag. |
-| `ValueListenableBuilder<T>` | ✅ | Full `StatefulWidget` — subscribes via `addListener`, passes typed `value` to builder, cleans up on `dispose`. Drop-in from Flutter. |
-| `StreamBuilder<T>` | ✅ | Full `StatefulWidget` — manages `StreamSubscription`, full `ConnectionState` lifecycle (none → waiting → active → done). Drop-in from Flutter. |
-| `FutureBuilder<T>` | ✅ | Full `StatefulWidget` — a completion after the builder left the tree, or after its future was replaced, is ignored. Drop-in from Flutter. |
+> **Font size units.** dartnative renders text using real native APIs, so `TextStyle.fontSize` follows each platform's conventional unit: **UIKit points** on iOS (fixed, does not scale with Dynamic Type) and **SP** on Android (scales with the user's font-size accessibility setting). This is identical to what you get writing native UIKit or Android code directly.
+| `TextPainter` | ✅ | Drop-in replacement backed by the platform's text measurement. Call `layout(maxWidth:)`, then read `.size`. As in Flutter, a text that wraps is as wide as the `maxWidth` given (`textWidthBasis: TextWidthBasis.longestLine` keeps the longest line), and `minWidth` is honoured. After `layout`, `computeLineMetrics()`, `getPositionForOffset()` and `getLineBoundary()` work as in Flutter, from the same layout a `Text` of that style and width is drawn with, so the lines break where the `Text` breaks them: use them to split a text into pages before it is shown. Spans are laid out in the root span's style |
+| `RenderParagraph` | ✅ | Drop-in replacement. Call `layout(BoxConstraints)`, then read `.size`. No RenderObject tree is required |
+| `SelectableText` | ✅ | Covered by `Text(selectable: true)`, which gives long-press to select/copy on BOTH platforms. Plain `Text` stays `UILabel` / `TextView`; the flag swaps in a read-only `UITextView` (iOS) / read-only `EditText` (Android), so use plain `Text` when selection isn't needed. Its width is Flutter's `SelectableText`'s: a text that wraps takes the whole width it is given, or its longest line with `textWidthBasis: TextWidthBasis.longestLine`, and the box keeps a 3-point margin for the caret. A dedicated `SelectableText` class is not exported; pass the flag. |
+| `ValueListenableBuilder<T>` | ✅ | Full `StatefulWidget`: subscribes via `addListener`, passes typed `value` to builder, cleans up on `dispose`. Drop-in from Flutter. |
+| `StreamBuilder<T>` | ✅ | Full `StatefulWidget`: manages `StreamSubscription`, full `ConnectionState` lifecycle (none → waiting → active → done). Drop-in from Flutter. |
+| `FutureBuilder<T>` | ✅ | Full `StatefulWidget`. A completion after the builder left the tree, or after its future was replaced, is ignored. Drop-in from Flutter. |
 
 ---
 
@@ -106,7 +106,7 @@ As in Flutter, a colour or text style set back to `null` returns the widget to i
 
 ### Drop-in Flutter replacements
 
-All of these are backed by `UIScrollView` with Yoga-managed content. Every child is a live native view — suitable for short, bounded lists.
+All of these are backed by `UIScrollView` with Yoga-managed content. Every child is a live native view, which suits short, bounded lists.
 
 | Widget | Status | Notes |
 |---|---|---|
@@ -133,12 +133,12 @@ All of these are backed by `UIScrollView` with Yoga-managed content. Every child
 
 ### High-performance native lists
 
-These are DartNative-specific widgets built directly on the platform's own list machinery — the scroll physics, momentum and rubber-banding are UIKit's / `RecyclerView`'s, not a re-implementation. That buys three things that are hard to get elsewhere:
+These are DartNative-specific widgets built directly on the platform's own list machinery. The scroll physics, momentum and rubber-banding are UIKit's / `RecyclerView`'s, not a re-implementation. That buys three things that are hard to get elsewhere:
 
-- **Native scrolling feel** — the platform draws only on-screen cells (cell-container recycling), so scrolling stays smooth at any list length, even with heavy cells.
-- **Exact index jumps** — `jumpToItem(5000)` lands precisely on item 5000 via the platform's own index APIs (`scrollToRow` / `scrollToPosition`), instantly, no pixel-offset guessing. This is notoriously hard to achieve with offset-based scroll controllers.
-- **Rows are built as they near the viewport** — the mount builds the rows that fill the first screen, the margin beyond them right after the first frame, and each further row is built as the scroll approaches it, so `itemCount` is a number, not a cost: a list of ten thousand rows launches like one of thirty. Give `itemExtent` when every row has the same height and the list's geometry is exact from the start; otherwise an unbuilt row takes the average of the rows measured so far, as Flutter's estimated extents do.
-- **Bounded memory (content windowing)** — the list or grid keeps built content only for the visible rows and a window around them: 250 points on each side by default, as Flutter's `cacheExtent`, or `keepAliveCount` rows (cells, in a grid) on each side: **built content is O(visible + the window), independent of `itemCount`**. Rows leaving the window release everything they built (images, animations, native views) while keeping their exact height — scroll position never moves; rows re-entering rebuild *before* they reach the screen, so there's no visible seam. Give rows an `Image.placeholder` (e.g. `Shimmer`) to cover deep scroll-back reloads.
+- **Native scrolling feel.** The platform draws only on-screen cells (cell-container recycling), so scrolling stays smooth at any list length, even with heavy cells.
+- **Exact index jumps.** `jumpToItem(5000)` lands precisely on item 5000 via the platform's own index APIs (`scrollToRow` / `scrollToPosition`), instantly, no pixel-offset guessing. This is notoriously hard to achieve with offset-based scroll controllers.
+- **Rows are built as they near the viewport.** The mount builds the rows that fill the first screen, the margin beyond them right after the first frame, and each further row is built as the scroll approaches it, so `itemCount` is a number, not a cost: a list of ten thousand rows launches like one of thirty. Give `itemExtent` when every row has the same height and the list's geometry is exact from the start; otherwise an unbuilt row takes the average of the rows measured so far, as Flutter's estimated extents do.
+- **Bounded memory (content windowing).** The list or grid keeps built content only for the visible rows and a window around them: 250 points on each side by default, as Flutter's `cacheExtent`, or `keepAliveCount` rows (cells, in a grid) on each side: **built content is O(visible + the window), independent of `itemCount`**. Rows leaving the window release everything they built (images, animations, native views) while keeping their exact height, so scroll position never moves. Rows re-entering rebuild *before* they reach the screen, so there's no visible seam. Give rows an `Image.placeholder` (e.g. `Shimmer`) to cover deep scroll-back reloads.
 
 | Widget | Status | iOS | Android |
 |---|---|---|---|
@@ -150,7 +150,7 @@ These are DartNative-specific widgets built directly on the platform's own list 
 
 **When to use `FastList` vs `ListView.builder`:**
 
-Both run on the platform's list (`UICollectionView` on iOS, `RecyclerView` on Android), which **recycles cell containers** so only on-screen cells are *drawn* and laid out — smooth scrolling at any length, even when rows change height as they load, and instant index-based jumps. Rows are built as they near the viewport, so the mount costs the same at any `itemCount`, and the rows more than 250 points off screen are let go, so content memory is bounded by that window, not by the rows the user has scrolled past. Keep Flutter code on `ListView.builder` as it is; reach for `FastList` for what only it has: `keepAliveCount` (the window in rows), `recycleItems`, paging, `onVisibleRange`, `onReorder`. Paginate when the data comes from a server — grow `itemCount` from the `onScroll` callback as the user nears the end — for the data's sake, not the list's.
+Both run on the platform's list (`UICollectionView` on iOS, `RecyclerView` on Android), which **recycles cell containers** so only on-screen cells are *drawn* and laid out. That gives smooth scrolling at any length, even when rows change height as they load, and instant index-based jumps. Rows are built as they near the viewport, so the mount costs the same at any `itemCount`, and the rows more than 250 points off screen are let go, so content memory is bounded by that window, not by the rows the user has scrolled past. Keep Flutter code on `ListView.builder` as it is; reach for `FastList` for what only it has: `keepAliveCount` (the window in rows), `recycleItems`, paging, `onVisibleRange`, `onReorder`. Paginate when the data comes from a server, for the data's sake rather than the list's: grow `itemCount` from the `onScroll` callback as the user nears the end.
 
 **Reusing rows.** Add `recycleItems: true` and the rows the window lets go are reused for the rows that scroll in, the way UIKit's lists and `RecyclerView` reuse their cells: a released row's widgets and native views are kept and updated with the next item's `itemBuilder` output instead of being torn down and built again. A row's native views are the expensive part of a list (a card is a few dozen of them), so a long fling then costs a few property updates per row. Keep the window small when rows are reused, a few rows on each side (`keepAliveCount: 4`): the rows outside it are what the list reuses, so a large window leaves a fling building fresh rows until it has gone past it. Rows must have the same shape for the reuse to be in place; an item of another widget type, or with another `key`, is built from scratch as usual. A reused row keeps its cell-local `State` across items, as a recycled cell does on the platform: a `StatefulWidget` in the row sees the new item in `didUpdateWidget` and resets what belonged to the old one there (an expanded state, a swipe offset), or keeps that state in the model.
 
@@ -195,7 +195,7 @@ FastList mirrors the `ListView.builder` API with the following configuration opt
 | `cacheExtent` | `double?` | `null` | The same window measured in points, as Flutter's `ListView.cacheExtent`: rows within that distance of the screen stay built, rows beyond it are let go; 250 points when neither this nor `keepAliveCount` is set, as in Flutter. Holds the same amount of content whatever a row holds (one card or a row of four). `keepAliveCount` wins when both are set |
 | `recycleItems` | `bool` | `false` | Reuse the rows the window lets go for the rows that scroll in: their widgets and native views are updated to the new item instead of rebuilt. A reused row keeps its cell-local `State`, reset it in `didUpdateWidget` |
 | `itemExtent` | `double?` | `null` | The main-axis size of every row when all rows are the same size, as Flutter's `ListView.itemExtent`: rows not built yet then take exactly that size, so the scroll bar and a jump to a far index are exact. Without it an unbuilt row takes the average of the rows measured so far |
-| `onScroll` | `FastScrollCallback?` | `null` | Fires `(offset, maxExtent, viewport, dragging)` on scroll — load-more, hide-on-scroll, progress |
+| `onScroll` | `FastScrollCallback?` | `null` | Fires `(offset, maxExtent, viewport, dragging)` on scroll. Use it for load-more, hide-on-scroll and progress |
 
 > **Off-screen cells are reused by the native platform** (`UICollectionView` /
 > `RecyclerView`), and the content of the rows around the screen is kept by
@@ -217,7 +217,7 @@ FastList mirrors the `ListView.builder` API with the following configuration opt
 > `offset` and `position.pixels`/`maxScrollExtent` update live along the
 > scroll axis, and `jumpTo`/`animateTo` drive the native scroll view along
 > it. The dedicated Fast controllers add what a
-> pixel offset cannot express — jumping to an item by index
+> pixel offset cannot express: jumping to an item by index
 > (`jumpToItem`) inside recycled content. Any of these controllers can be
 > given or replaced by a rebuild: the new one drives the list from then on
 > and the old one lets go. A controller moved to another list in the same
@@ -254,7 +254,7 @@ cells are built as they near the viewport (a cell's size comes from the grid's
 own configuration, so an unbuilt cell needs nothing and `itemCount` is not a
 cost), and both grids keep built content only for a window around the screen,
 250 points on each side by default: content memory is O(visible + the window),
-independent of `itemCount`. `keepAliveCount` counts **items, not rows** —
+independent of `itemCount`. `keepAliveCount` counts **items, not rows**, so
 multiply by your column count (a 3-column grid wants ~3× a list's value).
 Combine with `Image.cacheWidth`/`cacheHeight` for the full recipe. A cell's
 content fills the cell, as in Flutter.
@@ -275,11 +275,11 @@ FastGrid(
 
 | Widget | Status | Notes |
 |---|---|---|
-| `Scaffold` | ✅ | The body is laid out as in Flutter: content that does not take the width, such as a `Column` of texts and buttons, sits at the start of the screen, as wide as it is; wrap it in a `Center` to centre it. A list, a `Center`, a `Row` and a `Column` with `crossAxisAlignment: CrossAxisAlignment.stretch` fill the width. With a `floatingActionButton` the body takes the whole width. `backgroundColor` is the route's colour: on iOS 26 a push draws both screens as rounded cards over a backdrop painted with it, so a page colour painted deeper in the body than its root flashes the white default at the corners (a plain colour box at the body's root is read as the page) — see [The screen's background belongs on the Scaffold](#the-screens-background-belongs-on-the-scaffold). `brightness` declares the screen's light/dark trait (inherited by the body, bottom bars and keyboards, by the bar's title and items over the screen, by the defaults computed in Dart such as a card's surface or a list item's subtitle, and by a sheet or dialog opened from the screen; `MediaQuery.of(context).platformBrightness` reports it under the scaffold; applies from the first build). Declare it on dark-styled screens: system effects like the iOS 26 scroll-edge fades render in the trait, so a dark-by-colors screen on a light-mode device gets white flashes without it. `bottomAccessory` — any-widget strip above the bottom bar (iOS 26 tabbed pattern → native `UITabAccessory`, slides inline on minimize; composed elsewhere) — see [Bottom accessory](#bottom-accessory-scaffoldbottomaccessory-ios-26) Without a colour the screen is the platform's own page: the system background on iPhone, white in light and black in dark, and the theme's surface on Android. `ios: ScaffoldIOSConfig(scrollEdgeEffectStyle: ScrollEdgeEffectStyle.soft)` sets how the content of the screen's lists and scroll views fades out under its bars on iOS 26 and later: `soft` is the look of iOS 26, `hard` a hard edge with a line, and the default, `automatic`, is the system's choice, which from iOS 27 is the hard edge under a bar with a title. It shows where content runs under a bar: a clear or frosted `AppBar` with `extendBodyBehindAppBar`, and the tab bar with `extendBody`. A screen without an `AppBar` shows no fade under the status bar on iOS 26, whatever the style, as an iOS 26 screen without a bar. On iOS 27, an app built with the iOS 27 SDK gets the system's fade under the status bar on every screen, and the style applies there too; an app built with the iOS 26 SDK gets none there, as any app. Ignored on Android. |
-| `AppBar` | ✅ | `automaticallyImplyLeading` (default `true`) auto-shows back button when screen can pop. `leading`, `title`, and `actions` all accept **arbitrary widgets** (`actions` takes several — each its own glass capsule on iOS 26) — see [Custom widgets in AppBar.title and AppBar.actions](#custom-widgets-in-appbartitle-and-appbaractions). Title placement and spacing: [`centerTitle`](#appbarcentertitle) and [`titleSpacing`](#appbartitlespacing); trailing-group padding: [`actionsPadding`](#appbaractionspadding) — each has its own section below. `subtitle` renders a secondary line under the title. `largeTitle` renders a large title under the bar that **collapses natively on scroll** into the bar title (`largeTitleSize` picks the Android M3 variant: medium/large flexible) — see [Large title & the see-through bar](#large-title--the-see-through-bar-ios-26). iOS 26 bar surfaces: a **translucent `backgroundColor`** (alpha < 1) = frosted glass (content faintly visible behind); **no `backgroundColor`** = a fully clear bar where content stays visible scrolling beneath, kept legible by the system scroll-edge blur ramp. On Android, **no `backgroundColor`** = the bar takes the screen's colour (`Scaffold.backgroundColor`) and a title and back arrow with no colour of their own turn white or black to stay readable against it. `searchBar` makes the bar region the search pill itself (the `SearchBar` row below); `title` is skipped when set — the pill owns the region. `actionsGlassBackground: false` (iOS 26) removes the glass capsule behind a self-designed action widget (an avatar circle keeps just its circle). On iOS 26, a bar using only plain native features is hosted on the **system navigation bar** and its buttons **morph between screens** — see [Morphing bar buttons](#morphing-bar-buttons-ios-26-appbarios) (`ios: AppBarIOSConfig(systemBar:)` selects the host explicitly) On Android the bar is Material's 64dp top app bar with a 22sp regular title; `toolbarHeight` still sets your own. `bottom` places a widget under the toolbar, a `TabBar` normally; it shares the bar's surface and the body starts below it. |
-| `BackButton` | ✅ | **Semantic back preset** for `AppBar.leading` — see details below. `leading` also accepts any other widget (e.g. a `Button`), which replaces the auto back button |
-| `BarButtonItem` | ✅ | Convenience trailing action for `AppBar.actions` — text (`title`), SF Symbol (`icon`, iOS), font glyph (`fontIcon`, both platforms) or a widget of your own (`child`); iOS 26 Liquid Glass capsule via default `actionsGlassBackground`. With `menu: [MenuAction(...)]` the tap shows a **native anchored menu** (capsule→UIMenu morph on iOS 26; M3 popup on Android) — see [Native menus on a bar action](#native-menus-on-a-bar-action-barbuttonitemmenu) |
-| `App` | ✅ | Deprecated aliases: `MaterialApp`, `CupertinoApp`. `builder:` puts a layer above every screen, as Flutter's `builder` (`WidgetsApp.builder`) does: what it lays beside `child` — a performance meter, a debug badge — stays in place while screens push and pop. `child` stands for your screens, which show through the layer, and for the app's `Overlay`, whose entries it holds; touches that miss the layer's own widgets reach the screen below, and the layer sees your `theme` and `MediaQuery`. Unlike Flutter, what the builder wraps around `child` (a Theme, padding, a banner in a Column) does not reach the screens: lay your widgets beside it in a `Stack`. Views the platform presents itself (system sheets, alerts, pickers) cover the layer, and so do dialogs and bottom sheets on Android. An `App` inside a pushed screen uses the same stack of screens: the screens opened from it see its theme, and the outer app's theme and observers are back when it closes. |
+| `Scaffold` | ✅ | The body is laid out as in Flutter: content that does not take the width, such as a `Column` of texts and buttons, sits at the start of the screen, as wide as it is; wrap it in a `Center` to centre it. A list, a `Center`, a `Row` and a `Column` with `crossAxisAlignment: CrossAxisAlignment.stretch` fill the width. With a `floatingActionButton` the body takes the whole width. `backgroundColor` is the route's colour: on iOS 26 a push draws both screens as rounded cards over a backdrop painted with it, so a page colour painted deeper in the body than its root flashes the white default at the corners (a plain colour box at the body's root is read as the page). See [The screen's background belongs on the Scaffold](#the-screens-background-belongs-on-the-scaffold). `brightness` declares the screen's light/dark trait (inherited by the body, bottom bars and keyboards, by the bar's title and items over the screen, by the defaults computed in Dart such as a card's surface or a list item's subtitle, and by a sheet or dialog opened from the screen; `MediaQuery.of(context).platformBrightness` reports it under the scaffold; applies from the first build). Declare it on dark-styled screens: system effects like the iOS 26 scroll-edge fades render in the trait, so a dark-by-colors screen on a light-mode device gets white flashes without it. `bottomAccessory` is an any-widget strip above the bottom bar (iOS 26 tabbed pattern → native `UITabAccessory`, slides inline on minimize; composed elsewhere). See [Bottom accessory](#bottom-accessory-scaffoldbottomaccessory-ios-26). Without a colour the screen is the platform's own page: the system background on iPhone, white in light and black in dark, and the theme's surface on Android. `ios: ScaffoldIOSConfig(scrollEdgeEffectStyle: ScrollEdgeEffectStyle.soft)` sets how the content of the screen's lists and scroll views fades out under its bars on iOS 26 and later: `soft` is the look of iOS 26, `hard` a hard edge with a line, and the default, `automatic`, is the system's choice, which from iOS 27 is the hard edge under a bar with a title. It shows where content runs under a bar: a clear or frosted `AppBar` with `extendBodyBehindAppBar`, and the tab bar with `extendBody`. A screen without an `AppBar` shows no fade under the status bar on iOS 26, whatever the style, as an iOS 26 screen without a bar. On iOS 27, an app built with the iOS 27 SDK gets the system's fade under the status bar on every screen, and the style applies there too; an app built with the iOS 26 SDK gets none there, as any app. Ignored on Android. |
+| `AppBar` | ✅ | `automaticallyImplyLeading` (default `true`) auto-shows back button when screen can pop. `leading`, `title`, and `actions` all accept **arbitrary widgets** (`actions` takes several, and each gets its own glass capsule on iOS 26). See [Custom widgets in AppBar.title and AppBar.actions](#custom-widgets-in-appbartitle-and-appbaractions). Title placement and spacing: [`centerTitle`](#appbarcentertitle) and [`titleSpacing`](#appbartitlespacing); trailing-group padding: [`actionsPadding`](#appbaractionspadding). Each has its own section below. `subtitle` renders a secondary line under the title. `largeTitle` renders a large title under the bar that **collapses natively on scroll** into the bar title (`largeTitleSize` picks the Android M3 variant: medium/large flexible). See [Large title & the see-through bar](#large-title--the-see-through-bar-ios-26). iOS 26 bar surfaces: a **translucent `backgroundColor`** (alpha < 1) = frosted glass (content faintly visible behind); **no `backgroundColor`** = a fully clear bar where content stays visible scrolling beneath, kept legible by the system scroll-edge blur ramp. On Android, **no `backgroundColor`** = the bar takes the screen's colour (`Scaffold.backgroundColor`) and a title and back arrow with no colour of their own turn white or black to stay readable against it. `searchBar` makes the bar region the search pill itself (the `SearchBar` row below). When it is set, `title` is skipped because the pill owns the region. `actionsGlassBackground: false` (iOS 26) removes the glass capsule behind a self-designed action widget (an avatar circle keeps just its circle). On iOS 26, a bar using only plain native features is hosted on the **system navigation bar** and its buttons **morph between screens**. See [Morphing bar buttons](#morphing-bar-buttons-ios-26-appbarios). `ios: AppBarIOSConfig(systemBar:)` selects the host explicitly. On Android the bar is Material's 64dp top app bar with a 22sp regular title; `toolbarHeight` still sets your own. `bottom` places a widget under the toolbar, a `TabBar` normally; it shares the bar's surface and the body starts below it. |
+| `BackButton` | ✅ | **Semantic back preset** for `AppBar.leading`. See the details below. `leading` also accepts any other widget (e.g. a `Button`), which replaces the auto back button |
+| `BarButtonItem` | ✅ | Convenience trailing action for `AppBar.actions`: text (`title`), SF Symbol (`icon`, iOS), font glyph (`fontIcon`, both platforms) or a widget of your own (`child`); iOS 26 Liquid Glass capsule via default `actionsGlassBackground`. With `menu: [MenuAction(...)]` the tap shows a **native anchored menu** (capsule→UIMenu morph on iOS 26; M3 popup on Android). See [Native menus on a bar action](#native-menus-on-a-bar-action-barbuttonitemmenu) |
+| `App` | ✅ | Deprecated aliases: `MaterialApp`, `CupertinoApp`. `builder:` puts a layer above every screen, as Flutter's `builder` (`WidgetsApp.builder`) does: what it lays beside `child`, such as a performance meter or a debug badge, stays in place while screens push and pop. `child` stands for your screens, which show through the layer, and for the app's `Overlay`, whose entries it holds; touches that miss the layer's own widgets reach the screen below, and the layer sees your `theme` and `MediaQuery`. Unlike Flutter, what the builder wraps around `child` (a Theme, padding, a banner in a Column) does not reach the screens: lay your widgets beside it in a `Stack`. Views the platform presents itself (system sheets, alerts, pickers) cover the layer, and so do dialogs and bottom sheets on Android. An `App` inside a pushed screen uses the same stack of screens: the screens opened from it see its theme, and the outer app's theme and observers are back when it closes. |
 | `Navigator.push` / `pop` | ✅ | A push closes the keyboard, as in Flutter. |
 | `pushAndRemoveUntil` / `pushNamedAndRemoveUntil` / `pushReplacementNamed` / `popAndPushNamed` / `removeRoute` / `removeRouteBelow` / `replace` / `replaceRouteBelow` | ✅ | As in Flutter, on the app's own stack and in a `Navigator` widget. A route removed or replaced completes its `Future` (with null, or the result given to `removeRoute`) and its `PopScope` is not asked; observers hear `didRemove` or `didReplace`. `pushAndRemoveUntil` and `popAndPushNamed` animate as a push, and the screens they remove go once it ends; `removeRoute` and `replace` change the stack at once, with no animation. `pushAndRemoveUntil(route, (r) => false)` leaves the new route as the only one, the first screen included: there is no back button, no swipe back and, on Android, Back leaves the app from it. |
 | `PageRoute` | ✅ | Accepts `transition` and `duration` parameters for screens on the app's own stack; the routes of a `Navigator` widget move with the platform's push. `settings:` takes a `RouteSettings` or a plain name. `fullscreenDialog: true` makes a screen of the app's own stack a full-screen dialog, as in Flutter: its `AppBar` shows a close button instead of a back button; on iOS it slides up from the bottom and the swipe back does not close it, and on Android it comes in as other screens do and Back closes it. Deprecated alias: `MaterialPageRoute` |
@@ -296,11 +296,11 @@ FastGrid(
 | `PageRouteBuilder` | ✅ | Builds a page from `pageBuilder`, as in Flutter. A `transitionsBuilder` the platform has a transition for runs as that transition: one that returns the page as it is (the default) shows it at once, a `FadeTransition` fades it in, and a `SlideTransition` slides it in from the side its offset starts at. Any other, such as a `ScaleTransition`, a `RotationTransition` or an `AnimatedBuilder`, runs in Dart as in Flutter: the page is built inside it, the route's `animation` goes from 0 to 1 over `transitionDuration` and back over `reverseTransitionDuration` when the screen is popped, and the screen below stays in view until it ends, on the app's own stack and in a `Navigator` widget. The swipe back on iOS and the back preview on Android are off for such a screen, as Flutter's `PageRouteBuilder` has none, and on iOS the navigation bar changes with the system's own animation. `pushReplacement` on the app's own stack uses the platform's transition, and a `Hero` flying to such a page lands where it stands when the transition starts. `transitionDuration` also sets the length of the fade and the slides, and `transition:` picks a `RouteTransition` directly. |
 | `DialogRoute` / `ModalBottomSheetRoute` / `ModalSheetRoute` / `PopupRoute` | ✅ | Sheets and dialogs are routes of the app's navigator, as in Flutter. `showDialog`, `showModalBottomSheet` and `showModalSheet` push a `DialogRoute`, a `ModalBottomSheetRoute` and a `ModalSheetRoute`, with `routeSettings` for the route's name and arguments; push one yourself with `Navigator.push`, or with `Navigator.restorablePush` to have it come back with the app. Observers and a `RouteAware` below hear them come and go, a dismissal by the user included; inside one, `ModalRoute.of` returns it, and the screen below is not the current route while it is up. `Navigator.maybePop` asks the `PopScope` inside, `popUntil` closes them first, and `pushAndRemoveUntil`, `pushReplacement` and `removeRoute` work on them. They always go on the app's navigator, pushed from a `Navigator` widget too, and always sit above the screens, as the platform shows them: a screen pushed while a sheet is up goes under it. `DialogRoute.barrierDismissible`, and `isDismissible` and `enableDrag` on the sheet routes, are the `show` functions' fields of the same names. |
 | `NavigatorPopHandler` / `NavigationNotification` | ✅ | Hands the back to a `Navigator` widget below it, as in Flutter: while that navigator can pop, Android's Back and the screen's back button call `onPopWithResult`, where you pop it (`navKey.currentState!.maybePop()`), and the screen stays. At the navigator's first route the screen pops as usual. Navigators send `NavigationNotification` with `canHandlePop` when that changes. |
-| `BottomNavigationBar` | ✅ | `UITabBar` — font glyph rendered directly on both platforms; no SF Symbol mapping needed. iOS 26: renders as the floating Liquid Glass pill — `backgroundColor` is ignored there and the bar manages its own home-indicator offset; pair with `Scaffold(extendBody: ...)` so content scrolls behind it — the system fade under the pill is applied automatically (declare `Scaffold.brightness` on dark screens; the fade renders in the trait). `scrollBehavior: TabBarScrollBehavior.minimizeOnScrollDown` minimizes the pill on scroll (real `UITabBarController` lowering — see [Minimize on scroll](#minimize-on-scroll-scrollbehavior-ios-26)); `BottomNavigationBarItem.search()` = the system search pill; item `subtitle`/`enabled`/`activeIcon` supported |
+| `BottomNavigationBar` | ✅ | `UITabBar`. Font glyphs render directly on both platforms, so no SF Symbol mapping is needed. iOS 26: renders as the floating Liquid Glass pill. `backgroundColor` is ignored there and the bar manages its own home-indicator offset. Pair it with `Scaffold(extendBody: ...)` so content scrolls behind it. The system fade under the pill is applied automatically (declare `Scaffold.brightness` on dark screens; the fade renders in the trait). `scrollBehavior: TabBarScrollBehavior.minimizeOnScrollDown` minimizes the pill on scroll (real `UITabBarController` lowering, described in [Minimize on scroll](#minimize-on-scroll-scrollbehavior-ios-26)); `BottomNavigationBarItem.search()` = the system search pill; item `subtitle`/`enabled`/`activeIcon` supported |
 | `TabBar` / `TabBarView` | ✅ | Flutter's API: `TabBar` (and `.secondary`) under the app bar (`AppBar.bottom`) or on its own, `Tab` with text, an icon or both, `TabBarView`, `TabController` and `DefaultTabController`. The bar is a native strip in the Material shape on both platforms (drawn by the framework on iOS, Material's own tab layout on Android); the pages swipe on the platform's paging, and the indicator follows a swipe as it happens. A tap animates to the page; `isScrollable`, `indicatorColor`, `indicatorWeight`, `labelColor`, `unselectedLabelColor`, `dividerColor`, `dividerHeight`, the label's font size and `onTap` are honoured; every other named parameter is accepted, so Flutter code compiles unchanged (`indicator`, `indicatorSize`, `padding`, `labelPadding`, `overlayColor`, `tabAlignment` and the other style knobs have no effect yet) |
 | `SegmentedControl` | ✅ | `UISegmentedControl` (iOS); Material's segmented buttons on Android, each segment as wide as the widest, as Jetpack Compose's segmented button lays them out; the control sizes to its segments unless it is given a width. `labelFontStyle` sets the font family, size, weight and colour of the labels, including a family declared in your pubspec, and `selectedLabelFontStyle` sets the selected segment's, on both platforms. |
 | `SegmentedButton` / `ButtonSegment` | ✅ | Flutter's API on the same native controls: a `label` and an `icon` per segment, `selected`, `onSelectionChanged`, `enabled`, `showSelectedIcon`, `selectedIcon`, `expandedInsets` and `style`. On Android each segment shows its icon beside its label, and the selected one a check mark in place of its icon. On iPhone a segment shows its label, or its icon when it has no label: the system's segmented control holds a title or an image in a segment, not both. If your design needs an icon and a label together on iPhone too, build your own segmented control from `Row`, `Icon`, `Text` and `GestureDetector`, as you would in Flutter. It sizes to its segments; give it a width with a `SizedBox`, or fill the row with `expandedInsets`, and the segments share it equally. One segment is selected at a time. `SegmentedButton.styleFrom` sets the colours of the segments and their labels, selected or not, the icons' colour, the label's size and weight, and on Android the outline (`side`); a disabled segment keeps the platform's disabled look |
-| `Drawer` / `DrawerHeader` | ✅ | `Scaffold.drawer` — an opinionated slide drawer, no scrim. `drawerStyle` picks the reveal:<br>• **`DrawerStyle.push`** (default) — drawer and screen move **together** as one flat plane: the screen slides aside while the panel slides in from behind it, no shadow, no depth (Gmail / Spotify).<br>• **`DrawerStyle.slideOver`** — the drawer is a **static layer underneath, it never moves**; the screen lifts and slides over it as a floating card with an edge shadow and corners that round in as it travels (X / Twitter). Tune via `Scaffold.slideOverStyle` — `SlideOverStyle(shadow:, corner: straight/rounded, radius:)` — ignored under `push`.<br>Swipe to open (`drawerEnableOpenDragGesture`) or `Scaffold.of(context).openDrawer()`; tap the moved content or swipe back to close. `onDrawerChanged` fires on open/close; `Drawer.width` sets the panel width. A `Drawer` with no `backgroundColor` shows the platform's background colour. `DrawerHeader` is laid out as in Flutter: it covers the status bar and its child starts below it. **iOS 26, the app's first screen: a native drawer.** The panel lies behind the app's navigation, and the drawer slides the whole screen aside with its navigation bar and tab bar, as a UIKit app with a drawer does, so the AppBar stays on the system bar and its buttons morph on every push and pop. Same styles, gestures and callbacks; nothing to change in the app. Android tip: if the screen colors the system navigation-bar strip (bottom-bar screens), set it transparent while the drawer is open via `onDrawerChanged` — otherwise it draws over the sliding card's shadow. A manual AppBar hamburger wraps the button in a `Builder` so `Scaffold.of(context)` resolves below the drawer. `GlobalKey<ScaffoldState>` is not supported — drive the drawer via `Scaffold.of(context)`, or use `SliderMenuContainer` directly for key-driven control. **Release feel is native per platform:** iOS follows Apple's projection rule, Android the Material flick rule; `SliderMenuContainer.settleCurve` shapes the settle, and a new drag catches a still-moving panel. |
+| `Drawer` / `DrawerHeader` | ✅ | `Scaffold.drawer`: an opinionated slide drawer, no scrim. `drawerStyle` picks the reveal:<br>• **`DrawerStyle.push`** (default): drawer and screen move **together** as one flat plane. The screen slides aside while the panel slides in from behind it, with no shadow and no depth (Gmail / Spotify).<br>• **`DrawerStyle.slideOver`**: the drawer is a **static layer underneath, it never moves**. The screen lifts and slides over it as a floating card with an edge shadow and corners that round in as it travels (X / Twitter). Tune it via `Scaffold.slideOverStyle`, a `SlideOverStyle(shadow:, corner: straight/rounded, radius:)` that is ignored under `push`.<br>Swipe to open (`drawerEnableOpenDragGesture`) or `Scaffold.of(context).openDrawer()`; tap the moved content or swipe back to close. `onDrawerChanged` fires on open/close; `Drawer.width` sets the panel width. A `Drawer` with no `backgroundColor` shows the platform's background colour. `DrawerHeader` is laid out as in Flutter: it covers the status bar and its child starts below it. **iOS 26, the app's first screen: a native drawer.** The panel lies behind the app's navigation, and the drawer slides the whole screen aside with its navigation bar and tab bar, as a UIKit app with a drawer does, so the AppBar stays on the system bar and its buttons morph on every push and pop. Same styles, gestures and callbacks; nothing to change in the app. Android tip: if the screen colors the system navigation-bar strip (bottom-bar screens), set it transparent while the drawer is open via `onDrawerChanged`. Otherwise it draws over the sliding card's shadow. A manual AppBar hamburger wraps the button in a `Builder` so `Scaffold.of(context)` resolves below the drawer. `GlobalKey<ScaffoldState>` is not supported. Drive the drawer via `Scaffold.of(context)`, or use `SliderMenuContainer` directly for key-driven control. **Release feel is native per platform:** iOS follows Apple's projection rule, Android the Material flick rule; `SliderMenuContainer.settleCurve` shapes the settle, and a new drag catches a still-moving panel. |
 
 ### The screen's background belongs on the Scaffold
 
@@ -312,7 +312,7 @@ A push does not slide two opaque rectangles: on iOS 26 both screens become
 cards with the display's corner radius, so the surface behind them shows at
 the corners and in the gap between routes. That surface is a **backdrop the
 navigator owns**, not part of either screen, and it is painted with the
-DESTINATION route's background colour — which the Scaffold reports. With no
+DESTINATION route's background colour, which the Scaffold reports. With no
 `backgroundColor`, the Scaffold reads one thing from the body: a plain
 full-bleed colour box at its ROOT (a `Container` or `ColoredBox` with a
 colour and no size, margin, constraints, alignment, radius, border, shadow
@@ -340,13 +340,13 @@ system backdrop.
 
 With `extendBody: true` (or `extendBodyBehindAppBar: true`) and no
 `Scaffold.backgroundColor`, the screen's surface is transparent, and a
-transparent surface does not capture scroll gestures over empty areas — a list
+transparent surface does not capture scroll gestures over empty areas. A list
 inside it then only scrolls when the drag *starts* on opaque content (e.g. a
 chat bubble), not on the gaps around it.
 
 **Set an explicit opaque `Scaffold.backgroundColor`** (for a dark screen,
-`Colors.black`). It's the background you usually want anyway, and the body still
-renders in front of it, so the visual result is identical — and the list scrolls
+`Colors.black`). It's the background you usually want anyway. The body still
+renders in front of it, so the visual result is identical, and the list scrolls
 everywhere:
 
 ```dart
@@ -359,14 +359,14 @@ Scaffold(
 
 If you genuinely need a **see-through** background, use a near-transparent
 `Colors.black.withOpacity(0.01)`: it reads as transparent but still captures gestures. Avoid a fully
-`Colors.transparent` background. (`extendBody: false` is unaffected — its default
+`Colors.transparent` background. (`extendBody: false` is unaffected, because its default
 is already opaque.)
 
-### `GlassEffectContainer` — Liquid Glass material
+### `GlassEffectContainer`: Liquid Glass material
 
 Wraps a `child` in the iOS 26 **Liquid Glass** material, rendered behind the
 child. On **iOS < 26 and Android** it is a
-no-op pass-through (a plain transparent container) — there is deliberately no blur
+no-op pass-through (a plain transparent container). There is deliberately no blur
 fallback; Liquid Glass is an iOS-26-only material.
 
 To draw a fallback of your own where there is no Liquid Glass, check
@@ -385,7 +385,7 @@ isIOS26
 | `borderRadius` | `BorderRadius?` | Rounds the glass; passive glass clips its child to it. `null` → square. |
 | `tint` | `Color?` | Colour layered into the glass. `null` / transparent → untinted. |
 | `interactive` | `bool` | The glass reacts to touch, with the system press. |
-| `brightness` | `Brightness?` | Pins the capsule's light/dark tone — see below. |
+| `brightness` | `Brightness?` | Pins the capsule's light/dark tone. See below. |
 | `shadow` | `BoxShadow?` | Shadow the glass casts from its own rounded shape. Set it here, not on a box around the glass: interactive glass must not be clipped (a box with a `clipBehavior`) or the press eats its padding. |
 
 ```dart
@@ -398,18 +398,18 @@ GlassEffectContainer(
 ```
 
 **Sizing.** `GlassEffectContainer` sizes like `Container`: a child that declares
-an explicit width (`SizedBox(width: …)` / `Container(width: …)` — the glass
+an explicit width (`SizedBox(width: …)` / `Container(width: …)`, the glass
 circle/pill idiom) is hugged; otherwise the glass fills the available width
 under a vertical parent, exactly like a width-less `Container`. Swapping a
 `Container` for a `GlassEffectContainer` never changes layout.
 
-**`brightness` — pin the glass tone.** iOS 26 Liquid Glass takes its tone from the
+**`brightness`: pin the glass tone.** iOS 26 Liquid Glass takes its tone from the
 **trait** (the system theme), NOT from a background colour. So on a *dark-by-design*
 surface in a **Light** system theme the glass goes light/white and washes out dark
-content — and a wrapped textfield's keyboard goes light too. Set `brightness`
-(`Brightness?`, default `null` = follow system) to pin the capsule — and any wrapped
-text field's keyboard, which inherits this trait — to `Brightness.dark` /
-`Brightness.light` regardless of the device theme:
+content, and a wrapped textfield's keyboard goes light too. Set `brightness`
+(`Brightness?`, default `null` = follow system) to pin the capsule to
+`Brightness.dark` / `Brightness.light` regardless of the device theme. The keyboard
+of any wrapped text field inherits this trait, so it is pinned too:
 
 ```dart
 GlassEffectContainer(
@@ -428,7 +428,7 @@ interactive glass). The system's press grows the glass and its content past
 the container's bounds, the way a glass button grows under a finger, so leave
 it room in the layout. Passive glass clips its child to the corner radius.
 
-#### Capsule colours — `GlassEffectContainer` vs native glass `Button`
+#### Capsule colours: `GlassEffectContainer` vs native glass `Button`
 
 A circular Liquid Glass capsule with an icon (a back button, a top-bar control)
 can be built two ways: a native glass `Button` (`ButtonVariant.glass` /
@@ -443,11 +443,11 @@ limit, because its icon is a separate child view, so reach for it whenever you
 need a **tinted capsule with an explicit (e.g. white) icon**, and use the native
 glass `Button` for the clear-capsule look.
 
-### `GlassEffectGroup` — merging / morphing glass (iOS 26)
+### `GlassEffectGroup`: merging / morphing glass (iOS 26)
 
 Wrap a subtree in `GlassEffectGroup` and the Liquid Glass elements inside it
-**merge into one fluid blob** when they come closer than `spacing` — animated
-or gesture-driven, with tints blending — and split apart again as they
+**merge into one fluid blob** when they come closer than `spacing` (animated
+or gesture-driven, with tints blending) and split apart again as they
 separate (Apple's group morph):
 
 ```dart
@@ -465,7 +465,7 @@ GlassEffectGroup(
 
 Glass elements anywhere in the subtree participate (they don't need to be
 direct children). On iOS < 26 and Android the group is a transparent
-pass-through — children render normally, nothing merges.
+pass-through: children render normally, nothing merges.
 
 ### Badges on tabs and bar actions (`Badge`)
 
@@ -479,7 +479,7 @@ framework detects it and lowers to the REAL platform badge:
   Android toolbar action).
 
 Counts above 99 render as "99+" on both platforms; text `label`s work too;
-updating `count` live animates in place. No new API — wrap and it's native.
+updating `count` live animates in place. There is no new API. Wrap the widget and it's native.
 
 ### BottomNavigationBar
 
@@ -511,22 +511,22 @@ BottomNavigationBar(
 |---|---|---|---|
 | `currentIndex` | `int` | `0` | Selected tab index |
 | `onTap` | `ValueChanged<int>?` | `null` | Tab selection callback |
-| `items` | `List<BottomNavigationBarItem>` | (required) | Tab items: `label`, `icon`, `activeIcon` (selected-state glyph, iOS), `subtitle` (iOS 26 — note: the iPhone's compact pill doesn't display tab subtitles; they surface in wide layouts such as the iPad sidebar), `enabled: false` (disabled tab, both platforms). `BottomNavigationBarItem.search()` = the search destination (below) |
+| `items` | `List<BottomNavigationBarItem>` | (required) | Tab items: `label`, `icon`, `activeIcon` (selected-state glyph, iOS), `subtitle` (iOS 26, where the iPhone's compact pill doesn't display tab subtitles and they surface in wide layouts such as the iPad sidebar), `enabled: false` (disabled tab, both platforms). `BottomNavigationBarItem.search()` = the search destination (below) |
 | `labelFontStyle` | `TextStyle?` | `null` | Base label style: `color` → unselected text/icon fallback, `fontSize`/`fontWeight` → all labels |
 | `selectedLabelFontStyle` | `TextStyle?` | `null` | Selected label style: `color` → selected text, `fontSize`/`fontWeight` override |
 | `iconColor` | `Color?` | `null` | Unselected icon tint |
 | `selectedIconColor` | `Color?` | `null` | Selected icon tint (falls back to `selectedLabelFontStyle.color`) |
 | `indicatorColor` | `Color?` | `null` | Selected tab background highlight (Android: `itemActiveIndicatorColor`) |
 | `backgroundColor` | `Color?` | `null` | Tab bar background |
-| `scrollBehavior` | `TabBarScrollBehavior` | `.none` | iOS 26: minimize the floating pill on scroll — see below |
-| `onSearchQueryChanged` | `ValueChanged<String>?` | `null` | Query text from a `.search()` destination's native field — see [Search destination](#search-destination-bottomnavigationbaritemsearch-ios-26) |
+| `scrollBehavior` | `TabBarScrollBehavior` | `.none` | iOS 26: minimize the floating pill on scroll. See below |
+| `onSearchQueryChanged` | `ValueChanged<String>?` | `null` | Query text from a `.search()` destination's native field. See [Search destination](#search-destination-bottomnavigationbaritemsearch-ios-26) |
 
 #### Minimize on scroll (`scrollBehavior`, iOS 26)
 
 Set `scrollBehavior: TabBarScrollBehavior.minimizeOnScrollDown` (or
 `.minimizeOnScrollUp`) and on iOS 26 the floating pill **minimizes into a
 compact capsule** as the selected tab's content scrolls, restoring on the
-opposite scroll — the system behavior, driven natively by your lists:
+opposite scroll. This is the system behavior, driven natively by your lists:
 
 ```dart
 Scaffold(
@@ -541,19 +541,19 @@ Scaffold(
 ```
 
 Under the hood this opts the Scaffold's tab pattern into a real
-`UITabBarController` — which is why the **body must be (or contain) an
+`UITabBarController`, which is why the **body must be (or contain) an
 `IndexedStack`**: each stack child becomes a native tab. Everything else is
 unchanged (`onTap`/`currentIndex`, item badges, icons, colors). **On
 Android** the same field drives Material's hide-on-scroll: the body
 automatically extends behind the bar and the bar slides away as content
-scrolls down, revealing content underneath — returning on scroll-up (M3
+scrolls down, revealing content underneath, and returns on scroll-up (M3
 motion). The bar renders edge-to-edge: its background fills the system
 navigation area under the items, the Material convention. A `ListView`
 or `GridView` with no padding keeps its last item above the bar at rest;
 give other scrolling content about a bar's height of bottom padding. On
 iOS < 26 the bar stays static.
 
-> Current limitation: the lowering is decided when the screen mounts —
+> Current limitation: the lowering is decided when the screen mounts, so
 > toggle a gated capability only between screen pushes. Programmatic
 > `currentIndex` changes and live badge/icon updates work normally.
 
@@ -573,7 +573,7 @@ BottomNavigationBar(
 )
 ```
 
-The search tab's `IndexedStack` child is the **results content** — filter
+The search tab's `IndexedStack` child is the **results content**. Filter
 it from `onSearchQueryChanged`. `automaticallyActivatesSearch` (default
 `true`) opens the field as soon as the tab is selected. A search item is
 an opt-in to the `UITabBarController` lowering (same `IndexedStack`
@@ -581,11 +581,11 @@ requirement). On iOS < 26 and Android it renders as a plain tab.
 
 #### Bottom accessory (`Scaffold.bottomAccessory`, iOS 26)
 
-A strip above the bottom bar — Apple's Music-style now-playing accessory.
+A strip above the bottom bar: Apple's Music-style now-playing accessory.
 Pass **any widget**; taps and live updates work normally:
 
 > The accessory hosts your widget **transparently** on the system
-> platter — don't give the root widget its own full-size background
+> platter, so don't give the root widget its own full-size background
 > (it renders as a box-inside-a-box on the strip). Backgrounds belong
 > only on elements that should read as content on the strip.
 
@@ -604,12 +604,12 @@ Scaffold(
 ```
 
 On iOS 26 with the tabbed pattern this lowers to the native
-`UITabAccessory`: the strip **floats above the Liquid Glass pill** and —
-when the bar minimizes on scroll — **slides inline beside the capsule**,
+`UITabAccessory`: the strip **floats above the Liquid Glass pill** and,
+when the bar minimizes on scroll, **slides inline beside the capsule**,
 the system morph. Using `bottomAccessory` is itself an opt-in to the
 `UITabBarController` lowering (same requirements as `scrollBehavior`:
 an `IndexedStack` body). On iOS < 26, Android, or without the tabbed
-pattern, the same widget renders composed — a full-width strip between
+pattern, the same widget renders composed: a full-width strip between
 the body and the bottom bar.
 
 ### Button sizing
@@ -626,9 +626,9 @@ props change the design on both platforms:
 
 | Prop | Effect |
 |---|---|
-| `width:` / `height:` | Exact size — overrides insets and the minimum; on Android the pill is drawn to `height` with no inset. |
+| `width:` / `height:` | Exact size: overrides insets and the minimum; on Android the pill is drawn to `height` with no inset. |
 | `padding:` | Replaces the default insets. |
-| `fontSize:` | Label size — drives the intrinsic size together with the insets. |
+| `fontSize:` | Label size: drives the intrinsic size together with the insets. |
 
 ```dart
 Button(title: 'Add')                              // the platform's own size
@@ -674,7 +674,7 @@ SegmentedControl(
 | `segments` | `List<String>` | (required) | Segment titles |
 | `selectedIndex` | `int` | `0` | Selected segment index |
 | `onValueChanged` | `ValueChanged<int>?` | `null` | Segment change callback |
-| `indicatorColor` | `Color?` | `null` = platform default | Selected segment tint (iOS: `selectedSegmentTintColor`; unset keeps Apple's white/grey thumb — Android keeps Material's secondary container) |
+| `indicatorColor` | `Color?` | `null` = platform default | Selected segment tint (iOS: `selectedSegmentTintColor`). Unset, iOS keeps Apple's white/grey thumb and Android keeps Material's secondary container |
 | `backgroundColor` | `Color?` | `null` | Control background |
 | `labelFontStyle` | `TextStyle?` | `null` | Base label style: `color` → unselected text, `fontSize`/`fontWeight` → all segments |
 | `selectedLabelFontStyle` | `TextStyle?` | `null` | Selected label style: `color` → selected text, `fontSize`/`fontWeight` override |
@@ -683,9 +683,9 @@ SegmentedControl(
 
 | Widget / API | Status | Notes |
 |---|---|---|
-| `FloatingActionButton` | ✅ | Circular `UIButton` (iOS) — `child` font glyph rendered directly on both platforms |
+| `FloatingActionButton` | ✅ | Circular `UIButton` (iOS). The `child` font glyph is rendered directly on both platforms |
 | `BottomSheet` / `showModalBottomSheet` | ✅ | Content-sized bottom sheet hosting a native widget tree: the system sheet on iOS 16 and later, floating in from the edges on iOS 26, and Material's `BottomSheetDialog` on Android, with the dim, tap-outside and drag dismiss of each. Rides the keyboard natively: the card stays glued above it through open/close and rotation, and its height caps to the available space (content clips rather than pushing off-screen) A `PopScope` inside works as it does on a screen: `canPop: false` keeps it up against the swipe, the scrim tap and the system back, and `onPopInvokedWithResult` hears every attempt and every close, with the result passed to `Navigator.pop`, before the Future completes. `isDismissible: false` keeps it up when the dim is tapped, and `enableDrag: false` when it is dragged, as in Flutter; a pop and the system back still close it. |
-| `showModalSheet` / `SheetDetent` / `SheetHeader` | ✅ | Native detent sheet — `UISheetPresentationController` (iOS 15+): `medium`/`large`/`adaptive`/`fitContent`, native spring physics, swipe-to-dismiss, the grabber on `showDragHandle: true`. `fitContent` sizes to the measured content height, floating in from the edges on iOS 26 as the platform's partial sheets do (iOS 15 presents it as a bottom overlay). On Android every detent is Material's modal bottom sheet: `fitContent` sized to its content, `medium`/`adaptive` resting at half height (adaptive drags to full and stays there when its content changes; `medium` stays at half, and a list inside it scrolls; a `large` sheet let go lower returns to full), `large` at full height below the status bar, the content laid out at the sheet's height. A list or a `SingleChildScrollView` inside works with the sheet, as on iOS: dragging up grows an adaptive sheet before the content scrolls, and dragging down at the content's top shrinks it or, pulled far or fast, closes it. A `SheetHeader` lowers by default to real bar items on the sheet's own navigation bar (`systemBar: false` composes glass buttons instead): centred title, system close, up to two trailing actions. Adjacent actions share one Liquid Glass capsule; a `SizedBox(width:)` between them splits them, as in `AppBar.actions`. `SheetHeaderController.update` re-declares a live header as sheet state changes. It works the same whether the header sits on the sheet's own bar or is drawn by the framework, which is what Android and `fitContent` sheets on iOS 15 get. Content is padded below the bar automatically. Without `systemBar` the header renders as composed glass buttons. A `PopScope` inside works as it does on a screen: `canPop: false` keeps it up against the swipe, the scrim tap and the system back, and `onPopInvokedWithResult` hears every attempt and every close, with the result passed to `Navigator.pop`, before the Future completes. Opened from inside a sheet, it appears on top of the sheet. `isDismissible: false` keeps it up when the dim is tapped, and `enableDrag: false` when it is dragged, as in Flutter; a pop and the system back still close it. A field of the screen below that has the keyboard gives it up while this is up and has it back as for `showAlert()`. |
+| `showModalSheet` / `SheetDetent` / `SheetHeader` | ✅ | Native detent sheet backed by `UISheetPresentationController` (iOS 15+): `medium`/`large`/`adaptive`/`fitContent`, native spring physics, swipe-to-dismiss, the grabber on `showDragHandle: true`. `fitContent` sizes to the measured content height, floating in from the edges on iOS 26 as the platform's partial sheets do (iOS 15 presents it as a bottom overlay). On Android every detent is Material's modal bottom sheet: `fitContent` sized to its content, `medium`/`adaptive` resting at half height (adaptive drags to full and stays there when its content changes; `medium` stays at half, and a list inside it scrolls; a `large` sheet let go lower returns to full), `large` at full height below the status bar, the content laid out at the sheet's height. A list or a `SingleChildScrollView` inside works with the sheet, as on iOS: dragging up grows an adaptive sheet before the content scrolls, and dragging down at the content's top shrinks it or, pulled far or fast, closes it. A `SheetHeader` lowers by default to real bar items on the sheet's own navigation bar (`systemBar: false` composes glass buttons instead): centred title, system close, up to two trailing actions. Adjacent actions share one Liquid Glass capsule; a `SizedBox(width:)` between them splits them, as in `AppBar.actions`. `SheetHeaderController.update` re-declares a live header as sheet state changes. It works the same whether the header sits on the sheet's own bar or is drawn by the framework, which is what Android and `fitContent` sheets on iOS 15 get. Content is padded below the bar automatically. Without `systemBar` the header renders as composed glass buttons. A `PopScope` inside works as it does on a screen: `canPop: false` keeps it up against the swipe, the scrim tap and the system back, and `onPopInvokedWithResult` hears every attempt and every close, with the result passed to `Navigator.pop`, before the Future completes. Opened from inside a sheet, it appears on top of the sheet. `isDismissible: false` keeps it up when the dim is tapped, and `enableDrag: false` when it is dragged, as in Flutter; a pop and the system back still close it. A field of the screen below that has the keyboard gives it up while this is up and has it back as for `showAlert()`. |
 | `Dialog` / `AlertDialog` | ✅ | Imperative `showAlert()` → `UIAlertController` |
 | `Overlay` / `OverlayEntry` | ✅ | Widgets above every screen, as in Flutter: `Overlay.of(context).insert(OverlayEntry(builder: ...))`, `insertAll`, `remove()`, `markNeedsBuild()`, `opaque` and `maintainState`. Every app has an overlay above all its screens, with or without an `App`; its entries cover the app bar, stay in place while screens push and pop (a flash can outlive the page that started it, a toast stays while pages change), and sit under what `App.builder` lays beside its `child`. Touches that land on nothing in an entry reach the screen below; wrap an entry that only shows something in `IgnorePointer`. Bottom sheets cover the overlay (on iPhone `showModalBottomSheet` is the system sheet), as do alerts and pickers the platform presents, and on Android dialogs, which are windows of their own there |
 | `showKeyboardOverlay` | ✅ | A full-screen transparent surface that draws over the keyboard, where a normal overlay stops at its top edge. What you put inside is ordinary layout: position, corners, animation, tap-outside-to-dismiss. Touches that miss your views pass through to the keyboard. `Navigator.pop` closes it. Measure any geometry in the screen that opens the overlay, not inside it: the overlay's tree is in another window and does not know the app's keyboard inset. iOS puts the surface in the keyboard's own window; Android adds it to the `WindowManager`, above the app's windows. |
@@ -726,7 +726,7 @@ back-chevron button in the `AppBar` automatically. The logic is:
 | `automaticallyImplyLeading: false` **or** the screen cannot pop | No back button is shown (unless an explicit `leading` is provided). |
 | The screen shows no `AppBar` (it has none, a rebuild removed it, or the visible tab of an `IndexedStack` has none) | No back button and no title are shown. |
 
-The `BackButton` widget accepts all optional properties — unset values fall back
+The `BackButton` widget accepts all optional properties. Unset values fall back
 to the platform defaults. On iOS 26, when the bar is hosted on the system
 navigation bar (see "Morphing bar buttons"), the back button is the system's
 own: `onTap` or `onPressed` still runs, and the fields that change its look
@@ -740,16 +740,16 @@ apply on the standard per-screen bar:
 | `iconColor` | `Color?` | System accent blue | Tint colour of the icon |
 | `title` | `String?` | `null` (icon-only) | Text shown next to the icon, e.g. `"Back"` |
 | `titleStyle` | `TextStyle?` | Platform default | Style for the title text (color, fontSize, fontWeight) |
-| `onTap` | `VoidCallback?` | Route's pop handler | Custom callback — when provided it **replaces** the default `Navigator.pop` |
+| `onTap` | `VoidCallback?` | Route's pop handler | Custom callback. When provided, it **replaces** the default `Navigator.pop` |
 | `onPressed` | `VoidCallback?` | `null` | Flutter's name for `onTap`; `onTap` wins when both are set |
 | `color` | `Color?` | `null` | Flutter's name for the icon colour; `iconColor` wins when both are set |
 | `style` | `ButtonStyle?` | `null` | Flutter's button style: its `foregroundColor` colours the icon when neither `iconColor` nor `color` is set, and its `padding` places the item when `padding` is not set |
 | `padding` | `EdgeInsetsDirectional?` | Platform convention | Padding around the back item (RTL-aware). `null` → Android `start: 11, end: 4` (matched against native bars); iOS system placement. Non-null **fully overrides** on Android and offsets from the system placement on iOS. Vertical values nudge within the bar's fixed height. |
 | `tint` | `Color?` | `null` (untinted) | **iOS 26:** tints the glass capsule (`baseBackgroundColor`). |
-| `glassVariant` | `ButtonVariant?` | `.glass()` | **iOS 26:** which `UIButton.Configuration` glass config the capsule uses — `ButtonVariant.glass` (default) / `clearGlass` / `prominentGlass` / `prominentClearGlass`. |
+| `glassVariant` | `ButtonVariant?` | `.glass()` | **iOS 26:** which `UIButton.Configuration` glass config the capsule uses, one of `ButtonVariant.glass` (default) / `clearGlass` / `prominentGlass` / `prominentClearGlass`. |
 
 On **iOS 26** the back chevron is **always** wrapped in a **Liquid Glass**
-capsule — rendered as a custom `UIButton.Configuration` glass button. You can't
+capsule, rendered as a custom `UIButton.Configuration` glass button. You can't
 turn the glass *off*, but you choose its **style** with `glassVariant`
 (`glass` / `clearGlass` / `prominentGlass` / `prominentClearGlass`) and tint it
 with `tint`. The title and actions ARE
@@ -757,20 +757,20 @@ controllable: `AppBar.titleGlassBackground` (default `false`) and
 `AppBar.actionsGlassBackground` (default `true`); the title capsule is
 available on the system bar as well (see "A title in a capsule" under
 [Morphing bar buttons](#morphing-bar-buttons-ios-26-appbarios)). The capsules only
-render as real glass when the bar uses the iOS 26 glass material — opt in with a
-**translucent** `AppBar.backgroundColor` (e.g. `myColor.withOpacity(0.5)`); an
+render as real glass when the bar uses the iOS 26 glass material. Opt in with a
+**translucent** `AppBar.backgroundColor` (e.g. `myColor.withOpacity(0.5)`). An
 opaque (especially light) colour makes them a flat white fill. Colour the page
 via `Scaffold.backgroundColor` and let the glass bar refract it.
 
 **`AppBar.brightness` (`Brightness?`)** forces the bar's glass **tone** instead of
 the automatic luminance pick. `null` (default) keeps the auto behavior (opaque dark
-bar → dark glass; see-through → device theme). `Brightness.light` / `.dark` pin it
-— use it when your app uses its *own* theme independent of the device light/dark
+bar → dark glass; see-through → device theme). `Brightness.light` / `.dark` pin it.
+Use it when your app uses its *own* theme independent of the device light/dark
 mode (e.g. a coloured theme that should always wear the light glass; a saturated
 mid-luminance bar colour like fuchsia/green otherwise flips to dark glass).
 
 ```dart
-// Default auto-back — no code needed
+// Default auto-back: no code needed
 AppBar(title: Text('Detail'))
 
 // Custom back-button appearance
@@ -820,8 +820,8 @@ AppBar(
 > **`AppBar.leading` accepts any widget.** A `BackButton` is the **semantic back
 > preset** (chevron + optional "Back" title + auto-show when the route can pop +
 > the iOS-26 long-press morph) and keeps its own native path. **Any other** widget
-> is hosted in the native left slot and replaces the auto-implied back button —
-> use a leading `Button` when you want a left control that's visually identical to
+> is hosted in the native left slot and replaces the auto-implied back button.
+> Use a leading `Button` when you want a left control that's visually identical to
 > a home/action capsule (no "Back" text, no morph). `BackButton` used *outside* an
 > `AppBar` is still silently ignored.
 
@@ -829,38 +829,38 @@ AppBar(
 
 **`AppBar.largeTitle`** gives you the Apple large-title pattern: a large
 title rendered under the bar that collapses into the normal bar title as you
-scroll — driven **natively** by your list's scroll position, with no Dart
+scroll. The collapse is driven **natively** by your list's scroll position, with no Dart
 work per frame. While the large title is visible the bar title is hidden;
-as it collapses, the bar title fades in (one title, two representations —
-never both, exactly like the system).
+as it collapses, the bar title fades in (one title in two representations,
+never both at once, exactly like the system).
 
 **On Android the same field is the M3 collapsing top app bar**: the large
 title renders in a surface-colored band under the toolbar and collapses
-with your scroll — band slides under the bar and fades while the bar title
+with your scroll. The band slides under the bar and fades while the bar title
 fades in, reversal tracking your finger, and a gesture that settles
 mid-collapse **snaps** to the nearest edge. One field, both design
 languages. (On iOS < 26 the large title renders as a static header above
 the body.)
 
-Pick the Material size with **`AppBar.largeTitleSize`** — Google's two
+Pick the Material size with **`AppBar.largeTitleSize`**, from Google's two
 current ("flexible") collapsing variants:
 
-- `MaterialAppBarSize.medium` (default) — 112dp expanded container; pair
+- `MaterialAppBarSize.medium` (default): 112dp expanded container; pair
   with a ~28sp regular title for the native type scale.
-- `MaterialAppBarSize.large` — 120dp expanded container; ~36sp regular.
+- `MaterialAppBarSize.large`: 120dp expanded container; ~36sp regular.
 
 Give your scrolling content top clearance matching the container (plus the
-status inset). iOS ignores the field — the system large-title metrics
+status inset). iOS ignores the field, because the system large-title metrics
 always apply there.
 
 **`AppBar.subtitle`** adds a secondary line under the title (e.g. an
-"online" presence line) — style it yourself with a smaller/secondary
+"online" presence line). Style it yourself with a smaller/secondary
 `TextStyle`. With `largeTitle` also set, Android renders the subtitle in
-the expanded band under the headline (the M3 with-subtitle containers:
-136dp medium / 152dp large — clear that much instead), collapsing into the
+the expanded band under the headline (the M3 with-subtitle containers are
+136dp medium / 152dp large, so clear that much instead), collapsing into the
 bar's composed title+subtitle block.
 
-The large title pairs naturally with the **see-through bar** — the
+The large title pairs naturally with the **see-through bar**. This is the
 much-requested look where your content stays visible scrolling beneath a
 fully transparent bar, kept readable by iOS 26's progressive blur ramp
 (the *scroll-edge effect*, which the framework attaches for you). The whole
@@ -876,7 +876,7 @@ Scaffold(
       style: TextStyle(fontSize: 34, fontWeight: FontWeight.bold),
     ),
     // 2. NO backgroundColor → a fully clear bar surface.
-    //    (A translucent colour gives the frosted bar instead — content only
+    //    (A translucent colour gives the frosted bar instead, with content only
     //    faintly visible. An opaque colour hides it completely.)
   ),
   body: ListView(
@@ -896,8 +896,8 @@ clear bar get the system blur/fade ramp. On Android the same code drives
 the M3 collapsing band; with no color the Android bar takes the screen's
 color, and a title with no color of its own turns white or black to stay
 readable. On iOS < 26 the `largeTitle` renders as a plain header above
-your body and the bar title stays always visible — same API, graceful
-fallback.
+your body and the bar title stays always visible, so the same API falls back
+gracefully.
 
 The two numbers in the padding: on iOS, `MediaQuery.paddingOf(context).top`
 is the status bar's inset (62 points on an iPhone with the Dynamic Island),
@@ -908,10 +908,10 @@ holds at every text size.
 
 ### The frosted (opaque glass) bar vs the see-through bar
 
-Two popular looks, one knob — `AppBar.backgroundColor` — and they are
+Two popular looks come from one setting, `AppBar.backgroundColor`, and they are
 **different designs**, so pick by intent:
 
-- **Frosted / opaque glass** — the bar is a real glass *surface*: blurred
+- **Frosted / opaque glass.** The bar is a real glass *surface*: blurred
   material + your colour as tint, with the UI beneath only *slightly*
   visible through it (the WhatsApp-style bar). Opt in with a
   **translucent** colour; the alpha is the opacity knob:
@@ -933,20 +933,20 @@ Two popular looks, one knob — `AppBar.backgroundColor` — and they are
   )
   ```
 
-- **See-through** — the bar has *no* surface at all: content stays fully
+- **See-through.** The bar has *no* surface at all: content stays fully
   visible scrolling beneath, and iOS 26's scroll-edge blur ramp provides
-  the legibility. Opt in by setting **no `backgroundColor`** — the full
+  the legibility. Opt in by setting **no `backgroundColor`**. The full
   recipe is in [Large title & the see-through bar](#large-title--the-see-through-bar-ios-26)
   above (it pairs naturally with `largeTitle`, but works with any bar).
 
 Don't combine the two expectations: a translucent colour gives you the
 frost (no crisp content, no need for the ramp); no colour gives you the
-clear bar + ramp. An opaque colour is the third option — a solid bar that
+clear bar + ramp. An opaque colour is the third option: a solid bar that
 fully hides what passes beneath.
 
 ### Right bar buttons (`AppBar.actions`)
 
-`AppBar.actions` accepts **any widget** — each is inflated and installed as a
+`AppBar.actions` accepts **any widget**. Each one is inflated and installed as a
 custom native bar item. A widget's text renders in the bar button's default
 (`barButtonTextStyle`: the size, weight and colour the platform gives its own
 bar buttons; on Android a Material toolbar's text action, and a
@@ -972,7 +972,7 @@ AppBar(
 )
 ```
 
-**Custom action widgets — no padding needed.** The bar provides the spacing
+**Custom action widgets need no padding.** The bar provides the spacing
 natively on every OS: the iOS 26 glass capsule grows ~12pt around text-like
 content (taps on the capsule ring count as taps on your widget), pre-26 iOS
 uses UIKit's bar-item margins, Android its own bar metrics. A hand-rolled
@@ -987,7 +987,7 @@ GestureDetector(
 ```
 
 If you *do* wrap your action in `Padding`, it simply adds to the native
-default — the capsule grows around the bigger widget. Square (icon/avatar)
+default: the capsule grows around the bigger widget. Square (icon/avatar)
 content is left unpadded so the 44×44 capsule stays a circle; self-decorated
 widgets can drop the capsule with `actionsGlassBackground: false`.
 
@@ -1009,14 +1009,14 @@ actions: [
 ]
 ```
 
-Multiple actions are supported — list them **leading→trailing** (the last
+Multiple actions are supported. List them **leading→trailing** (the last
 entry lands rightmost, matching Flutter). On iOS 26 each action gets its own
 Liquid Glass capsule stacked from the trailing edge, with the system's
 interactive glass press response on tap; pre-26 iOS and Android stack plain
 items the same way. Actions can be added/removed live from
 `setState`. The bar title behaves like a native one: it compresses, shifts
-and tail-truncates automatically in whatever space the actions leave (keep
-titles short, per Apple's guidance — there is no alignment flag on iOS). Two notes for multi-action bars: a `Badge` wrapper renders its
+and tail-truncates automatically in whatever space the actions leave (there
+is no alignment flag on iOS, so keep titles short, per Apple's guidance). Two notes for multi-action bars: a `Badge` wrapper renders its
 own composed badge (the native capsule badge applies to single-action bars),
 and `BarButtonItem.menu` requires being the only action.
 
@@ -1096,18 +1096,18 @@ into the menu; on Android it is the action itself.
 
 **Icons, one model everywhere:**
 
-- `MenuAction.icon` takes any **`IconData`** — `MaterialSymbolsRounded.*`,
+- `MenuAction.icon` takes any **`IconData`**: `MaterialSymbolsRounded.*`,
   `CupertinoIcons.*`, or your own registered icon font (font glyphs are the
   supported custom-icon mechanism). Rendered natively next to the item on
   both platforms.
-- The **button** itself: `icon` (an SF Symbol *name* — iOS-only, the premium
+- The **button** itself: `icon` (an SF Symbol *name*, which is iOS-only and gives the premium
   native look), `fontIcon` (any `IconData`, renders on both platforms), or
   `title` text. **Set `icon` + `fontIcon` together for per-platform
   control**: iOS uses the SF Symbol, Android the font glyph. With a `menu`
   and none of these, Android shows its standard ⋮ overflow glyph
   automatically.
 - Need something the presets can't express? Pass **any widget** in
-  `actions:` / `leading:` — e.g. a custom back button is just
+  `actions:` / `leading:`. For example, a custom back button is just
   `leading: GestureDetector(onTap: () => Navigator.pop(context),
   child: Icon(MyIcons.back))`, hosted in the native slot with the same
   Liquid Glass treatment.
@@ -1179,7 +1179,7 @@ Plain `Text` titles always use the native title rendering and ignore it.
 
 On iOS 26, a bar built from native features (a title and subtitle, text
 or widget, actions, a bar colour or none) is hosted on the **system
-navigation bar** — its actions are real system bar buttons — and bar
+navigation bar**, where its actions are real system bar buttons, and bar
 buttons **morph between screens** on push/pop: buttons that persist
 glide to their new place, related ones blur-merge into a single capsule,
 and the rest dissolve. The transition is the system's own and matches
@@ -1215,7 +1215,7 @@ On a system-hosted bar:
   own capsule as a custom view, resizing with its content; a widget in
   `leading` does the same on the left and takes the place of the back
   button; `actionsGlassBackground: false` removes the capsules;
-- **adjacent actions share one glass capsule** (the system default) — a
+- **adjacent actions share one glass capsule** (the system default), and a
   `SizedBox(width: 8)` between actions splits them into separate capsules,
   12pt apart whatever its width (a bar that is not system-hosted already
   gives every action its own capsule, the same 12pt apart);
@@ -1247,7 +1247,7 @@ AppBar(
 ```
 
 ```dart
-// Screen A — camera and a green ⊕ in separate capsules.
+// Screen A: camera and a green ⊕ in separate capsules.
 AppBar(
   title: const Text('Chats'),
   actions: [
@@ -1262,7 +1262,7 @@ AppBar(
   ],
 )
 
-// Screen B — one shared capsule; pushing A → B merges camera+⊕ into it.
+// Screen B: one shared capsule; pushing A → B merges camera+⊕ into it.
 AppBar(
   title: const Text('Saved Messages'),
   subtitle: const Text('You'),
@@ -1273,7 +1273,7 @@ AppBar(
 )
 ```
 
-iOS 18 and older and Android always use their regular bar — no morph.
+iOS 18 and older and Android always use their regular bar, with no morph.
 Demo: playground → Liquid Glass → Morphing Buttons.
 
 ### Custom widgets in `AppBar.title` and `AppBar.actions`
@@ -1282,12 +1282,12 @@ Both slots accept **any widget tree**, not just `Text`. Use this when you need a
 
 | Slot | Where it renders | How it sizes |
 |---|---|---|
-| `title` | Immediately after the back button (left-aligned on both iOS and Android — same look) | Intrinsic content size, capped at the **leftover width** between back button and actions (bar items always win — the UIKit/Toolbar rule) |
+| `title` | Immediately after the back button (left-aligned on both iOS and Android, with the same look) | Intrinsic content size, capped at the **leftover width** between back button and actions (bar items always win, which is the UIKit/Toolbar rule) |
 | `actions[last]` | Trailing edge with 16dp end-padding | Intrinsic content size |
 
-- The framework adds **no leading padding** between the back button and the `title` widget — add your own `SizedBox(width: …)` at the start of the widget if you want more breathing room.
-- **Crowded bars degrade gracefully on their own.** When actions crowd the bar, the title is re-laid at the leftover width (never overlapped), and content that still doesn't fit **fades out at the slot edge** — no requirements on your widget. Optionally, wrap the text part in `Flexible` with `maxLines: 1, overflow: TextOverflow.ellipsis` to get true truncation ("Li…") instead of the fade.
-- Custom `actions` widgets need **no internal padding** — the bar provides the default spacing natively (the iOS 26 capsule grows around your widget; pre-26/Android use their own bar metrics). Wrapping in `Padding` still works and adds to the default. See [Right bar buttons](#right-bar-buttons-appbaractions).
+- The framework adds **no leading padding** between the back button and the `title` widget. Add your own `SizedBox(width: …)` at the start of the widget if you want more breathing room.
+- **Crowded bars degrade gracefully on their own.** When actions crowd the bar, the title is re-laid at the leftover width (never overlapped), and content that still doesn't fit **fades out at the slot edge**, with no requirements on your widget. Optionally, wrap the text part in `Flexible` with `maxLines: 1, overflow: TextOverflow.ellipsis` to get true truncation ("Li…") instead of the fade.
+- Custom `actions` widgets need **no internal padding**, because the bar provides the default spacing natively (the iOS 26 capsule grows around your widget; pre-26/Android use their own bar metrics). Wrapping in `Padding` still works and adds to the default. See [Right bar buttons](#right-bar-buttons-appbaractions).
 
 ```dart
 AppBar(
@@ -1328,15 +1328,15 @@ For a classic blue system-style text button, use a `GestureDetector` wrapping a 
 
 ### Keyboard avoidance in `Scaffold`
 
-`Scaffold` in dartnative handles keyboard avoidance without resizing the layout — different from Flutter's resize semantics. Here's what you need to know.
+`Scaffold` in dartnative handles keyboard avoidance without resizing the layout, which is different from Flutter's resize semantics. Here's what you need to know.
 
 #### How it works
 
 **Only the `bottomInputBar` rides the keyboard.** A `bottomNavigationBar` stays at the bottom and the keyboard covers it, the way a native tab bar does on both platforms and the way Flutter's `Scaffold` behaves too. Put a composer in `bottomInputBar` when it must stay above the keyboard.
 
-**iOS.** The `bottomInputBar` and the body ride the keyboard's **own** animations — show, hide, and rotation — the way Apple Messages' input bar does. That makes the avoidance rotation-proof: iOS 26 dismisses and re-presents the keyboard around a rotation, and anything driven from keyboard notifications visibly drops and rises in that gap, while DartNative's views stay glued above the keyboard.
+**iOS.** The `bottomInputBar` and the body ride the keyboard's **own** animations for show, hide, and rotation, the way Apple Messages' input bar does. That makes the avoidance rotation-proof: iOS 26 dismisses and re-presents the keyboard around a rotation, and anything driven from keyboard notifications visibly drops and rises in that gap, while DartNative's views stay glued above the keyboard.
 
-When the focused field is in the **body** (a form, not a chat), the body is lifted by exactly the amount the field is obscured, demand-driven — a field that already has clearance above the keyboard doesn't move at all, and the body's bottom edge never rises past the keyboard's top.
+When the focused field is in the **body** (a form, not a chat), the body is lifted by exactly the amount the field is obscured. The lift is demand-driven: a field that already has clearance above the keyboard doesn't move at all, and the body's bottom edge never rises past the keyboard's top.
 
 **Android** lifts the body the same demand-driven way.
 
@@ -1366,18 +1366,18 @@ only if a real screen makes the difference look wrong.
 └──────────────────────┘      ◄── keyboard ──────────►
 ```
 
-The `AppBar` always stays at the top — it is never moved.
+The `AppBar` always stays at the top and is never moved.
 
 #### Why not resize (Flutter semantics)?
 
 | Aspect | Keyboard-attached (dartnative) | Resize (Flutter) |
 |---|---|---|
-| **Animation curve** | ✅ **100% native** — the views ride the keyboard's own animation. | ❌ Would need custom Dart-driven animation that never fully matches the native curve. |
-| **Performance** | ✅ **Almost free** — no layout pass on any keyboard frame. | ❌ Requires full Yoga re-layout + native `setFrame`/`layoutParams` on every keyboard animation frame. |
-| **Content reflow** | ❌ No reflow — but not needed for lists / scroll views. The scroll view handles its own content. | ✅ Content reflows — helpful for text-heavy layouts. |
+| **Animation curve** | ✅ **100% native**: the views ride the keyboard's own animation. | ❌ Would need custom Dart-driven animation that never fully matches the native curve. |
+| **Performance** | ✅ **Almost free**: no layout pass on any keyboard frame. | ❌ Requires full Yoga re-layout + native `setFrame`/`layoutParams` on every keyboard animation frame. |
+| **Content reflow** | ❌ No reflow, but not needed for lists / scroll views. The scroll view handles its own content. | ✅ Content reflows, which is helpful for text-heavy layouts. |
 | **Rotation with keyboard open** | ✅ The views stay glued through the iOS 26 keyboard dismiss/re-present cycle. | ❌ Relayout races the keyboard's hide/show notifications. |
 
-**The keyboard-attached approach was chosen because it provides native-quality keyboard animation at zero performance cost.** Most screens (`ListView`, `FastList`, `CustomScrollView`) don't need content reflow — the scroll view handles resizing its viewport naturally.
+**The keyboard-attached approach was chosen because it provides native-quality keyboard animation at zero performance cost.** Most screens (`ListView`, `FastList`, `CustomScrollView`) don't need content reflow, because the scroll view handles resizing its viewport naturally.
 
 #### Required: use `appBar` and `bottomInputBar` fields
 
@@ -1393,7 +1393,7 @@ Scaffold(
 
 ❌ **Do not** embed the app bar or input bar inside `body`:
 ```dart
-// Wrong — keyboard avoidance will not work
+// Wrong: keyboard avoidance will not work
 Scaffold(
   body: Column(children: [
     AppBar(title: const Text('Chat')),   // ❌ will move up with body
@@ -1407,14 +1407,14 @@ Scaffold(
 
 #### `resizeToAvoidBottomInset`
 
-`Scaffold` accepts `resizeToAvoidBottomInset` (default `true`). When set to `false`, the body does not move when the keyboard opens — use this for full-screen layouts that manage keyboard themselves (e.g. a camera preview). You can change it at any time, as in Flutter: turned on while the keyboard is open, the body moves up at once; turned off, it goes back down, and a `bottomInputBar` keeps riding the keyboard.
+`Scaffold` accepts `resizeToAvoidBottomInset` (default `true`). When set to `false`, the body does not move when the keyboard opens. Use this for full-screen layouts that manage keyboard themselves (e.g. a camera preview). You can change it at any time, as in Flutter: turned on while the keyboard is open, the body moves up at once; turned off, it goes back down, and a `bottomInputBar` keeps riding the keyboard.
 
 ## Controls
 
-### Android extras — the `android:` setting
+### Android extras: the `android:` setting
 
 Some widgets take an optional `android:` setting, carrying options that only
-exist on Android — Material offers dials iOS has no equivalent for. It adjusts
+exist on Android, because Material offers dials iOS has no equivalent for. It adjusts
 the control you already have; it never changes which control you get.
 
 ```dart
@@ -1424,13 +1424,13 @@ Slider(value: v, onChanged: f,
 ```
 
 Anything you leave out keeps Google's own value, and the setting is ignored on
-iPhone — it never needs a platform check.
+iPhone, so it never needs a platform check.
 
 Takers: `Slider`, `Switch`, `LinearProgressIndicator`, `CircularProgressIndicator`.
 
 #### Why is there no `ios:`?
 
-Apple exposes almost nothing to configure — a `UISwitch` gives you its state and
+Apple exposes almost nothing to configure. A `UISwitch` gives you its state and
 two colours, which the ordinary parameters already cover. Material is a styling
 system: its slider alone has around twenty settings. Those need somewhere to
 live, and that is `android:`.
@@ -1452,16 +1452,16 @@ setting in the same shape, named after the feature rather than the iOS version.
 | `Semantics` | ✅ | Describes its child to VoiceOver and TalkBack, as in Flutter: `label`, `value`, `hint`, `button`, `header`, `image`, `selected`, `enabled`, `excludeSemantics`, `onTap`, `onLongPress`, `onTapHint` and `onLongPressHint`, and `link` on iPhone. `identifier` names the element for UI tests, as in Flutter: XCUITest finds it by `accessibilityIdentifier` on iPhone, UI Automator by resource-id on Android. Screen readers never read it, and a `Semantics` with only an `identifier` changes nothing they read: a list keeps its rows, and a `Semantics` inside or around it keeps its description. A hidden element (`ExcludeSemantics`) has no name. The child becomes one element, read as its label followed by the text it shows (unless `excludeSemantics`), then its value and hint; text that changes inside it is read as it is now. A double tap runs `onTap`, or taps the child, so a `GestureDetector` inside works as it does for a finger. `onLongPressHint` names the long press: on iPhone an action in VoiceOver's actions list, on Android TalkBack's "double-tap and hold to …". `onTapHint` is TalkBack's "double-tap to …"; VoiceOver has no such hint. `checked` makes a checkbox, read as checked or not; with `inMutuallyExclusiveGroup` a radio button. `toggled` makes a switch, read as on or off. VoiceOver reads a checkbox as a switch too, as Flutter's does on iPhone, and a radio button as a button that is selected when checked. `liveRegion` reads out a change to what the element says, such as a status line: TalkBack reads it politely, and VoiceOver announces the new text after what it is reading (also when the element first appears, as Flutter does on iPhone). `customSemanticsActions` adds actions the screen reader offers on the element, each a `CustomSemanticsAction` with the callback it runs, for what a finger does with a drag or a swipe, such as moving a row or deleting it: on iPhone in VoiceOver's actions (swipe up or down), on Android in TalkBack's actions menu. `onIncrease` and `onDecrease` make the element adjustable, like a slider: VoiceOver raises and lowers it with a swipe up or down, TalkBack with its adjust gestures, and the new `value` is read right after. `onDismiss` runs on VoiceOver's escape (a two-finger scrub) and on TalkBack's Dismiss action, for a banner or a popup the user can close |
 | `MergeSemantics` | ✅ | Reads its child as one element: the text and the roles of everything in it, so a row of a label and a switch is one stop that reads the switch's state, and a double tap toggles the switch |
 | `ExcludeSemantics` | ✅ | Hides its child from VoiceOver and TalkBack, for a decoration or text another element already reads; `excluding: false` shows it |
-| `NativeButton` | ✅ | `UIButton.Configuration` — filled, tinted, gray, bordered, plain. For new DN code, prefer `Button` directly. |
+| `NativeButton` | ✅ | `UIButton.Configuration`: filled, tinted, gray, bordered, plain. For new DN code, prefer `Button` directly. |
 | `InteractiveViewer` | ✅ | Pinch to zoom and drag to pan a child, run natively with no work in Dart while the fingers move: on iPhone a scroll view that zooms, with the system's bounce; on Android a zoom container with Android's fling. The viewer fills its space and the child is laid out at the viewer's size; zoomed out, the child stays centred. `minScale`, `maxScale`, `panEnabled`, `scaleEnabled`, `boundaryMargin`, `clipBehavior`. There is no `TransformationController`: the zoom stays in the native view. To start again at 1x, give the viewer a new `key`. |
-| `GestureDetector` | ✅ | The full gesture surface, all wired to native recognizers: taps (`onTap`, `onDoubleTap`, `onLongPress`, `onTapDown`, `onTapUp`, `onTapCancel`), pan (`onPanStart/Update/End`), axis-locked drags (`onHorizontalDragStart/Update/End`, `onVerticalDragStart/Update/End`) and pinch (`onScaleStart/Update/End` — focal point and scale factor; the end velocity is how fast the scale was changing as the fingers lifted). Drag and tap details carry both `globalPosition` and `localPosition`, so scrubbers, trim handles and pinch-zoom UIs are all buildable in Dart. The tap callbacks come in Flutter's order and with its timing: `onTapDown` as the finger lands when nothing else could take the touch, and after 100 ms (or with the tap, for a quick one) inside a scroll view or beside another gesture, so a quick swipe over a list reports no tap at all; then `onTapUp` and `onTap` when it lifts, or `onTapCancel` instead when the press moves away, a scroll or a drag takes it, or it becomes a long press (before `onLongPress` runs); never `onTapCancel` after a tap. With `onDoubleTap` as well, `onTap` waits for the double-tap time, as in Flutter: a single tap runs it once no second tap can follow, and a double tap runs only `onDoubleTap` (and `onTapCancel` when `onTapDown` already ran). Each callback runs as the latest build has it, and a press carries on when a callback rebuilds the child as another widget, such as an `Opacity` or a `Transform.scale` around it while it is pressed. Of nested detectors the innermost takes the tap, and the outer ones get `onTapDown` and `onTapCancel`, as in Flutter. Unlike Flutter, a `GestureDetector` around an `IgnorePointer` still takes taps on its area: put the `IgnorePointer` around the detector to switch its taps off. A detector around a platform control (a text field, a button, a switch, a check box, a radio, a slider) leaves the control's touches to the control. A tap is silent on Android, as Flutter's `GestureDetector` is; `InkWell`, `ListTile` and `IconButton` play the system click sound. A double tap with VoiceOver or TalkBack runs `onTapDown`, `onTapUp` and `onTap`. `HitTestBehavior.translucent` works as in Flutter: where the detector's child draws nothing under the finger, the widgets behind it are reached too, and a tap or a long press goes to the frontmost one that handles it. A drag or a scroll behind a translucent detector is not reached |
+| `GestureDetector` | ✅ | The full gesture surface, all wired to native recognizers: taps (`onTap`, `onDoubleTap`, `onLongPress`, `onTapDown`, `onTapUp`, `onTapCancel`), pan (`onPanStart/Update/End`), axis-locked drags (`onHorizontalDragStart/Update/End`, `onVerticalDragStart/Update/End`) and pinch (`onScaleStart/Update/End`, with focal point and scale factor; the end velocity is how fast the scale was changing as the fingers lifted). Drag and tap details carry both `globalPosition` and `localPosition`, so scrubbers, trim handles and pinch-zoom UIs are all buildable in Dart. The tap callbacks come in Flutter's order and with its timing: `onTapDown` as the finger lands when nothing else could take the touch, and after 100 ms (or with the tap, for a quick one) inside a scroll view or beside another gesture, so a quick swipe over a list reports no tap at all; then `onTapUp` and `onTap` when it lifts, or `onTapCancel` instead when the press moves away, a scroll or a drag takes it, or it becomes a long press (before `onLongPress` runs); never `onTapCancel` after a tap. With `onDoubleTap` as well, `onTap` waits for the double-tap time, as in Flutter: a single tap runs it once no second tap can follow, and a double tap runs only `onDoubleTap` (and `onTapCancel` when `onTapDown` already ran). Each callback runs as the latest build has it, and a press carries on when a callback rebuilds the child as another widget, such as an `Opacity` or a `Transform.scale` around it while it is pressed. Of nested detectors the innermost takes the tap, and the outer ones get `onTapDown` and `onTapCancel`, as in Flutter. Unlike Flutter, a `GestureDetector` around an `IgnorePointer` still takes taps on its area: put the `IgnorePointer` around the detector to switch its taps off. A detector around a platform control (a text field, a button, a switch, a check box, a radio, a slider) leaves the control's touches to the control. A tap is silent on Android, as Flutter's `GestureDetector` is; `InkWell`, `ListTile` and `IconButton` play the system click sound. A double tap with VoiceOver or TalkBack runs `onTapDown`, `onTapUp` and `onTap`. `HitTestBehavior.translucent` works as in Flutter: where the detector's child draws nothing under the finger, the widgets behind it are reached too, and a tap or a long press goes to the frontmost one that handles it. A drag or a scroll behind a translucent detector is not reached |
 | `Listener` | ✅ | Reports every touch on its box: `onPointerDown`, `onPointerMove` (with `delta`), `onPointerUp` and `onPointerCancel`, with `position` on the screen, `localPosition` in the box and a `pointer` number for each finger. It keeps reporting while a scroll view or a detector takes the touch, and takes touches anywhere in its box, as `GestureDetector` does. On Android, a scroll view that contains it and takes over the drag ends its touch with `onPointerCancel` |
 | `InkWell` | ✅ | `onTap`, `onDoubleTap`, `onLongPress`, `onTapDown`, `onTapUp`, `onTapCancel`, with the platform's press feedback: the ripple of a Material list item on Android, in `splashColor` when set, and the grey highlight of a table row on iPhone, in `highlightColor` when set. A transparent colour turns that platform's feedback off; `borderRadius` rounds it. Without a callback it draws no feedback, as in Flutter. It needs no `Material` around it |
 | `Checkbox` | ✅ | `UIButton` + SF Symbols; tristate supported |
 | `DropdownButton` | ✅ | The platform's own picker for one of a few values, in place: on iPhone a button showing the current item that opens the system menu anchored to it, the current item checked; on Android Material's outlined exposed dropdown menu, as wide as its widest item, `hint` inside the box while there is no `value`, never on its edge, as in Flutter. `value`, `items` (`DropdownMenuItem(value:, child: Text(...))`), `onChanged`, `hint`, `isExpanded`, `style`. It keeps showing `value` until a rebuild changes it, as in Flutter. |
-| `Radio<T>` | ✅ | `UIButton` + SF Symbols on iPhone, Material 3's radio button on Android — matching the checkbox beside it |
-| `Switch` / `CupertinoSwitch` | ✅ | `UISwitch` on iPhone, Google's Material 3 switch on Android — nothing to turn on. The four colour parameters work on both. `android: AndroidSwitchStyle(checkIcon: true)` adds the tick mark inside the knob |
-| `Slider` / `CupertinoSlider` | ✅ | `UISlider` on iPhone, Google's Material 3 slider on Android — a slim upright handle with a gap either side and a dot at the end. Size it with `android: AndroidSliderStyle(...)`: `trackHeight`, `thumbWidth`, `thumbHeight`, `thumbTrackGap`, `stopIndicatorSize`, `trackCornerSize` (all in dp; set the last three to 0 for a plain bar). Colors resolve Flutter's way: the widget's `activeColor`/`inactiveColor`/`thumbColor` win, else the ambient `SliderTheme(data: SliderThemeData(...))` supplies `activeTrackColor`/`inactiveTrackColor`/`thumbColor` (reactive — sliders restyle when the theme changes). Slider geometry stays native: `SliderThemeData`'s shape classes compile for source compatibility but the track and thumb shapes are the platform's own (`android:` is the geometry knob). From iOS 26 the iPhone slider moves with the system's own elastic motion: after a fast drag `onChanged` can report values a little past the finger and back, and lifting the finger can bring the value back to where it was just before; `onChangeEnd` gives the value it settles on. Every iOS slider behaves this way, in any app |
+| `Radio<T>` | ✅ | `UIButton` + SF Symbols on iPhone, Material 3's radio button on Android, matching the checkbox beside it |
+| `Switch` / `CupertinoSwitch` | ✅ | `UISwitch` on iPhone, Google's Material 3 switch on Android, with nothing to turn on. The four colour parameters work on both. `android: AndroidSwitchStyle(checkIcon: true)` adds the tick mark inside the knob |
+| `Slider` / `CupertinoSlider` | ✅ | `UISlider` on iPhone, Google's Material 3 slider on Android, which has a slim upright handle with a gap either side and a dot at the end. Size it with `android: AndroidSliderStyle(...)`: `trackHeight`, `thumbWidth`, `thumbHeight`, `thumbTrackGap`, `stopIndicatorSize`, `trackCornerSize` (all in dp; set the last three to 0 for a plain bar). Colors resolve Flutter's way: the widget's `activeColor`/`inactiveColor`/`thumbColor` win, else the ambient `SliderTheme(data: SliderThemeData(...))` supplies `activeTrackColor`/`inactiveTrackColor`/`thumbColor` (reactive, so sliders restyle when the theme changes). Slider geometry stays native: `SliderThemeData`'s shape classes compile for source compatibility but the track and thumb shapes are the platform's own (`android:` is the geometry knob). From iOS 26 the iPhone slider moves with the system's own elastic motion: after a fast drag `onChanged` can report values a little past the finger and back, and lifting the finger can bring the value back to where it was just before; `onChangeEnd` gives the value it settles on. Every iOS slider behaves this way, in any app |
 | `CircularProgressIndicator` | ✅ | `UIActivityIndicatorView` on iPhone. On Android, `android: AndroidProgressIndicatorStyle(wavy: true)` gives Google's wavy spinner Without a colour it is the system's grey spinner. |
 | `LinearProgressIndicator` | ✅ | `UIProgressView` on iPhone, Google's Material 3 bar on Android (rounded ends, a gap before the dot at the end). `value` 0.0–1.0, or `null` while you don't know how long it takes: a segment slides along the bar on iPhone, Material's moving bar on Android. `android: AndroidProgressIndicatorStyle(wavy: true)` for the wave. Without colours it is the system's blue bar on the system's grey track. |
 | `Dismissible` | ✅ | Flutter's widget: drag the child away and `background` shows in the space it leaves (`secondaryBackground`, when set, for a drag towards the start or up). Released past its threshold (40% of its width by default, `dismissThresholds` per direction) or flung, it slides off; `confirmDismiss` can still keep it, and it slides back. Then it closes up over `resizeDuration` and `onDismissed` is called: remove the item there. `direction`, `movementDuration`, `crossAxisEndOffset`, `onUpdate`, `onResize` and `behavior` work as in Flutter. It works in a `ListView`, a `FastList` or anywhere else; give it a key that names the item, not its position. As in Flutter, screen readers get no named action for the swipe: put a `Semantics` with `customSemanticsActions` around the `Dismissible`, such as a Delete action that removes the item |
@@ -1476,11 +1476,11 @@ setting in the same shape, named after the feature rather than the iOS version.
 | `WidgetsFlutterBinding.ensureInitialized()` | ✅ | Returns `WidgetsBinding.instance`, as in Flutter. |
 | `SystemChrome.setSystemUIOverlayStyle` | ✅ | Status bar text: `SystemUiOverlayStyle.light` (white) or `.dark` (dark). Until you set a style, the status bar icons on Android follow the app's look, dark in light mode and light in dark mode, as in Flutter. `systemNavigationBarContrastEnforced: true` lets Android draw its own shade behind a transparent navigation bar (Android 10 and later, three-button navigation); by default DartNative draws none, so `false` is what you get without it. |
 | `AnnotatedRegion<SystemUiOverlayStyle>` | ✅ | Sets the status bar style while it is the most recently added region: a pushed screen with its own region takes the bars, and the style of the screen beneath comes back when it is popped. |
-| `SystemChrome.defaultStyle` | ✅ | App-level default chrome (assign once in `main()`): every pushed screen starts from it; a screen overrides via `setSystemUIOverlayStyle` in `initState`, and the Navigator restores the previous style automatically when the screen pops, however the user goes back — no dispose cleanup needed. A style set over a screen that chose none ends with the pop. |
+| `SystemChrome.defaultStyle` | ✅ | App-level default chrome (assign once in `main()`): every pushed screen starts from it; a screen overrides via `setSystemUIOverlayStyle` in `initState`, and the Navigator restores the previous style automatically when the screen pops, however the user goes back, so no dispose cleanup is needed. A style set over a screen that chose none ends with the pop. |
 | `SystemChrome.setEnabledSystemUIMode` | ✅ | `.edgeToEdge` (bars shown), `.immersive` (hidden, a swipe from an edge brings them back), `.immersiveSticky` (hidden, a swipe shows them for a moment). On Android the status and navigation bars hide together, as in Flutter; on iOS the status bar. |
-| `Clipboard` | ✅ | Flutter's call shapes: `Clipboard.setData(ClipboardData(text: ...))` writes, `Clipboard.getData(Clipboard.kTextPlain)` reads (returns `null` when the clipboard holds no text; plain text is the only format). On iPhone, reading the clipboard from code makes the system show the user a short notice — for example "YourApp pasted from Safari" — and it may first ask their permission; the clipboard can hold private data like passwords, so no app can read it silently. Read when the user asked to paste, not in the background. |
+| `Clipboard` | ✅ | Flutter's call shapes: `Clipboard.setData(ClipboardData(text: ...))` writes, `Clipboard.getData(Clipboard.kTextPlain)` reads (returns `null` when the clipboard holds no text; plain text is the only format). On iPhone, reading the clipboard from code makes the system show the user a short notice, for example "YourApp pasted from Safari", and it may first ask their permission. The clipboard can hold private data like passwords, so no app can read it silently. Read when the user asked to paste, not in the background. |
 | `DynamicColor` (Material You) | ✅ | `DynamicColor.colorScheme(brightness:)` builds the M3 `ColorScheme` from the device's wallpaper-derived palette (Android 12+); `DynamicColor.corePalette()` exposes the raw five tonal palettes. Returns `null` where there's no device palette (iOS, Android < 12): theme from your own colours, `scheme ?? fallback`. |
-| `SearchBar` | ✅ Android · iOS | The M3 search app bar: the docked search pill expands into the native full-screen search surface (the system morph, back and keyboard handling are the platform's own). `hintText` (per the M3 spec, always include the word "Search" — plain or scoped like "Search inbox"), `onChanged` streams the query as the user types, `onSubmitted` fires on the search action, `onClosed` fires when the user leaves search with the platform's own control (Cancel on iOS, the back arrow on Android) so a "search is open" flag in your state can follow it, and `suggestions` is your own widget tree rendered live inside the expanded surface. The field's clear control is a text change: the query became empty, so `onChanged` reports an empty string. `backgroundColor` recolors the search field itself (defaults to the neutral field grey, the same on both platforms), and `surfaceColor` the active search surface — on Android the expanded search screen (defaults to the screen background), on iOS the suggestions overlay shown while searching. Place it in the body for in-content search, or pass it to **`AppBar.searchBar`** to make the bar region itself the search pill — alone (the home-page look) or between `leading` and `actions` (the Gmail look); expanding covers the whole bar and restores it on collapse automatically, and the bar's `title` steps aside while the pill is present and returns when you remove it. On iOS the same widget is a real `UISearchBar` and search happens in place — the App Store pattern: the field stays where it is (in the bar with `AppBar.searchBar`, between the back button and your actions), Cancel appears beside it, the rest of the bar steps aside so the field takes the full width, and your `suggestions` tree overlays the content while typing — Cancel puts everything back, animated. One widget, both platforms' native search. |
+| `SearchBar` | ✅ Android · iOS | The M3 search app bar: the docked search pill expands into the native full-screen search surface (the system morph, back and keyboard handling are the platform's own). `hintText` (per the M3 spec, always include the word "Search", plain or scoped like "Search inbox"), `onChanged` streams the query as the user types, `onSubmitted` fires on the search action, `onClosed` fires when the user leaves search with the platform's own control (Cancel on iOS, the back arrow on Android) so a "search is open" flag in your state can follow it, and `suggestions` is your own widget tree rendered live inside the expanded surface. The field's clear control is a text change: the query became empty, so `onChanged` reports an empty string. `backgroundColor` recolors the search field itself (defaults to the neutral field grey, the same on both platforms), and `surfaceColor` the active search surface: on Android the expanded search screen (defaults to the screen background), on iOS the suggestions overlay shown while searching. Place it in the body for in-content search, or pass it to **`AppBar.searchBar`** to make the bar region itself the search pill, either alone (the home-page look) or between `leading` and `actions` (the Gmail look). Expanding covers the whole bar and restores it on collapse automatically, and the bar's `title` steps aside while the pill is present and returns when you remove it. On iOS the same widget is a real `UISearchBar` and search happens in place, following the App Store pattern: the field stays where it is (in the bar with `AppBar.searchBar`, between the back button and your actions), Cancel appears beside it, the rest of the bar steps aside so the field takes the full width, and your `suggestions` tree overlays the content while typing. Cancel puts everything back, animated. One widget, both platforms' native search. |
 | `SystemChrome.setStatusBarColor` | ✅ | Status bar background color. Pass a `Color` or `null` to remove the overlay. |
 | `SystemChrome.setNavigationBarColor` | ✅ | Bottom safe-area background color. Pass a `Color` or `null` to remove the overlay. |
 | `WidgetsBinding.instance.addPostFrameCallback` | ✅ | Runs after the next frame, as in Flutter: sizes and scroll extents read there are the laid-out ones. Its time stamp is that frame's, as in Flutter. `SchedulerBinding.instance.addPostFrameCallback` and `SchedulerBinding.instance.currentFrameTimeStamp` work as well. |
@@ -1495,21 +1495,21 @@ setting in the same shape, named after the feature rather than the iOS version.
 | Widget / API | Status | Notes |
 |---|---|---|
 | `showAlert()` | ✅ | `UIAlertController`; on a screen with a forced `brightness` the alert takes it too. Opened from inside a sheet, it appears on top of the sheet. On Android, Back or a tap outside closes it and the Future gives -1. A text field that has the keyboard gives it up while the alert is up and has it back, the caret where it was, once the code that awaits the answer has run; if that code leaves the screen (`Navigator.pop`) or moves the focus itself, the keyboard stays closed, so a "Discard changes?" alert can close the screen without the keyboard coming back up |
-| `showActionSheet()` | ✅ | iOS: `UIAlertController` action sheet. Android: `ModalBottomSheet` — opens a `showModalBottomSheet` panel with rounded corners and dim background. Opened from inside a sheet, it appears on top of the sheet. A field's keyboard is handled as for `showAlert()`. |
+| `showActionSheet()` | ✅ | iOS: `UIAlertController` action sheet. Android: `ModalBottomSheet`, which opens a `showModalBottomSheet` panel with rounded corners and dim background. Opened from inside a sheet, it appears on top of the sheet. A field's keyboard is handled as for `showAlert()`. |
 | `showModalSheet()` | ✅ | Native detent sheet (`UISheetPresentationController`, iOS 15+): `SheetDetent.medium`/`large`/`adaptive`/`fitContent`, native spring physics, swipe-to-dismiss, the grabber on `showDragHandle: true`. `fitContent` sizes to the measured content height, floating in from the edges on iOS 26 as the platform's partial sheets do (iOS 15 presents it as a bottom overlay). Returns `Future<T?>` resolved by `Navigator.pop(context, value)`. On Android every detent is Material's modal bottom sheet: `fitContent` sized to its content, `medium` and `adaptive` at half height, `large` at full height. An optional `SheetHeader` declares the header; by default it lowers to real bar items on the sheet's own navigation bar, and adjacent trailing actions share one Liquid Glass capsule. A `PopScope` inside works as it does on a screen: `canPop: false` keeps it up against the swipe, the scrim tap and the system back, and `onPopInvokedWithResult` hears every attempt and every close, with the result passed to `Navigator.pop`, before the Future completes. Opened from inside a sheet, it appears on top of the sheet. `isDismissible: false` keeps it up when the dim is tapped, and `enableDrag: false` when it is dragged, as in Flutter; a pop and the system back still close it. |
 | `showModalBottomSheet()` | ✅ | Content-sized bottom sheet with a dim background and dismiss-on-tap outside: the system sheet on iOS 16 and later, floating in from the edges on iOS 26, and Material's bottom sheet on Android; `showDragHandle: true` adds the drag handle (off by default, as the platform's own sheet). Without a colour it wears the system's sheet material on iOS and Material's sheet surface on Android; the dim is the platform's own, and `dimOpacity` changes it where the framework draws it, on Android and iOS 15. The parent screen stays visible behind the dim on both platforms. A `PopScope` inside works as it does on a screen: `canPop: false` keeps it up against the swipe, the scrim tap and the system back, and `onPopInvokedWithResult` hears every attempt and every close, with the result passed to `Navigator.pop`, before the Future completes. `isDismissible: false` keeps it up when the dim is tapped, and `enableDrag: false` when it is dragged, as in Flutter; a pop and the system back still close it. A field of the screen below that has the keyboard gives it up while this is up and has it back as for `showAlert()`. A field inside the sheet takes the keyboard as usual, and the field below has it back once the sheet is gone. |
-| `showDialog()` | ✅ | **Centered** modal dialog hosting a full dartnative widget tree (the centered sibling of `showModalBottomSheet`). For **custom** dialogs — styled inputs, forms, branded layout. `showAlert()` is for plain title/message/buttons only. On iOS the card is the alert's own look when no colour is set: Liquid Glass on iOS 26, the system material before, 320pt wide with the alert's rounded corners, and its content gets that width, so a `Column`'s children and `Expanded` fill the card; `ios: DialogIOSConfig(glass: false)` gives a solid card in the platform's dialog colour, and `backgroundColor` a solid card in yours. On Android it is Material's dialog surface. A `PopScope` inside works as it does on a screen: `canPop: false` keeps it up against the swipe, the scrim tap and the system back, and `onPopInvokedWithResult` hears every attempt and every close, with the result passed to `Navigator.pop`, before the Future completes. `barrierDismissible: false` keeps it up when the dim is tapped, as in Flutter; a pop and the system back still close it. |
+| `showDialog()` | ✅ | **Centered** modal dialog hosting a full dartnative widget tree (the centered sibling of `showModalBottomSheet`). It is for **custom** dialogs, such as styled inputs, forms or a branded layout. `showAlert()` is for plain title/message/buttons only. On iOS the card is the alert's own look when no colour is set: Liquid Glass on iOS 26, the system material before, 320pt wide with the alert's rounded corners, and its content gets that width, so a `Column`'s children and `Expanded` fill the card; `ios: DialogIOSConfig(glass: false)` gives a solid card in the platform's dialog colour, and `backgroundColor` a solid card in yours. On Android it is Material's dialog surface. A `PopScope` inside works as it does on a screen: `canPop: false` keeps it up against the swipe, the scrim tap and the system back, and `onPopInvokedWithResult` hears every attempt and every close, with the result passed to `Navigator.pop`, before the Future completes. `barrierDismissible: false` keeps it up when the dim is tapped, as in Flutter; a pop and the system back still close it. |
 | `showDatePicker()` | ✅ | `UIDatePicker` in a sheet sized to the picker on iPhone, the Material date and time pickers on Android; date, time, dateAndTime, countDown. `initialDate` is the date it opens on; `firstDate` and `lastDate` bound what can be picked, and the days outside are greyed out (on Android the time step of dateAndTime is not bounded). A picked date is the start of its day, as in Flutter. `confirmText` labels the confirm control; unset, each platform shows its own (the checkmark capsule on iOS 26, "Done" on earlier iOS, "OK" on Android). Opened from inside a sheet, it appears on top of the sheet. `locale:` shows the picker in that language instead of the phone's, as in Flutter: month and weekday names and digits (on Android the picker's title and buttons too), right to left for Arabic or Hebrew (on Android in an app that declares right-to-left support, `android:supportsRtl`). It takes Flutter's `Locale`: `import 'dart:ui' show Locale;`, or the one from `dartnative_intl` 1.0.2 and later. `showDateRangePicker` takes it too A field of the screen below that has the keyboard gives it up while this is up and has it back as for `showAlert()`. |
 | `showDateRangePicker()` | ✅ | Returns a `DateTimeRange`, as in Flutter, with `initialDateRange`, `firstDate`, `lastDate` and `confirmText`. On Android it is Material's date range picker. iOS has no range picker, so it uses two date pickers: one for the start date and one for the end date. `fieldStartLabelText` and `fieldEndLabelText` name them ("Start" and "End" by default). Opened from inside a sheet, it appears on top of the sheet A field of the screen below that has the keyboard gives it up while this is up and has it back as for `showAlert()`. |
 | `showColorPicker()` | ✅ iOS | The system colour picker, with `initialColor`, `supportsAlpha` and `title`; `onChanged` follows the colour while the user picks. Returns `Future<Color?>`, which completes with the chosen colour however the picker closes: the close button, a swipe down, or after the eyedropper. Opened from inside a sheet, it appears on top of the sheet. Android has no system colour picker, so there it completes with `null` and shows nothing: check `Platform.isIOS` before offering it, or offer your own picker on Android A field of the screen below that has the keyboard gives it up while this is up and has it back as for `showAlert()`. |
 | `showMediaPicker()` | ✅ (plugin) | From `dartnative_media_picker`, which replaces `image_picker`: the system photo picker; images, videos, multi-select. Returns `Future<List<MediaFile>>`. |
 
-### `showMediaPicker` — replacing `image_picker`
+### `showMediaPicker`: replacing `image_picker`
 
 Add `dartnative_media_picker` to your pubspec in place of the `image_picker` package, and import it next to `dartnative.dart`:
 
 ```dart
-// ✗ Flutter — remove from pubspec and delete this import
+// ✗ Flutter: remove from pubspec and delete this import
 import 'package:image_picker/image_picker.dart';
 
 // ✓ dartnative
@@ -1545,9 +1545,9 @@ final files = await showMediaPicker(type: MediaPickerType.videos);
 
 ---
 
-### `showModalBottomSheet` — bottom sheet with native widget tree
+### `showModalBottomSheet`: bottom sheet with native widget tree
 
-Presents a draggable bottom sheet that hosts a full dartnative widget tree: the system sheet sized to its content on iOS 16 and later, floating in from the edges on iOS 26, and Material's bottom sheet on Android. The sheet has a dim background, an optional drag handle (`showDragHandle: true`), and can contain any combination of native widgets — including `TextField` inputs with keyboard interaction.
+Presents a draggable bottom sheet that hosts a full dartnative widget tree: the system sheet sized to its content on iOS 16 and later, floating in from the edges on iOS 26, and Material's bottom sheet on Android. The sheet has a dim background, an optional drag handle (`showDragHandle: true`), and can contain any combination of native widgets, including `TextField` inputs with keyboard interaction.
 
 ```dart
 import 'package:dartnative/dartnative.dart';
@@ -1578,11 +1578,11 @@ final result = await showModalBottomSheet<String>(
 
 ---
 
-### `showDialog` — centered alert/dialog with native widget tree
+### `showDialog`: centered alert/dialog with native widget tree
 
 Presents a **centered** modal that hosts a full dartnative widget tree, with a dim
 backdrop and dismiss-on-tap-outside. It is the centered sibling of
-`showModalBottomSheet` — same "host any widget tree" capability, but anchored in
+`showModalBottomSheet`, with the same "host any widget tree" capability but anchored in
 the middle of the screen like a classic dialog/alert. On iOS the card is the
 alert's own look when no colour is set: Liquid Glass on iOS 26 and the system
 material before, 320pt wide with the alert's rounded corners, in either
@@ -1638,8 +1638,8 @@ Future<T?> showDialog<T>({
 
 - The card is **content-fit**: its height wraps the `builder`'s widget tree (give it
   a `Column(mainAxisSize: MainAxisSize.min)`); its width is a fixed centered card.
-- Returns a `Future<T?>` — `Navigator.of(context).pop(value)` inside the `builder`
-  resolves it with `value`; tapping the dim area (unless `barrierDismissible` is
+- Returns a `Future<T?>`. `Navigator.of(context).pop(value)` inside the `builder`
+  resolves it with `value`, and tapping the dim area (unless `barrierDismissible` is
   false) or back, on Android, resolves it with `null`.
 - An `autofocus: true` field opens the keyboard automatically when the dialog
   appears.
@@ -1650,12 +1650,12 @@ Future<T?> showDialog<T>({
 
 `showAlert()` maps to the platform's **native** alert (`UIAlertController` on
 iOS, `AlertDialog` on Android): a title, a message, and a fixed row of buttons. It
-is the right choice for simple confirmations — but it **cannot host custom
+is the right choice for simple confirmations, but it **cannot host custom
 content**: no styled text field, no multi-field form, no custom layout or branding.
 
 `showDialog()` fills that gap. It is a centered modal that renders an
-arbitrary dartnative widget tree — exactly like `showModalBottomSheet`, just
-centered — so you get a dialog that looks and behaves like the rest of your app
+arbitrary dartnative widget tree, exactly like `showModalBottomSheet` but
+centered. That gives you a dialog that looks and behaves like the rest of your app
 (custom inputs, validation UI, brand colors), while still being a real native
 overlay window (dim, focus, keyboard, dismiss). Reach for `showAlert()` for
 plain OK/Cancel prompts, and `showDialog()` when the dialog needs its
@@ -1683,7 +1683,7 @@ They need iOS 27.1; elsewhere each one falls back as its row says.
 | `BarButtonItemIOSConfig(axisBehavior:, visibilityPriority:)` | Whether a bar item may move into the vertical bar, and which items hide first | No effect |
 | `VerticalBarEdge.current` | The side where the system puts the vertical bar | `VerticalBarEdge.unspecified` |
 
-### `ArrangementView` — two panes around the fold
+### `ArrangementView`: two panes around the fold
 
 ```dart
 ArrangementView(
@@ -1833,7 +1833,7 @@ bar along one side, and the status bar runs along it.
 | `Image(semanticLabel:)` | ✅ | On every constructor: VoiceOver and TalkBack read the image by its label; `excludeFromSemantics: true` leaves it out |
 | `Image(errorBuilder:, loadingBuilder:, frameBuilder:)` | ✅ | As in Flutter. `errorBuilder` gets the cause: a `NetworkImageLoadException` with the HTTP `statusCode`, or an `ImageLoadException` with the platform's message, `domain` and `code` (no network, an unknown host, data that is not an image, a missing asset). `loadingBuilder` gets the bytes of a network image as they arrive, `cumulativeBytesLoaded` of `expectedTotalBytes`, and the image keeps loading while the builder shows something else in its place. `frameBuilder` tells you when the image is ready, and whether it came from memory, for a fade-in of your own. With `cachePolicy: ImageCachePolicy.none` the builders hear only that the image loaded or failed |
 | `CircleAvatar` | ✅ | `Container` + `BoxDecoration(shape: BoxShape.circle)`; `backgroundImage` takes an image provider (`NetworkImage`, `AssetImage`), cropped to the circle |
-| `VideoPlayer` | ✅ (plugin) | Available via `dartnative_video_player` — native `AVPlayer` + `AVPlayerLayer`, zero-copy. Supports `aspectRatio`, controls, caching, HLS. |
+| `VideoPlayer` | ✅ (plugin) | Available via `dartnative_video_player`: native `AVPlayer` + `AVPlayerLayer`, zero-copy. Supports `aspectRatio`, controls, caching, HLS. |
 
 ---
 
@@ -1854,26 +1854,26 @@ DartNative supports Flutter's full animation API natively (no Skia required):
 
 | Widget / Type | Status |
 |---|---|
-| `AnimationController` | ✅ — behaves as Flutter's: the status follows the value, a new run replaces the one in flight, a run given no duration takes the share of `duration` its distance is of the range; incl. `animateBack(target, duration:, curve:)`, `repeat(min:, max:, reverse:, period:, count:)` and `fling(velocity:, springDescription:)`. Four differences: a run that ends on a bound reports that bound's status (a closed drawer reads closed); a stopped run completes the future its caller awaits, and a replaced one completes it when the replacing run ends (its `orCancel` fails with `TickerCanceled`, as in Flutter, and `whenCompleteOrCancel` runs either way); without a `duration`, `forward` and `reverse` run over 300 ms and `animateTo` jumps; an animation started from a tap or a timer begins once the frame it was started in is on screen, so a screen that is slow to build delays the animation instead of making it jump ahead, as iOS and Android animations behave (in Flutter it jumps), and it starts moving one frame later. While animations are turned off (Android's Remove animations), `forward`, `reverse`, `animateTo` and `animateBack` run at 5% of their duration and a fling is much faster, as in Flutter; `animationBehavior: AnimationBehavior.preserve` keeps them as they are `AnimationController.unbounded` and `animateWith(SpringSimulation(...))` drive a spring that can bounce past its end, as in Flutter; `animateBackWith` runs one in reverse. |
-| `CurvedAnimation` | ✅ — `reverseCurve` applies to a run that starts in reverse, as in Flutter |
+| `AnimationController` | ✅ Behaves as Flutter's: the status follows the value, a new run replaces the one in flight, a run given no duration takes the share of `duration` its distance is of the range; incl. `animateBack(target, duration:, curve:)`, `repeat(min:, max:, reverse:, period:, count:)` and `fling(velocity:, springDescription:)`. Four differences: a run that ends on a bound reports that bound's status (a closed drawer reads closed); a stopped run completes the future its caller awaits, and a replaced one completes it when the replacing run ends (its `orCancel` fails with `TickerCanceled`, as in Flutter, and `whenCompleteOrCancel` runs either way); without a `duration`, `forward` and `reverse` run over 300 ms and `animateTo` jumps; an animation started from a tap or a timer begins once the frame it was started in is on screen, so a screen that is slow to build delays the animation instead of making it jump ahead, as iOS and Android animations behave (in Flutter it jumps), and it starts moving one frame later. While animations are turned off (Android's Remove animations), `forward`, `reverse`, `animateTo` and `animateBack` run at 5% of their duration and a fling is much faster, as in Flutter; `animationBehavior: AnimationBehavior.preserve` keeps them as they are `AnimationController.unbounded` and `animateWith(SpringSimulation(...))` drive a spring that can bounce past its end, as in Flutter; `animateBackWith` runs one in reverse. |
+| `CurvedAnimation` | ✅ `reverseCurve` applies to a run that starts in reverse, as in Flutter |
 | `ReverseAnimation` | ✅ |
-| `Curves` / `Cubic` / `Interval` | ✅ — all of Flutter's curves with Flutter's values, `Cubic(a, b, c, d)` for your own, `Interval(begin, end, curve:)` to run a curve over part of an animation, and Flutter's other curve classes: `Split`, `Threshold`, `SawTooth`, `ThreePointCubic`, `CatmullRomCurve`, `FlippedCurve` (`curve.flipped`) and the elastic curves. An animation the platform runs itself (`animateToItem`, a `TabBarView` or `PageView` page change) moves on the platform's own curve |
-| `Tween<T>` / `ColorTween` / `SizeTween` | ✅ — also `RectTween`, `IntTween`, `StepTween`, `ConstantTween`, `ReverseTween`, `AlignmentTween`, `TextStyleTween`, `RelativeRectTween` and `DecorationTween` |
-| `Animation.drive` / `Animatable.chain` / `CurveTween` | ✅ — `controller.drive(CurveTween(curve: Curves.easeOut)).drive(tween)` and `tween.chain(CurveTween(…))` compose as in Flutter |
+| `Curves` / `Cubic` / `Interval` | ✅ All of Flutter's curves with Flutter's values, `Cubic(a, b, c, d)` for your own, `Interval(begin, end, curve:)` to run a curve over part of an animation, and Flutter's other curve classes: `Split`, `Threshold`, `SawTooth`, `ThreePointCubic`, `CatmullRomCurve`, `FlippedCurve` (`curve.flipped`) and the elastic curves. An animation the platform runs itself (`animateToItem`, a `TabBarView` or `PageView` page change) moves on the platform's own curve |
+| `Tween<T>` / `ColorTween` / `SizeTween` | ✅ Also `RectTween`, `IntTween`, `StepTween`, `ConstantTween`, `ReverseTween`, `AlignmentTween`, `TextStyleTween`, `RelativeRectTween` and `DecorationTween` |
+| `Animation.drive` / `Animatable.chain` / `CurveTween` | ✅ `controller.drive(CurveTween(curve: Curves.easeOut)).drive(tween)` and `tween.chain(CurveTween(…))` compose as in Flutter |
 | `TweenSequence` | ✅ |
 | `AnimatedWidget` | ✅ |
 | `AnimatedBuilder` | ✅ |
 | `TweenAnimationBuilder<T>` | ✅ |
 | `SlideTransition` | ✅ |
-| `SizeTransition` | ✅ — shows a share of its child along its axis and clips the rest; the widgets after it move with its edge. A child that fills all the room it is given along that axis (a `ListView`) keeps its full size |
-| `AlignTransition` | ✅ — moves its child smoothly through every alignment between the two ends |
+| `SizeTransition` | ✅ Shows a share of its child along its axis and clips the rest; the widgets after it move with its edge. A child that fills all the room it is given along that axis (a `ListView`) keeps its full size |
+| `AlignTransition` | ✅ Moves its child smoothly through every alignment between the two ends |
 | `RotationTransition` | ✅ |
-| `PositionedTransition` / `RelativePositionedTransition` | ✅ — move a `Stack` child from one place to another |
-| `DefaultTextStyleTransition` | ✅ — animates the style of the text below it |
-| `DecoratedBoxTransition` | ✅ — animates a `DecoratedBox`. Between two `BoxDecoration`s the colour, corners, border, shadows and gradient change smoothly and the shape switches half-way, as `Decoration.lerp` does in Flutter; other decorations switch half-way |
+| `PositionedTransition` / `RelativePositionedTransition` | ✅ Move a `Stack` child from one place to another |
+| `DefaultTextStyleTransition` | ✅ Animates the style of the text below it |
+| `DecoratedBoxTransition` | ✅ Animates a `DecoratedBox`. Between two `BoxDecoration`s the colour, corners, border, shadows and gradient change smoothly and the shape switches half-way, as `Decoration.lerp` does in Flutter; other decorations switch half-way |
 | `ListenableBuilder` | ✅ |
 | `AnimatedOpacity` | ✅ |
-| `AnimatedContainer` | ✅ — `clipBehavior` as `Container`'s |
+| `AnimatedContainer` | ✅ `clipBehavior` as `Container`'s |
 | `AnimatedSwitcher` | ✅ | Takes its child's size and centres the old and new children over each other during the cross-fade, as in Flutter. A new child with the same type and key as the one shown is updated in place, with no fade; give it a new key to fade. The old child keeps its state while it fades out, and `switchOutCurve` is played from its end, as in Flutter |
 | `AnimatedAlign` | ✅ |
 | `AnimatedPadding` | ✅ |
@@ -1927,7 +1927,7 @@ Earlier DartNative releases read `AnimatedSlide`'s offset in logical pixels; it 
 now a fraction, as in Flutter. To move by a number of pixels, use
 `Transform.translate`.
 
-`Hero` is supported in core on both platforms — no `dartnative_skia` needed.
+`Hero` is supported in core on both platforms, with no `dartnative_skia` needed.
 Heros fly on the app's own stack and inside a `Navigator` widget, such as the
 stack of a tab, with no setup. Its limits: one `Hero` per tag per route, and
 `flightShuttleBuilder` / custom rect tweens are not available.
@@ -1988,8 +1988,8 @@ needs Android 12 or later, and earlier versions draw it unblurred. Text and
 images draw unblurred. The painting shows inside the widget's box only, so
 leave room in `size` for a blur or a shadow.
 
-For GPU work — SkSL shaders, particle systems, pixel-identical output across
-platforms — use `CanvasSurface` from `dartnative_skia`, a GPU Skia canvas that
+For GPU work such as SkSL shaders, particle systems or pixel-identical output across
+platforms, use `CanvasSurface` from `dartnative_skia`, a GPU Skia canvas that
 sits in any DartNative view tree:
 
 ```dart
@@ -2034,7 +2034,7 @@ show.
 
 ## Distribution
 
-dartnative is **closed-source**, distributed as compiled artifacts — **not** a pub
+dartnative is **closed-source** and distributed as compiled artifacts, **not** through a pub
 registry. The framework ships as compiled binaries via the `dn` CLI; plugins as
 prebuilt binaries via **dartpub.dev** (`dn pub get`).
 
@@ -2045,5 +2045,5 @@ lets you build and ship your apps at no cost.
 [Pricing](https://dartnative.com/#pricing) lists what each plan covers.
 
 See [Getting Started](getting_started.md) to set up a project. The Zero engine is
-fetched from our CDN by the `dn` CLI — not pub.dev; only ordinary
+fetched from our CDN by the `dn` CLI, not from pub.dev. Only ordinary
 third-party Dart packages (e.g. `http`) resolve from pub.dev.

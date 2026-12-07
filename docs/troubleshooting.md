@@ -53,7 +53,7 @@ The app launches fine on the device. Xcode's "Product > Run" works.
 
 ### Root cause
 
-`dn run` uses `iproxy` to forward the Dart VM service port over USB via `usbmuxd`. On macOS 15+ with iOS 17+ devices, `usbmuxd` can enter a stale state where it loses track of the device — typically after repeated installs, heavy Xcode sessions, or sleep/wake cycles. When `usbmuxd` loses the device, `iproxy` reports "No connected/matching device found" and the connection fails.
+`dn run` uses `iproxy` to forward the Dart VM service port over USB via `usbmuxd`. On macOS 15+ with iOS 17+ devices, `usbmuxd` can enter a stale state where it loses track of the device, typically after repeated installs, heavy Xcode sessions, or sleep/wake cycles. When `usbmuxd` loses the device, `iproxy` reports "No connected/matching device found" and the connection fails.
 
 Note: `xcrun devicectl list devices` uses the CoreDevice framework and will still show the device even when `usbmuxd` has lost it. This is why Xcode works but `dn run` doesn't.
 
@@ -72,7 +72,7 @@ If that doesn't work, try in order:
 
 ---
 
-## White screen on launch — license error
+## White screen on launch: license error
 
 ### Symptom
 
@@ -84,8 +84,8 @@ DartNative License Error: No DartNative license found.
 ### Root cause
 
 `runApp()` validates the license before rendering anything. Official demos
-(the playground, tutorials, plugin examples) never need a license — the free
-trial starts automatically — so this screen means you're building **your own**
+(the playground, tutorials, plugin examples) never need a license, because the free
+trial starts automatically. So this screen means you're building **your own**
 app (your own bundle id) without an active license key.
 
 ### Fix
@@ -93,7 +93,7 @@ app (your own bundle id) without an active license key.
 Get a license at [dartpub.dev/framework](https://dartpub.dev/framework). The
 Community license is free and lets you build and ship your apps at no cost;
 [pricing](https://dartnative.com/#pricing) lists what each plan covers. Copy your
-license key (`dnk_…`) and run the config command once — after that `dn run`
+license key (`dnk_…`) and run the config command once. After that `dn run`
 just works:
 
 ```bash
@@ -124,21 +124,21 @@ dn build apk --release --dart-define=DN_LICENSE_KEY=dnk_...
 
 ### Symptom
 
-Emoji in your app — in a `Text`, a `TextField`, or framework screens like the
-license screen's key icon — render as empty boxes with a question mark on the
-iOS Simulator.
+Emoji in your app render as empty boxes with a question mark on the iOS
+Simulator. This happens in a `Text`, in a `TextField`, and on framework screens
+like the license screen's key icon.
 
 ### Root cause
 
 Some iOS Simulator runtimes ship with the Apple Color Emoji font missing or
 broken. DartNative renders text with real platform text views using the fonts
 the OS provides, so a simulator without that font shows a "?" box for every
-emoji — in every app in that simulator, not just yours. It's a Simulator font
+emoji, in every app in that simulator, not just yours. It's a Simulator font
 gap, not an app issue.
 
 ### Fix
 
-Nothing to fix in your app — real iPhones and Android devices render emoji
+Nothing to fix in your app: real iPhones and Android devices render emoji
 correctly with their own emoji fonts. To restore emoji in the Simulator,
 update Xcode (which ships the Simulator runtimes).
 
@@ -424,7 +424,7 @@ Gesture callbacks run synchronously inside the platform's own event, not as an e
 
 Fixed in 1.4.0: update the SDK with `dn upgrade`. DartNative now starts that event as soon as the callback returns, so the work runs right after it, with no polling and no second touch needed.
 
-Use `setState()` directly without any scheduling wrapper — this is always safe and preferred:
+Use `setState()` directly without any scheduling wrapper. This is always safe and preferred:
 
 ```dart
 onTap: () => setState(() { _myState = newValue; }),
@@ -487,10 +487,10 @@ or a build-time linker error because the sqflite iOS plugin requires a Flutter e
 
 ### Fix
 
-Replace `sqflite` with `dartnative_sqlite`, the official DartNative SQLite wrapper. It uses `sqflite_common_ffi` internally (direct FFI — no MethodChannel).
+Replace `sqflite` with `dartnative_sqlite`, the official DartNative SQLite wrapper. It uses `sqflite_common_ffi` internally (direct FFI, no MethodChannel).
 
 ```yaml
-# pubspec.yaml — remove sqflite, add dartnative_sqlite
+# pubspec.yaml: remove sqflite, add dartnative_sqlite
 dependencies:
   dartnative_sqlite:
     # from dartpub.dev
@@ -525,7 +525,7 @@ This is **not an issue** with `dartnative_shared_preferences`. Unlike the Flutte
 If values written in a background isolate are not visible on the main isolate, call `reload()` on the main isolate to refresh the in-memory snapshot from `NSUserDefaults`:
 
 ```dart
-// Main isolate — after background work completes:
+// Main isolate, after background work completes:
 final prefs = await SharedPreferences.getInstance();
 await prefs.reload();
 final updatedValue = prefs.getString('background_result');
@@ -538,10 +538,10 @@ final updatedValue = prefs.getString('background_result');
 ### Symptom
 
 The splash screen shows the correct background colour but the logo is not
-visible — it appears as a blank area in the centre of the screen. The issue
+visible. It appears as a blank area in the centre of the screen. The issue
 persists regardless of which logo image is used.
 
-### Root cause A — Template-image rendering (most common)
+### Root cause A: Template-image rendering (most common)
 
 Xcode's `actool` auto-detects grayscale or near-monochrome PNGs as **template
 images** (`"Template Mode": "automatic"` in `Assets.car`). Template images
@@ -553,21 +553,21 @@ background.
 "properties": {"template-rendering-intent": "original"}
 ```
 
-### Root cause B — Image too large for `contentMode=center`
+### Root cause B: Image too large for `contentMode=center`
 
 The storyboard sets `contentMode="center"` on the logo `UIImageView`, which
 displays the image at its **native pixel size**. If the source image is wider
 than the device, only the centre crop is visible. The `dartnative_splash`
 generator scales images as `@Nx = source × N/4`.
 
-### Root cause C — Splash screen dismissed by `makeKeyAndVisible()`
+### Root cause C: Splash screen dismissed by `makeKeyAndVisible()`
 
 iOS shows the launch screen only until the window is up, before the Dart side
 has drawn anything. DartNative keeps the splash on screen until the first frame
 is ready, with the window background matched to the splash colour, so there is
 no gap to fill by hand.
 
-No manual configuration is needed — run `dn run-tool dartnative_splash:setup`
+No manual configuration is needed. Run `dn run-tool dartnative_splash:setup`
 after changing splash config in `pubspec.yaml`, then rebuild.
 
 ---
@@ -594,7 +594,7 @@ rejects ad-hoc signed embedded frameworks during installation.
 The same class of issue can affect any package that ships a pre-built or
 build-hook-generated `.framework` without a real developer signature.
 
-### Fix — automatic, via the standard DartNative Podfile
+### Fix: automatic, via the standard DartNative Podfile
 
 The standard DartNative Podfile handles this for every native-asset framework:
 a build phase re-signs them with your app's identity before the IPA is
@@ -617,7 +617,7 @@ codesign -dv build/ios/iphoneos/Runner.app/Frameworks/sqlite3.framework 2>&1 \
 
 ## App stuck on splash screen after updating dartnative (iOS)
 
-**Symptom:** After updating the `dartnative` package and running `pod install`, the app launches but never gets past the splash screen. No error is shown, the app is not crashed — it just hangs.
+**Symptom:** After updating the `dartnative` package and running `pod install`, the app launches but never gets past the splash screen. No error is shown and the app does not crash. It just hangs.
 
 **Cause:** The native binary needs to be fully rebuilt after a framework update. If Xcode is using a cached build that doesn't match the new package version, startup fails silently before the splash can be dismissed.
 
@@ -642,7 +642,7 @@ A full rebuild after the cache is cleared will resolve the issue.
 
 After building for the iOS Simulator or an Android emulator, a build for a
 real device (or the other way round) can fail at runtime with native-library
-load errors — on iOS, for example:
+load errors. On iOS, for example:
 
 ```
 ... incompatible platform (have 'iOS-simulator', need 'iOS')
