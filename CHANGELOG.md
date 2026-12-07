@@ -3,6 +3,96 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## Post-quantum key exchange and eight more plugin updates
+
+1.11.0 (2026-12-07)
+
+This release brings new versions of nine plugins. `dartnative_crypto` adds
+post-quantum key exchange and works on iOS again, `dartnative_http` reports
+upload and download progress, and `dartnative_secure_storage` shares values
+with your app's extensions and through iCloud Keychain. It also fixes the
+text field issues reported against 1.10.1.
+
+**How to update.** Run `dn upgrade`. DartNative 1.11.0 runs on the same
+engine and the same Dart as 1.10.1, so the upgrade is quick; it comes
+with Dart 3.12.2. `dn downgrade`
+takes you back to 1.10.1, and `dn use <release>` switches to any release
+that `dn releases` lists.
+
+**Code push.** After you update, the fixes you send reach only apps
+released with 1.11.0. Make a new release of your app before you send fixes.
+To send a fix to an app you released with 1.10.1, run `dn use 1.10.1`
+first; `dn` tells you when you forget.
+
+### Plugins
+
+- **`dartnative_crypto` 1.1.0.** Post-quantum key exchange with X-Wing,
+  which pairs ML-KEM-768 with X25519. AES, PBKDF2 and hashes work on iOS
+  again; RSA is not available on iOS yet.
+- **`dartnative_http` 1.2.0.** Progress for uploads, and an easier way to
+  follow downloads: `onUploadProgress` and `onDownloadProgress` tell a
+  progress bar what has really been sent or received.
+- **`dartnative_secure_storage` 1.1.0.** On iOS, `IOSOptions` sets the
+  account name, the access group, iCloud Keychain and when a value can be
+  read. A refused call now throws a `SecureStorageException`, and a value
+  longer than 4 KB reads back whole.
+- **`dartnative_sqlite` 1.1.0.** A batch has `length`, and `commit` takes
+  `continueOnError` and `exclusive`.
+- **`dartnative_social_sign_in` 1.0.4.** Google sign-in on Android returns
+  the access token, and the account has its photo address on both
+  platforms. (#123)
+- **`dartnative_audio` 1.0.3.** `PcmStreamPlayer` tells you when your audio
+  has really been heard, so you know when speech has ended.
+- **`dartnative_video_player` 1.3.3.** Apps built with Xcode 26 build for
+  iOS again.
+- **`dartnative_onnxruntime` 1.6.7.** iOS builds work again.
+- **`dartnative_supertonic_tts` 1.0.4.** More words get their stress right
+  in Italian and Bulgarian.
+
+### New
+
+- **Bar button menus.** A menu item can show a check mark and an SF
+  Symbol, `MenuDivider` separates groups, and a `BarButtonItem` can draw
+  its own `child` as the menu button.
+- **Gradient transforms.** `LinearGradient` takes a `transform`, such as
+  `GradientRotation`, to turn a gradient.
+- **Theming.** `IconTheme`, `DefaultTextStyle.merge` and
+  `TextStyle.overflow` style everything below them.
+- **Suffix icon and clear button.** A text field with a suffix icon and a
+  clear button shows both, the clear button just before the icon. The new
+  `suffixIconMode` says when the icon shows. (#126)
+- **Navigation bar contrast.** On Android,
+  `systemNavigationBarContrastEnforced` lets the system shade a transparent
+  navigation bar.
+- **Gesture recognizers.** `TapGestureRecognizer` has `dispose()`. (#124)
+
+### Fixed
+
+- On Android, a password field tells your password manager that it holds a
+  password, even when the form names no `autofillHints`. (#125)
+- On Android, a text field that opens with the keyboard inside a list keeps
+  its focus, so closing the keyboard from your code works.
+- On iOS, a diagonal `LinearGradient` on a box that is not square, and a
+  diagonal `ShaderMask`, draw at the same angle as on Android.
+- On iOS, a bar button with an SF Symbol shows its icon in a bar that has a
+  menu; it showed an empty capsule.
+- `dn analyze` and your editor see `dart:ui` in every app.
+- `dn create` with an organisation such as `is.example` makes an Android
+  project that builds.
+- `dn run-tool` runs a plugin's tool when your app takes the plugin by path
+  or from git.
+
+### What you may notice in an existing app
+
+- A text field that has both a `suffixIcon` and a `clearButtonMode` now
+  shows both. To have the clear button take the icon's place while typing,
+  set `suffixIconMode: OverlayVisibilityMode.notEditing`.
+- If your app is locked on `dartnative_video_player` 1.3.2 or
+  `dartnative_onnxruntime` 1.6.6, run `dn pub upgrade <plugin>`: both
+  versions were withdrawn.
+
+---
+
 ## Widget tests, a stable Dart and many fixes
 
 1.10.1 (2026-12-01)
