@@ -1,12 +1,14 @@
 # dartnative_crypto
 
-RSA and AES cryptography for DartNative — generate keys, encrypt/decrypt, and sign/verify
-against native crypto. iOS and Android, one API.
+RSA, AES and post-quantum key exchange for DartNative — generate keys, encrypt/decrypt,
+sign/verify, and agree on a secret. iOS and Android, one API.
 
 ## Why you'll like it
 
 - **RSA, done properly** — OAEP and PKCS#1 v1.5 encryption, PSS and PKCS#1 v1.5 signing.
 - **AES-GCM** — authenticated symmetric encryption in two calls.
+- **Post-quantum key exchange** — ML-KEM-768 with X25519 (X-Wing): two sides agree on an
+  AES key that stays secret even from a future quantum computer.
 - **Strings or bytes** — every RSA op has a `…Bytes` variant for raw `Uint8List`, plus key
   tooling (generate, PKCS#1 ↔ PKCS#8, derive the public key, PEM-encrypt a private key).
 
@@ -18,12 +20,14 @@ against native crypto. iOS and Android, one API.
 - **`AES.encrypt(data, key)` / `AES.decrypt(data, key)`** — AES-GCM.
 - **`AES.pbkdf2(…)`** — PBKDF2 key derivation; **`AES.digest(data, algorithm)`** — SHA-256/384/512.
 - **RSA key tooling** — convert between PKCS#1 / PKCS#8 / PKIX / JWK, derive the public key, PEM-encrypt.
+- **`XWing.generateKeyPair()` / `encapsulate` / `decapsulate`** — key exchange with ML-KEM-768 and
+  X25519 together; **`MLKEM768`** and **`X25519`** on their own.
 
 ## Install
 
 ```yaml
 dependencies:
-  dartnative_crypto: ^1.0.0   # from dartpub.dev
+  dartnative_crypto: ^1.1.0   # from dartpub.dev
 ```
 
 ```bash
@@ -66,11 +70,72 @@ final encrypted = await AES.encrypt(data, key); // Uint8List
 final decrypted = await AES.decrypt(encrypted, key);
 ```
 
+The key has 16, 24 or 32 bytes. The result is a 12-byte nonce, the ciphertext and a 16-byte
+tag, in that order, on both platforms, so other AES-GCM code can open it. `decrypt` throws
+when the key is wrong or a byte was changed.
+
+A call works on the thread that makes it. For large data, call from a background isolate;
+it needs no setup there:
+
+```dart
+final encrypted = await runInBackground(() => AES.encrypt(data, key));
+```
+
+## Key exchange
+
+Use this when one side must send a secret key to another over a channel others can read:
+the first message of a chat, for example.
+
+```dart
+// Bob, once: make a key pair. Publish the public key, keep the secret key.
+final bob = XWing.generateKeyPair();
+
+// Alice, for a message to Bob:
+final sealed = XWing.encapsulate(bob.publicKey);
+final message = await AES.encrypt(data, sealed.sharedSecret);
+// Send sealed.ciphertext with the message.
+
+// Bob, on receiving them:
+final key = XWing.decapsulate(sealed.ciphertext, bob.secretKey);
+final clear = await AES.decrypt(message, key);
+```
+
+Three classes, the same three calls on each:
+
+| Class | What it is | Public key | Secret key | Ciphertext |
+|---|---|---|---|---|
+| `XWing` | ML-KEM-768 and X25519 together. **Use this one.** | 1,216 bytes | 32 bytes | 1,120 bytes |
+| `MLKEM768` | The post-quantum part alone (FIPS 203) | 1,184 bytes | 2,400 bytes | 1,088 bytes |
+| `X25519` | The classical part alone (RFC 7748) | 32 bytes | 32 bytes | none: each side uses the other's public key |
+
+The secret both sides get is 32 bytes.
+
+- **Why two together.** ML-KEM resists a quantum computer but is new; X25519 is long proven
+  but a quantum computer would break it. `XWing` stays secret as long as either holds.
+- **A wrong ciphertext gives no error.** `decapsulate` with a ciphertext made for another key,
+  or changed on the way, returns another secret. That is by design, so that an attacker learns
+  nothing from trying. The mistake shows when the message does not decrypt, so encrypt with
+  AES-GCM, which checks.
+- **It does not say who sent it.** Anyone can encapsulate to a public key. If the receiver
+  must know the sender, sign the message as well.
+- **Keep the secret key in secure storage.** The public key and the ciphertext are not secret.
+- **The calls are synchronous.** They are short: the example prints the time one takes on
+  your device.
+- **Works with Apple's.** `XWing` follows the X-Wing specification, as CryptoKit's
+  `XWingMLKEM768X25519` does on iOS 26 and later: a key or a ciphertext made by one is read by
+  the other.
+
+A call the native side refuses throws a `KemException` (bytes that are not a public key, for
+example); a value of the wrong length is an `ArgumentError`.
+
 ## Platform setup
 
 ### iOS
 
 No native setup required (iOS 13+).
+
+RSA is not available on iOS yet: an RSA call there throws an `UnsupportedError`. AES, PBKDF2
+and the digests work on both platforms.
 
 ### Android
 
@@ -86,6 +151,10 @@ sign/verify — borrow from it freely.
 Adapted from [`flutter-rsa`](https://github.com/jerson/flutter-rsa) (MIT) and
 [`native-crypto-flutter`](https://github.com/hugo-pcl/native-crypto-flutter) (MIT),
 reworked to FFI.
+
+The key exchange is built on [`mlkem-native`](https://github.com/pq-code-package/mlkem-native)
+(Apache-2.0, ISC or MIT) for ML-KEM-768 and on [Monocypher](https://monocypher.org)
+(BSD-2-Clause or CC0) for X25519. Their notices are in `THIRD_PARTY_NOTICES`.
 
 First-party DartNative plugin, free to use in any DartNative app. Distributed
 through [dartpub.dev](https://dartpub.dev); report issues on the plugin's page.

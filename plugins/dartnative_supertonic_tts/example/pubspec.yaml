@@ -11,7 +11,7 @@ dependencies:
   dartnative_ios: ^1.0.0
   dartnative_android: ^1.0.0
   dartnative_skia: ^1.0.0
-  dartnative_supertonic_tts: ^1.0.3
+  dartnative_supertonic_tts: ^1.0.4
   # Listed so the app takes an ONNX Runtime plugin that ships the runtime
   # inside the plugin.
   dartnative_onnxruntime: ^1.6.7

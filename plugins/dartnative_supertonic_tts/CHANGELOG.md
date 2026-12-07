@@ -1,3 +1,7 @@
+## 1.0.4
+
+- "sordide" is now stressed correctly in Italian ("sòrdide").
+
 ## 1.0.3
 
 - More words are stressed correctly: "confidano", "sanguina", "ministero" and

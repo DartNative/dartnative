@@ -61,8 +61,8 @@ It takes about 20 minutes, most of it build time.
 
 Why the mistakes are plain values and not widgets: today a fix may build
 only a handful of framework widgets (`Text`, `Column`, `Row`, `SizedBox`,
-`Padding`, `Center`, `Container`, `EdgeInsets.all` and `Color`), and it may
-not create an instance of any class declared in the file it changes.
+`Padding`, `Center`, `Container`, `EdgeInsets.all` and `Color`), and the
+file it changes may declare no class.
 Numbers, text and true/false keep every fix inside those rules; the screen
 turns them into widgets. The comments in `fix_me.dart` say more.
 
@@ -282,14 +282,24 @@ anything was sent:
 
 - **Change a function's type.** Making `priceWithTax` return a `double` is
   refused with "it changes the shape of the released code".
-- **Add a class to the file you changed** and use it. Refused; today the
-  refusal is the compiler's own wording ("Cannot invoke constructor ...
-  from a dynamic module"). Put a new class in its own, unchanged file, or
-  ship a release.
+- **Change a file that declares a class.** A fix can change a file of
+  plain functions, like `fix_me.dart`. A file that declares a class, and
+  so every screen's file, cannot be fixed: one comment changed in
+  `checkout_screen.dart` is refused. Keep the code you may want to fix in
+  files of plain functions, as this app does.
+- **Add a class.** A new class needs a store release, whether it is in the
+  file you changed or in a new file (a file added since the release is
+  refused). A fix can use a class the release already has, from a file
+  the fix does not change.
 - **Build widgets outside the small allowed set.** A `TextStyle` or an
   `Icon` in the changed file is refused ("Cannot use class 'TextStyle' in a
   dynamic module"). That is why the screen, not `fix_me.dart`, turns the
   icon's name into an icon.
+- **Use lists, maps, `async` code, dates or durations.** In a fix, `bool`,
+  `int`, `double`, `num` and `String` work. A list's members (`add`,
+  `length`), a `Map`, a `Future` (so an `async` function), a `Duration` or
+  a `DateTime` are refused. Return plain values, as `fix_me.dart` does, and
+  let the released code do the rest.
 - **Bring a new picture, font or sound file.** A fix carries Dart code
   only. Files are packed into the app by the store build, so a fix can
   choose among the files the app already has, or show one differently, but

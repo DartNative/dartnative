@@ -1,3 +1,8 @@
+## 1.0.4
+
+- Google sign-in on Android now returns the access token.
+- A Google account now has its `photoUrl`, on iOS and Android.
+
 ## 1.0.3
 
 - For DartNative 1.10.1 and later, which come with Dart 3.12.2:

@@ -54,6 +54,13 @@ iOS and Android.
 - **To cancel a request**, send a package:http `AbortableRequest` and
   complete its `abortTrigger`. The request then fails with a
   `RequestAbortedException`.
+- **To follow an upload**, pass `onUploadProgress` to `post`, `put`,
+  `patch`, `delete` or `send`. It is called with the bytes sent so far and
+  the body's size, as the phone sends them, so a progress bar shows what
+  has really gone out.
+- **To follow a download**, pass `onDownloadProgress` to `get`, `post`,
+  `put`, `patch`, `delete` or `send`. It is called with the bytes received
+  so far and the body's size. The size is null when it is not known.
 - **Options**: `timeout` is how long a request may wait for data before it
   fails; when you do not set it, the platform's own default applies. `cache`
   turns HTTP caching on or off and `cookies` turns cookies on or off; both
@@ -78,7 +85,7 @@ iOS and Android.
 
 ```yaml
 dependencies:
-  dartnative_http: ^1.1.0   # from dartpub.dev
+  dartnative_http: ^1.2.0   # from dartpub.dev
 ```
 
 ```bash
@@ -162,6 +169,74 @@ try {
   // the request was cancelled
 }
 ```
+
+An upload with its progress:
+
+```dart
+import 'dart:io';
+
+final photo = await File('photo.jpg').readAsBytes();
+final response = await client.put(
+  Uri.https('example.com', '/photos/1'),
+  body: photo,
+  onUploadProgress: (sent, total) {
+    // update a progress bar: sent / total
+  },
+);
+```
+
+`onUploadProgress` is called on the isolate that sent the request, about
+every half per cent of a large body, and never after the response has
+arrived. A request without a body does not call it. If the phone has to
+send the body again (after a 307 or 308 redirect, or when the connection
+was lost), `sent` starts again from the beginning. To cancel such an upload
+too, pass the callback to `send` with an `AbortableRequest`.
+
+A download with its progress:
+
+```dart
+final response = await client.get(
+  Uri.https('example.com', '/photos/1.jpg'),
+  onDownloadProgress: (received, total) {
+    if (total != null) {
+      // update a progress bar: received / total
+    }
+  },
+);
+```
+
+`onDownloadProgress` is called on the isolate that sent the request, about
+every half per cent of a large body, and once more when the body has
+ended. `total` is null when the size is not known: the server did not
+announce it, or the body is compressed. The phone decompresses such a body,
+so `received` counts the bytes your code gets, while the size the server
+announced counts the compressed ones. A response without a body does not
+call it.
+
+The callback changes nothing else: with `get` and the other whole-body
+calls the body still stays in native memory. For a file too large to hold
+in memory, pass the callback to `send` and write each chunk where it
+belongs:
+
+```dart
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+final request = http.Request('GET', Uri.https('example.com', '/big-file.zip'));
+final download = await client.send(
+  request,
+  onDownloadProgress: (received, total) {
+    // update a progress bar
+  },
+);
+await download.stream.pipe(File('big-file.zip').openWrite());
+```
+
+With `send`, `received` counts what has arrived from the network, which
+can be up to about 1 MB more than your code has read. To cancel such a
+download, send an `AbortableRequest`: after the abort the callback is not
+called again.
 
 Every option, shown with its default. `timeout` alone has no default of its
 own: the platform's applies.

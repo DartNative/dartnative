@@ -16,11 +16,9 @@ Every snippet here comes from a working app, [`tutorials/localization`](../tutor
 
 ```yaml
 dependencies:
+  dartnative_intl: ^1.0.3                 # the generator, and what its class imports
   dartnative_shared_preferences: ^1.0.0   # to remember the chosen language
   intl: ^0.20.2                           # formatting, and the message catalogue
-
-dev_dependencies:
-  dartnative_intl: ^1.0.3                 # the generator
 
 flutter_intl:
   enabled: true
@@ -128,6 +126,7 @@ import 'package:dartnative/dartnative.dart';
 import 'package:dartnative_intl/dartnative_intl.dart' show Locale;
 import 'package:dartnative_shared_preferences/dartnative_shared_preferences.dart';
 import 'package:intl/intl.dart' show Intl;
+import 'package:intl/intl_standalone.dart' show findSystemLocale;
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../generated/l10n.dart';
@@ -164,6 +163,7 @@ class LanguageProvider {
   Signal<AppLanguage> get languageSignal => _language;
 
   Future<void> initialize(SharedPreferences prefs) async {
+    await findSystemLocale(); // the device's language, into Intl.systemLocale
     final saved = prefs.getString(kPrefKeyLanguage);
     _language.value = _resolve(saved);
     if (saved == null || saved.isEmpty) {
@@ -188,7 +188,7 @@ class LanguageProvider {
 
 **Resolving the language on launch** takes three steps: use the saved language if you still ship it, otherwise the device's language if you translated it, otherwise your fallback. Check the saved value against the list you ship. If you drop a language later, anyone who had chosen it would otherwise be stuck on a code that no longer exists.
 
-The device's own language comes from `Intl.systemLocale`, which reports it as the platform does (`en_US`, `ar`). Take the language part alone so a device set to Brazilian Portuguese still finds your `pt` file. `dart:ui` is not available in a DartNative app, so this is the portable read:
+The device's own language comes from `findSystemLocale()` in `package:intl/intl_standalone.dart`, which reads it from the platform (`en_US`, `it_IT`, `ar`) into `Intl.systemLocale`. Call it once before you read `Intl.systemLocale`, as `initialize` above does: until then that value is always `en_US`, whatever the device's language. Take the language part alone so a device set to Brazilian Portuguese still finds your `pt` file:
 
 ```dart
 AppLanguage _resolve(String? saved) {

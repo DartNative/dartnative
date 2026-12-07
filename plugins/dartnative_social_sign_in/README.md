@@ -16,7 +16,7 @@ on iOS. Backed by the platform's own auth flows (GoogleSignIn / Android Credenti
 ## Highlights
 
 - **`GoogleSignIn({serverClientId}).signIn()`** → a `GoogleSignInAccount` (email, displayName,
-  `authentication.idToken` / `accessToken`), or `null` if canceled. **iOS and Android.**
+  photoUrl, `authentication.idToken` / `accessToken`), or `null` if canceled. **iOS and Android.**
 - **`SignInWithApple.getAppleIDCredential({scopes, nonce})`** → an `AuthorizationCredentialAppleID`.
   **iOS only** — Apple provides no native Android SDK.
 

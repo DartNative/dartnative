@@ -11,6 +11,7 @@ import 'package:dartnative/dartnative.dart';
 import 'package:dartnative_intl/dartnative_intl.dart' show Locale;
 import 'package:dartnative_shared_preferences/dartnative_shared_preferences.dart';
 import 'package:intl/intl.dart' show Intl;
+import 'package:intl/intl_standalone.dart' show findSystemLocale;
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../generated/l10n.dart';
@@ -84,6 +85,9 @@ class LanguageProvider {
   /// `runApp`. Restores the saved language, or picks the device's own the
   /// first time the app runs.
   Future<void> initialize(SharedPreferences prefs) async {
+    // Reads the device's language into `Intl.systemLocale`, which is "en_US"
+    // until this runs.
+    await findSystemLocale();
     final saved = prefs.getString(kPrefKeyLanguage);
     _language.value = _resolve(saved);
     if (saved == null || saved.isEmpty) {
@@ -129,9 +133,9 @@ class LanguageProvider {
           .where((l) => l.languageCode == stored.languageCode);
       if (match.isNotEmpty) return match.first;
     }
-    // `Intl.systemLocale` is the device's own locale, as the platform
-    // reports it: "en_US", "it_IT", "ar". Only the language part decides
-    // which of our translations to use.
+    // `Intl.systemLocale` is the device's own locale once `initialize` has
+    // called `findSystemLocale`: "en_US", "it_IT", "ar". Only the language
+    // part decides which of our translations to use.
     final deviceCode = Intl.systemLocale.split(RegExp('[_-]')).first;
     final device =
         supportedAppLanguages.where((l) => l.languageCode == deviceCode);

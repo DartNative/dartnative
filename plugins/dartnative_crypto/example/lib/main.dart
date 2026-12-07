@@ -1,9 +1,35 @@
+import 'dart:io' show Platform;
+
 import 'package:dartnative/dartnative.dart';
 
 import 'dartnative_plugin_registrant.dart';
+import 'screens/aes_check.dart';
 import 'screens/crypto_demo.dart';
+import 'screens/kem_check.dart';
 
-void main() {
+/// `--dart-define=CRYPTO_KEM_CHECK=true` runs the key-exchange check at
+/// launch, then says what RSA does on this platform, and prints the lines.
+const _kemCheck = bool.fromEnvironment('CRYPTO_KEM_CHECK');
+
+/// `--dart-define=CRYPTO_AES_CHECK=true` runs the AES, PBKDF2 and digest
+/// check at launch and prints the lines.
+const _aesCheck = bool.fromEnvironment('CRYPTO_AES_CHECK');
+
+Future<void> main() async {
   DartNativePluginRegistrant.registerAll();
+  if (_kemCheck) {
+    final lines = [
+      ...runKemCheck(),
+      ...await runRsaCheck(isIOS: Platform.isIOS),
+    ];
+    for (final line in lines) {
+      debugPrint('[CryptoKemCheck] $line');
+    }
+  }
+  if (_aesCheck) {
+    for (final line in await runAesCheck()) {
+      debugPrint('[CryptoAesCheck] $line');
+    }
+  }
   runApp(const CryptoDemo());
 }

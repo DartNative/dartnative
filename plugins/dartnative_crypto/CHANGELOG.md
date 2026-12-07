@@ -1,3 +1,29 @@
+## 1.1.0
+
+- On iOS, AES, PBKDF2 and digests work again: in 1.0.0 the plugin failed
+  to load there, because its iOS build carried no RSA. RSA is not available
+  on iOS in this version, and an RSA call there throws an
+  `UnsupportedError`. Android is unchanged.
+- Key exchange that a quantum computer does not break: `XWing` joins
+  ML-KEM-768 and X25519 and gives both sides a 32-byte secret, ready to be
+  an AES key.
+- `MLKEM768` and `X25519` are also there on their own.
+- `XWing` gives the same results as Apple's CryptoKit on iOS 26, so an app
+  can talk to code that uses the system's.
+- The key exchange works the same on iOS and Android, on every version the
+  plugin supports.
+- On Android, AES with a 192-bit key gives the same result as every other
+  case: a 12-byte nonce, the ciphertext and the tag. In 1.0.0 the nonce
+  there had 16 bytes, and the plugin could not open its own result.
+- On Android, what 1.0.0 sealed under a 192-bit key opens now. iOS does not
+  open it.
+- On Android, opening takes about as long as sealing. In 1.0.0 it took over
+  ten times as long.
+- On Android, AES can be called from several isolates at once. In 1.0.0
+  calls at the same time failed.
+- AES, PBKDF2 and the digests work in a background isolate with no setup.
+  In 1.0.0 the isolate had to call `CryptoFFIBindings.loadSymbols()` first.
+
 ## 1.0.0
 
 - First release: encrypt, sign and hash with RSA, AES and SHA-2 on iOS and
