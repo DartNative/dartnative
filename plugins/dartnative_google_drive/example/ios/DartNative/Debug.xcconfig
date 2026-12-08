@@ -1,0 +1,5 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
+#include "Generated.xcconfig"
+// Google sign-in: GOOGLE_REVERSED_CLIENT_ID, kept out of git (see README.md).
+// dn regenerates Generated.xcconfig only; this file keeps its lines.
+#include? "../Secrets.xcconfig"

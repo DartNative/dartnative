@@ -1,0 +1,31 @@
+**/dgph
+*.mode1v3
+*.mode2v3
+*.moved-aside
+*.pbxuser
+*.perspectivev3
+**/*sync/
+.sconsign.dblite
+.tags*
+**/.vagrant/
+**/DerivedData/
+Icon?
+**/Pods/
+**/.symlinks/
+profile
+xcuserdata
+**/.generated/
+DartNative/DartNativeCore.podspec
+DartNative/Generated.xcconfig
+DartNative/ephemeral/
+DartNative/dn_export_environment.sh
+ServiceDefinitions.json
+# The example's own Google client, one line:
+#   GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.<your iOS client>
+Secrets.xcconfig
+
+# Exceptions to above rules.
+!default.mode1v3
+!default.mode2v3
+!default.pbxuser
+!default.perspectivev3

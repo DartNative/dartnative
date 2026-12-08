@@ -1,3 +1,37 @@
+## 1.1.0
+
+- Access to Google APIs, such as Google Drive, with google_sign_in's calls:
+  `GoogleSignIn(scopes: [...])` asks for the scopes at sign-in, and
+  `requestScopes` asks for more later, from a tap.
+- `signInSilently()` returns the account that signed in before, with an
+  access token valid now, without showing anything: also after the app
+  was closed, and in a background task. On Android it holds the email and
+  the access token only.
+- `account.clearAuthCache()` drops a token Google refused: the next
+  `signInSilently()` gets a new one.
+- `canAccessScopes`, `signOut` and `disconnect`.
+- On Android, `clearAuthCache()` and `disconnect()` answer within a few
+  seconds with any version of Google Play services. With an older one,
+  which lacks Google's newer calls, they use the older ones.
+- On iOS the client ID can be passed in code: `GoogleSignIn(clientId: ...)`.
+  `GIDClientID` in Info.plist and `GoogleService-Info.plist` work as before.
+- On iOS a missing URL scheme for the client ID no longer stops the app:
+  the call throws a `GoogleSignInException`.
+- `GoogleSignInException` has a `code`, one of google_sign_in's:
+  `sign_in_required`, `sign_in_canceled`, `network_error` or
+  `sign_in_failed`.
+
+To check when you upgrade:
+
+- On Android the plugin uses version 21.6.0 of Google Play services'
+  sign-in library.
+- On Android the plugin declares the `INTERNET` permission.
+- On Android the plugin keeps the email of the account that signed in, in
+  the app's storage that is not backed up, so that `signInSilently()` works
+  after a restart. `signOut` and `disconnect` remove it. A user who signed
+  in with an earlier version is not known to `signInSilently()` until the
+  next `signIn()`.
+
 ## 1.0.4
 
 - Google sign-in on Android now returns the access token.

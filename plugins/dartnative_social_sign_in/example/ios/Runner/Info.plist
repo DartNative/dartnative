@@ -22,6 +22,19 @@
 	<string>$(DN_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- Google sign-in: the reversed iOS client ID, from the
+				     git-ignored ios/Secrets.xcconfig (see README.md). -->
+				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(DN_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>

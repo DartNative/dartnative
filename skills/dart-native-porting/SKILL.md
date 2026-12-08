@@ -52,6 +52,8 @@ dependencies:
       | `flutter_secure_storage` | `dartnative_secure_storage` |
       | `hive` / cache stores | `dartnative_hive` |
       | `path_provider` | `dartnative_path_provider` |
+      | `icloud_storage` | `dartnative_icloud` |
+      | `googleapis` (Drive files) | `dartnative_google_drive`, with the access token from `dartnative_social_sign_in` `^1.1.0` |
       | `video_player` | `dartnative_video_player` |
       | `audioplayers` / `just_audio` | `dartnative_audio` |
       | `camera` | `dartnative_camera` |

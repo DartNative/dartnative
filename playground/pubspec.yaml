@@ -21,7 +21,7 @@ dependencies:
   dartnative_path_provider: ^1.0.0
   dartnative_system: ^1.0.1
   dartnative_connectivity: ^1.0.1
-  dartnative_social_sign_in: ^1.0.4
+  dartnative_social_sign_in: ^1.1.0
   dartnative_firebase: ^1.0.2
   dartnative_notifications: ^1.1.0
   dartnative_media_picker: ^1.1.2

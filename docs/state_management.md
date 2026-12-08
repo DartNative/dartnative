@@ -1,4 +1,4 @@
-# dartnative State Management
+# State Management
 
 DartNative ships a reactive state model built around four public types. That is the whole public surface.
 

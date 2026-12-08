@@ -174,6 +174,8 @@ Storage is provided by focused first-party plugins on [dartpub.dev](https://dart
 | `dartnative_hive` | `hive` | `Hive.initDartNative()` / `Hive.openBox()` |
 | `dartnative_sqlite` | `sqflite` | `Sqlite.open()` |
 | `dartnative_path_provider` | `path_provider` | `getApplicationDocumentsDirectory()` (sync) |
+| `dartnative_icloud` | `icloud_storage` | `ICloudStorage.gather(containerId: ...)` (iOS) |
+| `dartnative_google_drive` | none, a new API for Drive files | `GoogleDrive(root: ..., accessToken: ...)` |
 
 ```dart
 // Preferences — the shared_preferences API

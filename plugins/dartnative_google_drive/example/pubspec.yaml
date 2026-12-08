@@ -1,0 +1,58 @@
+name: dartnative_google_drive_example
+description: "The example app of dartnative_google_drive: every call, and a check of them all."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.2
+
+# Plain version deps: `dn pub get` resolves DartNative packages from your
+# installed SDK (closed resolution) — no registry setup, works offline.
+dependencies:
+  dartnative: ^1.0.0
+  dartnative_ios: ^1.0.0
+  dartnative_android: ^1.0.0
+  # The plugin this app demonstrates, from the directory above.
+  dartnative_google_drive: ^1.0.0
+  # The plugin's transport. dartnative_google_drive brings it, and the
+  # generated lib/dartnative_plugin_registrant.dart loads it; listed here so
+  # that the analyzer finds it among the app's own dependencies.
+  dartnative_http: ^1.2.0
+  # Google sign-in, for the access token the plugin asks for.
+  dartnative_social_sign_in: ^1.1.0
+  # Skia GPU canvas: SkSL runtime shaders and rich shaped text. Adds about
+  # 9 MB to an iPhone app; on Android the library is already in the platform
+  # binding. For shapes, paths and charts use CustomPaint, which is native
+  # and free. Uncomment here, then in lib/main.dart:
+  #
+  #   import 'package:dartnative_skia/dartnative_skia.dart';
+  #
+  #   void main() {
+  #     DartNativePluginRegistrant.registerAll();
+  #     registerSkiaFactories();          // without this a CanvasSurface throws
+  #     runApp(const HomeScreen());
+  #   }
+  #
+  # dartnative_skia: ^1.0.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  image: ^4.0.0
+  test: ^1.25.0
+
+# Which Skia binary ships with the app. Pick one; see the Skia page.
+#
+#   bare  canvas, SkSL shaders and Latin text        about 4 MB on iPhone
+#   full  bare, plus shaped text drawn inside a      about 9 MB on iPhone
+#         Skia canvas: Arabic, CJK, right-to-left
+#
+# dartnative_skia:
+#   variant: bare
+#   # variant: full
+
+dartnative:
+  assets:
+    - assets/dn-logo.png
+
+# Branded launch splash + app icon: add the dartnative_splash plugin from
+# dartpub.dev, then see tool/generate_app_assets.dart.
