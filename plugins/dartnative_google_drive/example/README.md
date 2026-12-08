@@ -97,9 +97,13 @@ dn run -d <device-id> \
 
 It uploads, lists, downloads, moves, renames and deletes files in a folder of its own,
 `dn_drive_check`, which it deletes at the end, among them a file of 20 MB of random bytes
-that must come back the same. It says each result on the screen and in `drive_check.txt`
-in the app's temporary folder (`tmp/` in the app's folder on iOS), with no token and no
-email address in it. On the iOS simulator:
+that must come back the same. Inside that folder it also makes a second folder of one name
+behind the plugin's back, with a file in it, to check the listing of every copy and every
+call by id, folders by id among them. A run that passes ends with
+`DONE  41 passed, 0 failed`, or two or three more with `GOOGLE_DRIVE_CHECK_EXPIRE` below.
+It says each result on the screen and in `drive_check.txt` in the app's temporary folder
+(`tmp/` in the app's folder on iOS), with no token and no email address in it. On the iOS
+simulator:
 
 ```sh
 cat "$(xcrun simctl get_app_container booted com.dartnative.dartnativeGoogleDriveExample data)/tmp/drive_check.txt"

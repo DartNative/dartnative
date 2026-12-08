@@ -28,14 +28,21 @@ Works with any sign-in, on iOS and Android.
   (`GoogleDriveRoot.myDrive`).
 - **`gather()`** lists every file under the root, with its path, its size and its dates.
 - **`gatherFilesFromFolder(folderPath: ...)`** lists one folder and the folders under it.
+- **`everyCopy: true`**, on either listing, also lists the copies no path reaches, when
+  Drive holds several folders or files of one name.
 - **`upload` / `download`** copy a file up or down, with an optional `onProgress`.
 - **`delete` / `move` / `rename`** work on files and folders.
+- **`downloadById` / `uploadById` / `deleteById`** reach one file or folder by its id,
+  such as one of those copies, and **`uploadToFolder`** puts a file into a folder given
+  by its id; each listed file gives its folder's id as `parentId`.
+- **`folderIn`** finds or makes a folder inside a folder given by its id, from
+  `GoogleDriveRoot.folderId` down, so an app can work by ids with no path at all.
 
 ## Install
 
 ```yaml
 dependencies:
-  dartnative_google_drive: ^1.0.0   # from dartpub.dev
+  dartnative_google_drive: ^1.1.0   # from dartpub.dev
 ```
 
 ```bash
@@ -50,9 +57,7 @@ void main() {
 ```
 
 The plugin is written in Dart only. Its requests go through `dartnative_http`, which comes
-with it, and which the plugin registrant `dn pub get` writes for your app loads. List it
-in your `dependencies` too (`dartnative_http: ^1.2.0`): the analyzer then finds it among
-your app's own packages.
+with it, and which the plugin registrant `dn pub get` writes for your app loads.
 
 ## Google Cloud setup
 
@@ -189,9 +194,10 @@ a screen, also after the app was closed.
 
 ## Following a transfer
 
-`upload` and `download` complete when the transfer is over: the plugin moves the bytes
-itself while your app runs. To show how far it is, pass `onProgress`. It is given a stream
-of percentages, from 0 to 100, that ends with 100 when the transfer is done.
+`upload`, `download` and their versions by id complete when the transfer is over: the
+plugin moves the bytes itself while your app runs. To show how far it is, pass
+`onProgress`. It is given a stream of percentages, from 0 to 100, that ends with 100 when
+the transfer is done.
 
 ```dart
 final file = await drive.upload(
@@ -220,6 +226,124 @@ print('Drive has ${file.sizeInBytes} bytes, as file ${file.id}');
   the next call starts that transfer again from the beginning; nothing left behind gets in
   its way.
 
+## Working by id
+
+Every file a listing or an upload gives has an `id`, which stays the same when the file is
+replaced, moved or renamed, and a `parentId`, the id of the folder that holds it. With
+them, your app can come back to a file or a folder without its path:
+
+```dart
+final files = await drive.gather();
+final notes = files.firstWhere((f) => f.relativePath == 'backups/notes.db');
+
+// Bring it back, put new content in it, and remove it, by its id.
+await drive.downloadById(id: notes.id, destinationFilePath: localPath);
+await drive.uploadById(id: notes.id, filePath: localPath);
+await drive.deleteById(id: notes.id);
+
+// Put a file into the same folder, by the folder's id.
+await drive.uploadToFolder(
+  folderId: notes.parentId!,
+  name: 'notes-before.db',
+  filePath: olderPath,
+);
+```
+
+**Paths or ids.** A path is found by looking its names up, one folder at a time, and when
+several items in a folder share a name, it means the one made first. An id always means
+one item, wherever it is and whatever it is called, and a call by id looks no name up. Use
+paths for the files your app names and finds by name; keep ids when it must come back to
+exactly the file or folder it found, also one no path reaches.
+
+**With no path at all.** Start at the root's id, find or make your folders with
+`folderIn`, put files in with `uploadToFolder`, and keep the ids the calls give:
+
+```dart
+final root = GoogleDriveRoot.appData.folderId;
+final backups = await drive.folderIn(folderId: root, name: 'backups');
+final file = await drive.uploadToFolder(
+  folderId: backups,
+  name: 'notes.db',
+  filePath: localPath,
+);
+
+// Keep backups and file.id. Later, also after the app was closed:
+await drive.downloadById(id: file.id, destinationFilePath: localPath);
+await drive.uploadById(id: file.id, filePath: localPath);
+await drive.deleteById(id: file.id);
+```
+
+- **An id** comes from a listing, an upload or `folderIn`, and a folder's id also from a
+  file's `parentId` or from the code that made the folder. A call by id reaches any file
+  or folder the access token can reach, whichever root it was made in.
+- **`folderIn`** gives the id of the folder of that name inside the folder given: the one
+  made first when there are several, as a path chooses, and a new one, beside any file of
+  that name, when there is none. It asks Drive each time, so it never gives the id of a
+  folder that is gone: one request when the folder is there, four when it is made. A
+  parent Drive does not have, a file, or a folder in the trash gets `E_FNF`, and nothing
+  is made.
+- **`downloadById`** writes the local file as `download` does, with the same progress.
+  When the connection holds, it sends two requests: the file's description, then its
+  content.
+- **`uploadById`** puts new content in the file, which keeps its id, its name and its
+  folder. The content goes out as `upload` sends it, with the same progress. When the
+  connection holds, it sends two requests and one for each part.
+- **`uploadToFolder`** puts a file into the folder under the name given: over the file of
+  that name made first there, which keeps its id, or as a new file. It makes no folder.
+  When the connection holds, it sends three requests and one for each part. A folder id
+  Drive does not have, or the id of a file or of a folder in the trash, gets `E_FNF`, and
+  nothing is made anywhere.
+- **What the uploads by id give back**: the file with its `id`, its `parentId`, its size
+  and its dates, and its name alone as `relativePath`, since they do not look at the
+  folders above it.
+- **Not a file**: the id of a folder, of one of Google's own documents, of a shortcut or of
+  an item in the trash gets `E_FNF` from `downloadById` and `uploadById`, and nothing
+  changes.
+- **`deleteById`** removes that one item for good, with everything in it when it is a
+  folder; another of the same name stays. It sends one request, and an id Drive does not
+  have is not an error. After it, the next call by path looks its folders up again.
+- **The root's id** is `GoogleDriveRoot.folderId`: the alias `appDataFolder` or `root`,
+  which Drive takes wherever a folder's id goes. The listings and the calls by path give
+  it as the `parentId` of a file at the top, and `uploadById` gives the id Drive gives the
+  root. Drive, `uploadToFolder` and `folderIn` take either.
+- **At the same moment**, calls on one id run one after the other, and so do two
+  `uploadToFolder` calls for one folder and one name. Calls that need one folder at once,
+  with `folderIn` or by path, make it once when they give its parent by the same id. An
+  `upload` by path and an `uploadToFolder` that reach one folder and name at the same
+  moment can make two files of that name, as two devices can.
+
+### Copies of one name
+
+Drive lets several folders, or several files, in one folder share a name. The plugin never
+makes two of one name itself, but other code can, such as an earlier version of your app
+built on another library; in My Drive the user can also rename or move a folder next to
+one of the same name. A path then names the one made first, at every level:
+`backups/notes.db` is the `notes.db` made first in the `backups` folder made first. The
+listings follow the paths, so they show that file only.
+
+To see the others, ask a listing for every copy. It walks every folder and lists every
+file, so several files can come with one path, each with its own `id` and `parentId`. Files
+with one path come in the order the paths choose among them, so when a path names one of
+them, it is the first. The calls by id then reach exactly the file or folder you pick.
+
+```dart
+final files = await drive.gather(everyCopy: true);
+for (final file in files) {
+  print('${file.relativePath}: ${file.sizeInBytes} bytes, id ${file.id}');
+}
+
+// Bring one copy back, then remove it.
+await drive.downloadById(id: files.last.id, destinationFilePath: localPath);
+await drive.deleteById(id: files.last.id);
+```
+
+- **`delete`** by path removes every item of that name in the folder the path names; a
+  copy in another folder of the same path stays.
+- **`gatherFilesFromFolder(folderPath: ..., everyCopy: true)`** lists what is under every
+  folder with that path: it looks into every copy of each folder on the way.
+- **The cost.** A listing sends one request for each folder it walks, more for a folder of
+  many items, and a listing of every copy walks every copy. `parentId` costs nothing.
+
 ## When a call fails
 
 A call throws a `GoogleDriveException`. Its `code` says which kind of failure:
@@ -227,11 +351,11 @@ A call throws a `GoogleDriveException`. Its `code` says which kind of failure:
 | `GoogleDriveExceptionCode` | Value | What happened |
 |---|---|---|
 | `signInOrPermission` | `E_CTR` | No token, a token Google refused twice, a token without the root's scope, or the Drive API is off for the project. See [Google Cloud setup](#google-cloud-setup). |
-| `fileNotFound` | `E_FNF` | There is no such file. `delete` does not throw it. |
+| `fileNotFound` | `E_FNF` | There is no such file, or for `uploadToFolder` no such folder. `delete` and `deleteById` do not throw it. |
 | `storageFull` | `E_FULL` | The user's Google storage is full. Drive took nothing. |
 | `network` | `E_NET` | The request did not get through, after a few tries. |
 | `otherError` | `E_NAT` | Anything else; `details`, `statusCode` and `reason` have Google's words. Also a local file that cannot be read or written. |
-| `invalidArgument` | `E_ARG` | An argument that cannot be right, refused before Google is asked: an empty path, a path with `//` in it or that starts or ends with `/`, a name that is `.` or `..`. |
+| `invalidArgument` | `E_ARG` | An argument that cannot be right, refused before Google is asked: an empty path, a path with `//` in it or that starts or ends with `/`, a name that is empty, `.` or `..` or holds a `/`, an id with a character other than letters, digits, `-` and `_`, or `root` or `appDataFolder` as the id of a file. |
 
 `E_CTR`, `E_FNF` and `E_NAT` mean the same as in `dartnative_icloud`.
 
@@ -248,13 +372,17 @@ seconds, as Google advises.
 - **Two files with one name.** Drive lets two files in one folder share a name. When that
   happens, a path names the one made first, in every call and on every device; a listing
   shows that one only, and `upload` replaces its content. `delete` removes all of them.
-  When a file and a folder share a name, the path names the file.
+  When a file and a folder share a name, the path names the file. A listing with
+  `everyCopy: true` shows the others, and the calls by id reach them: see [Copies of one
+  name](#copies-of-one-name).
 - **The hidden folder** (`appData`) is your app's alone: the user does not see it in Drive.
   Google deletes it when the user uninstalls your app from their Drive, and the user can
   delete it. A file there cannot be moved to My Drive.
 - **My Drive** (`myDrive`): the user sees the folders and files your app makes, and can
-  rename, move or delete them; the plugin finds a file at the path where it is now. Your
-  app reaches only the files it made, or that the user opened with it.
+  rename, move or delete them; the plugin finds a file at the path where it is now. A
+  `GoogleDrive` object remembers the folders it has found, so one made before such a change
+  can still reach a folder by its old path: make a new object to start from what Drive
+  holds now. Your app reaches only the files it made, or that the user opened with it.
 - **`delete` is for good.** Drive deletes the files without putting them in the trash.
 - **Google's own documents** (Docs, Sheets, Slides) and shortcuts are not listed, and their
   paths are not found: they have no bytes to download.
@@ -369,6 +497,8 @@ Where they differ:
   refuses. For one piece of code for both, keep to names both take.
 - **Arguments.** A wrong argument throws a `GoogleDriveException` with the code `E_ARG`;
   iCloud throws its `InvalidArgumentException`.
+- **Copies and ids.** `everyCopy`, `parentId` and the calls by id are Drive's alone: an
+  iCloud folder holds one item of a name.
 - **Platforms.** Drive works on iOS and Android; iCloud on iOS only.
 
 ## Example

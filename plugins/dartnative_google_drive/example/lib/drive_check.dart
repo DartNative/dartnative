@@ -10,7 +10,7 @@
 /// depends on Google rather than on the plugin, then a summary:
 ///
 /// ```text
-/// DONE  24 passed, 0 failed
+/// DONE  41 passed, 0 failed
 /// ```
 ///
 /// No line holds a token or an email address.
@@ -23,9 +23,20 @@
 /// was, not from the start; and that a transfer stopped on the way leaves
 /// nothing that breaks the next call. [GoogleDriveCheck.longUpload] is for
 /// a real hot restart.
+///
+/// The plugin never makes a second folder of one name, but other code can.
+/// So the check makes one behind the plugin's back, inside its own folder,
+/// with a file named as one of the plugin's in it: a few requests of its
+/// own, through the same transport and with the same token. It then proves
+/// that the listing of every copy has that file and the plain listing does
+/// not, that a download and a delete by id reach it, and that the uploads
+/// by id put a file into that folder and replace it, keeping its id. With
+/// folderIn it walks from the root's id down to its own folder, makes a
+/// folder there once, and finds the first of the two folders named alike.
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -175,6 +186,74 @@ class GoogleDriveCheck {
       tokens,
       watch,
     );
+  }
+
+  /// One request to Drive behind the plugin's back, through the plugin's
+  /// own transport and with the token the app gives it: its status and its
+  /// JSON. When Drive refuses the token, a fresh one is asked for once.
+  Future<(int, Map<String, Object?>)> _raw(
+    String method,
+    String path, {
+    Map<String, String> query = const {},
+    Map<String, String> headers = const {},
+    List<int>? body,
+  }) async {
+    for (var refresh = false; ; refresh = true) {
+      final token = await drive.accessToken(refresh: refresh);
+      if (token == null || token.isEmpty) throw StateError('no access token');
+      final response = await drive.transport.send(
+        GoogleDriveRequest(
+          method,
+          Uri.https('www.googleapis.com', path, query.isEmpty ? null : query),
+          headers: {...headers, 'authorization': 'Bearer $token'},
+          body: body == null ? null : Uint8List.fromList(body),
+        ),
+      );
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in response.body) {
+        bytes.add(chunk);
+      }
+      if (response.statusCode == 401 && !refresh) continue;
+      Object? json;
+      try {
+        json = jsonDecode(utf8.decode(bytes.takeBytes()));
+      } on FormatException {
+        json = null;
+      }
+      return (
+        response.statusCode,
+        json is Map<String, Object?> ? json : const <String, Object?>{},
+      );
+    }
+  }
+
+  /// [_raw] for a request that must succeed; [what] names it in a failure.
+  Future<Map<String, Object?>> _rawOk(
+    String what,
+    String method,
+    String path, {
+    Map<String, String> query = const {},
+    Map<String, String> headers = const {},
+    List<int>? body,
+  }) async {
+    final (status, json) = await _raw(
+      method,
+      path,
+      query: query,
+      headers: headers,
+      body: body,
+    );
+    expect(status >= 200 && status < 300, 'Drive answered $status to $what');
+    return json;
+  }
+
+  /// The one folder a file or a folder is in, as Drive described it.
+  String _onlyParent(Map<String, Object?> json) {
+    final parents = json['parents'];
+    if (parents is List && parents.length == 1 && parents.single is String) {
+      return parents.single as String;
+    }
+    throw StateError('Drive gave no single parent');
   }
 
   static String _figures(List<double> figures) {
@@ -568,6 +647,431 @@ class GoogleDriveCheck {
       expect(paths.every(names.contains), 'not every file is listed');
       // Two folders `many` would leave some files out of its listing.
       expect(lists[2].length == 5, '${lists[2].length} listed');
+    });
+
+    // ── Copies of one name ──────────────────────────────────────────────
+
+    final copiesPath = '$_folder/copies';
+    final keptPath = '$copiesPath/kept.txt';
+    final kept = _localFile('kept.txt', 1000, 'k');
+    // The plugin's file, the second folder `copies`, and the file in it;
+    // the run's folder and the first `copies`, as Drive gives their ids.
+    String? keptId;
+    String? secondFolderId;
+    String? hiddenId;
+    String? runFolderId;
+    String? firstFolderId;
+    String madeBehind(String? id) =>
+        id ?? (throw StateError('the second folder was not made'));
+
+    await check(
+      "a second folder of one name, with a file named as the plugin's in "
+      "it, made behind the plugin's back",
+      () async {
+        final file = await drive.upload(
+          filePath: kept.path,
+          destinationRelativePath: keptPath,
+        );
+        keptId = file.id;
+        final firstFolder = _onlyParent(
+          await _rawOk(
+            "the file's folder",
+            'GET',
+            '/drive/v3/files/${file.id}',
+            query: {'fields': 'parents'},
+          ),
+        );
+        final runFolder = _onlyParent(
+          await _rawOk(
+            "the folder's own folder",
+            'GET',
+            '/drive/v3/files/$firstFolder',
+            query: {'fields': 'parents'},
+          ),
+        );
+        firstFolderId = firstFolder;
+        runFolderId = runFolder;
+        final folder = await _rawOk(
+          'the making of the second folder',
+          'POST',
+          '/drive/v3/files',
+          query: {'fields': 'id,parents'},
+          headers: {'content-type': 'application/json; charset=UTF-8'},
+          body: utf8.encode(
+            jsonEncode({
+              'name': 'copies',
+              'mimeType': 'application/vnd.google-apps.folder',
+              'parents': [runFolder],
+            }),
+          ),
+        );
+        final second = folder['id'];
+        if (second is! String) throw StateError('Drive gave the folder no id');
+        secondFolderId = second;
+        expect(second != firstFolder, 'Drive gave the first folder back');
+        expect(_onlyParent(folder) == runFolder, 'the folder is elsewhere');
+        // A multipart upload: the description, then the content.
+        const boundary = 'dn_drive_check_part';
+        final description = jsonEncode({
+          'name': 'kept.txt',
+          'parents': [second],
+        });
+        final upload = await _rawOk(
+          'the upload into the second folder',
+          'POST',
+          '/upload/drive/v3/files',
+          query: {'uploadType': 'multipart', 'fields': 'id,parents,size'},
+          headers: {'content-type': 'multipart/related; boundary=$boundary'},
+          body: utf8.encode(
+            '--$boundary\r\n'
+            'content-type: application/json; charset=UTF-8\r\n'
+            '\r\n'
+            '$description\r\n'
+            '--$boundary\r\n'
+            'content-type: text/plain\r\n'
+            '\r\n'
+            '${'h' * 1500}\r\n'
+            '--$boundary--\r\n',
+          ),
+        );
+        final hidden = upload['id'];
+        if (hidden is! String) throw StateError('Drive gave the file no id');
+        hiddenId = hidden;
+        expect(_onlyParent(upload) == second, 'the file is elsewhere');
+        expect(upload['size'] == '1500', 'its size is ${upload['size']}');
+      },
+    );
+
+    await check('the plain listing does not have the file in the second '
+        "folder, and lists the plugin's at the path", () async {
+      final hidden = madeBehind(hiddenId);
+      final all = await drive.gather();
+      final atPath = [
+        for (final f in all)
+          if (f.relativePath == keptPath) f.id,
+      ];
+      expect(
+        atPath.length == 1 && atPath.single == keptId,
+        '${atPath.length} listed at the path',
+      );
+      expect(!all.any((f) => f.id == hidden), 'it is listed');
+    });
+
+    await check('the listing of every copy has both at one path, the '
+        "plugin's first, and so has the folder's", () async {
+      final hidden = madeBehind(hiddenId);
+      final all = await drive.gather(everyCopy: true);
+      final atPath = [
+        for (final f in all)
+          if (f.relativePath == keptPath) f.id,
+      ];
+      expect(atPath.length == 2, '${atPath.length} listed at the path');
+      expect(atPath.first == keptId && atPath.last == hidden, 'another order');
+      final inFolder = await drive.gatherFilesFromFolder(
+        folderPath: copiesPath,
+        everyCopy: true,
+      );
+      expect(
+        inFolder.map((f) => f.id).join(',') == atPath.join(','),
+        "the folder's listing of every copy has ${inFolder.length} file(s)",
+      );
+      final plain = await drive.gatherFilesFromFolder(folderPath: copiesPath);
+      expect(
+        plain.length == 1 && plain.single.id == keptId,
+        "the folder's plain listing has ${plain.length} file(s)",
+      );
+    });
+
+    await check('download by id brings the file no path reaches, with '
+        "progress, and the path still brings the plugin's", () async {
+      final hidden = madeBehind(hiddenId);
+      final target = File('${local.path}/by_id.txt');
+      final figures = <double>[];
+      await drive.downloadById(
+        id: hidden,
+        destinationFilePath: target.path,
+        onProgress: (progress) => progress.listen(figures.add),
+      );
+      await Future<void>.delayed(Duration.zero);
+      say('      progress figures: ${_figures(figures)}');
+      expect(figures.isNotEmpty && figures.last == 100, 'no 100 at the end');
+      expect(target.readAsStringSync() == 'h' * 1500, 'another content');
+      final byPath = File('${local.path}/by_path.txt');
+      await drive.download(
+        relativePath: keptPath,
+        destinationFilePath: byPath.path,
+      );
+      expect(
+        byPath.readAsStringSync() == 'k' * 1000,
+        'the path brings another',
+      );
+    });
+
+    await check('download by the id of a folder: E_FNF, and nothing is '
+        'written', () async {
+      final folder = madeBehind(secondFolderId);
+      final target = File('${local.path}/folder_by_id.txt');
+      await expectCode(
+        GoogleDriveExceptionCode.fileNotFound,
+        () => drive.downloadById(id: folder, destinationFilePath: target.path),
+      );
+      expect(!target.existsSync(), 'a file was made');
+    });
+
+    await check("delete by id removes that file only, and a download by its "
+        'id then gets E_FNF', () async {
+      final hidden = madeBehind(hiddenId);
+      await drive.deleteById(id: hidden);
+      final inFolder = await drive.gatherFilesFromFolder(
+        folderPath: copiesPath,
+        everyCopy: true,
+      );
+      expect(!inFolder.any((f) => f.id == hidden), 'still listed');
+      expect(inFolder.any((f) => f.id == keptId), "the plugin's file went too");
+      await expectCode(
+        GoogleDriveExceptionCode.fileNotFound,
+        () => drive.downloadById(
+          id: hidden,
+          destinationFilePath: '${local.path}/gone.txt',
+        ),
+      );
+    });
+
+    // ── Uploads by id, in the second folder ─────────────────────────────
+
+    final into = _localFile('into_1.txt', 1200, 'i');
+    String? intoId;
+    String putInto(String? id) =>
+        id ?? (throw StateError('no file was put into the second folder'));
+
+    await check('uploadToFolder puts a file into the second folder: the plain '
+        'listing does not have it, the listing of every copy does, with that '
+        "folder's id", () async {
+      final folder = madeBehind(secondFolderId);
+      final file = await drive.uploadToFolder(
+        folderId: folder,
+        name: 'into.txt',
+        filePath: into.path,
+      );
+      intoId = file.id;
+      expect(file.parentId == folder, 'it gives another folder id');
+      expect(file.relativePath == 'into.txt', 'it gives another path');
+      expect(file.sizeInBytes == 1200, 'its size is ${file.sizeInBytes}');
+      final plain = await drive.gather();
+      expect(!plain.any((f) => f.id == file.id), 'the plain listing has it');
+      final every = await drive.gather(everyCopy: true);
+      final listed = [
+        for (final f in every)
+          if (f.id == file.id) f,
+      ];
+      expect(listed.length == 1, '${listed.length} listed');
+      expect(
+        listed.single.relativePath == '$copiesPath/into.txt',
+        'it is listed at another path',
+      );
+      expect(listed.single.parentId == folder, 'listed in another folder');
+    });
+
+    await check('uploadById replaces its content and keeps its id; downloaded '
+        'by id, it is the new content', () async {
+      final folder = madeBehind(secondFolderId);
+      final id = putInto(intoId);
+      final newer = _localFile('into_2.txt', 1700, 'j');
+      final figures = <double>[];
+      final file = await drive.uploadById(
+        id: id,
+        filePath: newer.path,
+        onProgress: (progress) => progress.listen(figures.add),
+      );
+      await Future<void>.delayed(Duration.zero);
+      say('      progress figures: ${_figures(figures)}');
+      expect(figures.isNotEmpty && figures.last == 100, 'no 100 at the end');
+      expect(file.id == id, 'another id');
+      expect(file.parentId == folder, 'it gives another folder id');
+      expect(file.sizeInBytes == 1700, 'its size is ${file.sizeInBytes}');
+      final target = File('${local.path}/into_back.txt');
+      await drive.downloadById(id: id, destinationFilePath: target.path);
+      expect(target.readAsStringSync() == 'j' * 1700, 'another content');
+    });
+
+    await check('uploadToFolder again with the same name replaces that file '
+        'and keeps its id', () async {
+      final folder = madeBehind(secondFolderId);
+      final id = putInto(intoId);
+      final again = _localFile('into_3.txt', 900, 'm');
+      final file = await drive.uploadToFolder(
+        folderId: folder,
+        name: 'into.txt',
+        filePath: again.path,
+      );
+      expect(file.id == id, 'a second file was made');
+      final target = File('${local.path}/into_again.txt');
+      await drive.downloadById(id: id, destinationFilePath: target.path);
+      expect(target.readAsStringSync() == 'm' * 900, 'another content');
+      final inFolder = await drive.gatherFilesFromFolder(
+        folderPath: copiesPath,
+        everyCopy: true,
+      );
+      final named = inFolder.where(
+        (f) => f.relativePath == '$copiesPath/into.txt',
+      );
+      expect(named.length == 1, '${named.length} files of that name');
+    });
+
+    await check("uploadToFolder with a folder id Drive does not have, or a "
+        "file's id: E_FNF, and nothing is made", () async {
+      // The file made behind the plugin's back is deleted by now.
+      final gone = madeBehind(hiddenId);
+      final file = keptId ?? (throw StateError("no plugin's file"));
+      final before = await drive.gather(everyCopy: true);
+      for (final folderId in [gone, file]) {
+        await expectCode(
+          GoogleDriveExceptionCode.fileNotFound,
+          () => drive.uploadToFolder(
+            folderId: folderId,
+            name: 'nowhere.txt',
+            filePath: into.path,
+          ),
+        );
+      }
+      final after = await drive.gather(everyCopy: true);
+      expect(
+        after.length == before.length &&
+            !after.any((f) => f.relativePath.endsWith('/nowhere.txt')),
+        'a file was made',
+      );
+    });
+
+    // ── Folders by id ───────────────────────────────────────────────────
+
+    String? runById;
+    String? madeById;
+    String reached(String? id) =>
+        id ?? (throw StateError("folderIn did not reach the run's folder"));
+
+    await check("folderIn from the root's id, step by step, gives the folders "
+        'the paths made', () async {
+      var id = drive.root.folderId;
+      for (final name in _folder.split('/')) {
+        id = await drive.folderIn(folderId: id, name: name);
+      }
+      runById = id;
+      final listed = await _find(firstPath);
+      expect(listed != null, 'the first file is not listed');
+      expect(listed!.parentId == id, 'another folder than the path reaches');
+      expect(
+        runFolderId == null || runFolderId == id,
+        "another folder than the one Drive gives as the file's parent",
+      );
+    });
+
+    await check('folderIn makes a new folder there once: five calls at once '
+        'give one id, and a second call the same', () async {
+      final run = reached(runById);
+      final ids = await Future.wait([
+        for (var i = 0; i < 5; i++)
+          drive.folderIn(folderId: run, name: 'made_by_id'),
+      ]);
+      expect(ids.toSet().length == 1, '${ids.toSet().length} ids');
+      madeById = ids.first;
+      final again = await drive.folderIn(folderId: run, name: 'made_by_id');
+      expect(again == ids.first, 'a second call gave another id');
+      final (status, json) = await _raw(
+        'GET',
+        '/drive/v3/files',
+        query: {
+          'q':
+              "'$run' in parents and name = 'made_by_id' and "
+              "mimeType = 'application/vnd.google-apps.folder' and "
+              'trashed = false',
+          'spaces': drive.root == GoogleDriveRoot.appData
+              ? 'appDataFolder'
+              : 'drive',
+          'fields': 'files(id)',
+        },
+      );
+      final folders = json['files'];
+      expect(
+        status == 200 && folders is List && folders.length == 1,
+        'Drive holds ${folders is List ? folders.length : 'no answer for'} '
+        'folder(s) of that name ($status)',
+      );
+    });
+
+    await check('uploadToFolder into that id: the listing by path shows the '
+        'file at that path', () async {
+      final folder = madeById ?? (throw StateError('folderIn made no folder'));
+      final file = await drive.uploadToFolder(
+        folderId: folder,
+        name: 'by_id.txt',
+        filePath: first.path,
+      );
+      final listed = await _find('$_folder/made_by_id/by_id.txt');
+      expect(listed != null, 'not listed at that path');
+      expect(listed!.id == file.id, 'another file at that path');
+      expect(listed.parentId == folder, 'listed in another folder');
+    });
+
+    await check('in the pair of folders named alike, folderIn gives the one '
+        'made first', () async {
+      final run = reached(runById);
+      final second = madeBehind(secondFolderId);
+      final madeFirst =
+          firstFolderId ?? (throw StateError('the first folder is not known'));
+      final id = await drive.folderIn(folderId: run, name: 'copies');
+      expect(
+        id == madeFirst,
+        id == second ? 'it gave the one made second' : 'it gave another one',
+      );
+    });
+
+    await check('folderIn in a parent Drive does not have: E_FNF', () async {
+      // The file made behind the plugin's back is deleted by now.
+      final gone = madeBehind(hiddenId);
+      await expectCode(
+        GoogleDriveExceptionCode.fileNotFound,
+        () => drive.folderIn(folderId: gone, name: 'nowhere'),
+      );
+    });
+
+    await check('delete by id of the second folder removes it, with the file '
+        'put into it, and a second time completes normally', () async {
+      final folder = madeBehind(secondFolderId);
+      await drive.deleteById(id: folder);
+      final (status, _) = await _raw(
+        'GET',
+        '/drive/v3/files/$folder',
+        query: {'fields': 'id'},
+      );
+      expect(status == 404, 'Drive answers $status for it');
+      final put = intoId;
+      if (put != null) {
+        final (inside, _) = await _raw(
+          'GET',
+          '/drive/v3/files/$put',
+          query: {'fields': 'id'},
+        );
+        expect(inside == 404, 'Drive answers $inside for the file in it');
+      }
+      await drive.deleteById(id: folder);
+    });
+
+    await check('an upload by path into that folder path still works '
+        'afterwards', () async {
+      await drive.upload(
+        filePath: first.path,
+        destinationRelativePath: '$copiesPath/after.txt',
+      );
+      final inFolder = await drive.gatherFilesFromFolder(
+        folderPath: copiesPath,
+        everyCopy: true,
+      );
+      expect(
+        inFolder.map((f) => f.relativePath).join(',') ==
+            '$copiesPath/after.txt,$keptPath',
+        '${inFolder.length} file(s) listed in the folder',
+      );
+      expect(inFolder.last.id == keptId, 'another file at its path');
     });
 
     await check("deleting the run's folder removes everything in it", () async {
