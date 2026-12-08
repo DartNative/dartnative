@@ -3,6 +3,61 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## iCloud and Google Drive plugins
+
+1.11.1 (2026-12-08)
+
+Your app can now keep its files in the user's iCloud or Google Drive. With
+the two new plugins, `dartnative_icloud` and `dartnative_google_drive`, you
+list, upload, download, move, rename and delete them, and see each
+transfer's progress. Google sign-in also gives you the access token that
+Drive and other Google APIs need.
+
+**How to update.** Run `dn upgrade`. DartNative 1.11.1 runs on the same
+engine and the same Dart as 1.11.0, so the upgrade is quick; it comes with
+Dart 3.12.2. `dn downgrade` takes you back to 1.11.0, and
+`dn use <release>` switches to any release that `dn releases` lists.
+
+**Code push.** After you update, the fixes you send reach only apps
+released with 1.11.1. Make a new release of your app before you send fixes.
+To send a fix to an app you released with 1.11.0, run `dn use 1.11.0`
+first; `dn` tells you when you forget.
+
+### New plugins
+
+- **`dartnative_icloud` 1.0.0.** List, upload, download, move, rename and
+  delete your app's files in the user's iCloud, and see each transfer's
+  progress. The files follow the user to their other Apple devices. iOS
+  only.
+- **`dartnative_google_drive` 1.0.0.** List, upload, download, move, rename
+  and delete your app's files in the user's Google Drive, and see each
+  transfer's progress. Large uploads resume after a dropped connection.
+  It works with any sign-in, on iOS and Android.
+
+### Plugins
+
+- **`dartnative_social_sign_in` 1.1.0.** Google sign-in asks for the scopes
+  your app needs, at sign-in or later with `requestScopes`, and gives you
+  an access token for Google APIs. `signInSilently()` brings back the user
+  who signed in before, with a fresh token and nothing on screen, also after
+  the app was closed.
+- **More in `dartnative_social_sign_in` 1.1.0.** `clearAuthCache()` drops
+  a token Google refused, and the plugin adds
+  `canAccessScopes`, `signOut` and `disconnect`. On iOS you can pass the
+  client ID in code, and a missing URL scheme now throws an error instead of
+  stopping the app.
+
+### What you may notice in an existing app
+
+- On Android, `dartnative_social_sign_in` 1.1.0 declares the `INTERNET`
+  permission and uses version 21.6.0 of Google Play services' sign-in
+  library.
+- On Android, a user who signed in with an earlier version of
+  `dartnative_social_sign_in` is not known to `signInSilently()` until
+  they sign in once more.
+
+---
+
 ## Post-quantum key exchange and eight more plugin updates
 
 1.11.0 (2026-12-07)
