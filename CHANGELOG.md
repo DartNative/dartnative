@@ -3,6 +3,63 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## Compressor, notifications and Firebase updates, and button icon colours
+
+1.12.0 (2026-12-09)
+
+This release brings new versions of three plugins. `dartnative_compressor`
+can cancel a running video compression, `dartnative_notifications` adds
+Android notification channels and conversation banners, and
+`dartnative_firebase` shares notifications with `dartnative_notifications`
+on iOS. A button's icon can also have a colour of its own, apart from its
+label, and `ElevatedButton`, `TextButton`, `OutlinedButton` and
+`FilledButton` gain their `.icon` constructors.
+
+**How to update.** Run `dn upgrade`. DartNative 1.12.0 runs on the same
+engine and the same Dart as 1.11.1, so the upgrade is quick; it comes with
+Dart 3.12.2. `dn downgrade` takes you back to 1.11.1, and
+`dn use <release>` switches to any release that `dn releases` lists.
+
+**Code push.** After you update, the fixes you send reach only apps
+released with 1.12.0. Make a new release of your app before you send fixes.
+To send a fix to an app you released with 1.11.1, run `dn use 1.11.1`
+first; `dn` tells you when you forget.
+
+### Plugins
+
+- **`dartnative_compressor` 1.1.0.** A running video compression can be
+  cancelled, and two compressions can run at once on Android. A video's
+  still picture is the exact frame you ask for, and `maxDimension` limits
+  its size.
+- **`dartnative_notifications` 1.2.0.** Android notification channels of
+  your own, with `createChannel`, `channels()` and `deleteChannel`.
+  Conversation banners list the earlier messages, each notification takes
+  more options on both platforms, and `active()` lists the notifications
+  on screen.
+- **`dartnative_firebase` 1.0.3.** On iOS, the plugin handles push
+  notifications and passes every other notification on to
+  `dartnative_notifications` or to your own handler.
+
+### New
+
+- **Icon colour.** `iconColor` on `Button`, on `ButtonStyle` and in each
+  `styleFrom` colours the button's image or icon, while `foregroundColor`
+  colours its label. (#127)
+- **Buttons with an icon.** `ElevatedButton.icon`, `TextButton.icon`,
+  `OutlinedButton.icon`, `FilledButton.icon` and
+  `FilledButton.tonalIcon` put an icon before the label.
+
+### What you may notice in an existing app
+
+- On iOS, a button with an icon and a label now leaves a small gap between
+  them, as a button with an image already did.
+- On iOS, `dartnative_compressor` 1.1.0 gives back a video that is already
+  small enough as it is, as a copy, instead of encoding it again.
+- On iOS, `dartnative_firebase` 1.0.3 prints nothing unless the verbose log
+  is on.
+
+---
+
 ## iCloud and Google Drive plugins
 
 1.11.1 (2026-12-08)
