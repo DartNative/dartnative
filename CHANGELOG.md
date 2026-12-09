@@ -3,7 +3,7 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
-## Compressor, notifications and Firebase updates, and button icon colours
+## Compressor, notifications, Firebase updates, and button icon colours
 
 1.12.0 (2026-12-09)
 
