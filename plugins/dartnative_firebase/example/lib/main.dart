@@ -18,6 +18,7 @@ import 'package:dartnative_firebase/dartnative_firebase.dart';
 import 'package:http/http.dart' as http;
 
 import 'dartnative_plugin_registrant.dart';
+import 'firebase_check.dart';
 
 void main() {
   runZonedGuarded(
@@ -33,6 +34,10 @@ void main() {
           // ignore: avoid_print
           print('[main] Firebase init failed — continuing degraded: $e\n$st');
         }
+
+        // The notification delegate check (iOS simulator); see
+        // firebase_check.dart.
+        if (firebaseCheckRequested) unawaited(runFirebaseCheck());
 
         runApp(const FirebaseExampleApp());
       });

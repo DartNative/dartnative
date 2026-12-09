@@ -639,6 +639,24 @@ Button(title: 'Add', padding: EdgeInsets.all(6))  // content-driven compact
 `IconButton` always keeps a 48 pt hit area even when its glyph is
 smaller.
 
+### Button colours
+
+`color:` fills the button and `foregroundColor:` colours its label.
+`iconColor:` colours the image (`imageAsset:`) or the `Icon` child apart
+from the label, as Flutter's `ButtonStyle.iconColor`. Without `iconColor:`
+the image takes `foregroundColor:`, and with neither an image keeps its
+own colours.
+
+```dart
+Button(
+  title: 'Continue with Apple',
+  imageAsset: 'assets/apple.png',
+  foregroundColor: Theme.of(context).colorScheme.primary, // the label
+  iconColor: Colors.white,                                // the logo
+  onPressed: () {},
+)
+```
+
 ### SegmentedControl
 
 A native segmented control (`UISegmentedControl` on iOS, `MaterialButton` toggle group on Android).
@@ -1444,6 +1462,7 @@ setting in the same shape, named after the feature rather than the iOS version.
 | `TextButton` | ✅ | A `Button(variant: ButtonVariant.plain)` |
 | `OutlinedButton` | ✅ | A `Button(variant: ButtonVariant.bordered)` |
 | `FilledButton` / `FilledButton.tonal` | ✅ | A `Button(variant: ButtonVariant.filled)`, or `tinted` for `.tonal` |
+| `.icon` constructors | ✅ | `ElevatedButton.icon`, `TextButton.icon`, `OutlinedButton.icon`, `FilledButton.icon` and `FilledButton.tonalIcon` take an `icon` (an `Icon`) and a `label` (a `Text`), the icon on the leading side. `styleFrom(iconColor:)` colours the icon apart from the label, as in Flutter |
 | `Icon` / `Icons` | ✅ | Flutter's icon names, drawn by the bundled Material Symbols Rounded font and kept to the glyphs your app uses. As in Flutter, the plain, `_rounded` and `_sharp` names are filled (`Icons.home`, `Icons.favorite`) and the `_outlined` and outline names are outlined (`Icons.home_outlined`, `Icons.favorite_border`, `Icons.star_border`). `size`, `color`, `semanticLabel`. `MaterialSymbolsRounded` and `CupertinoIcons` are the other catalogs. |
 | `IconTheme` / `IconThemeData` | ✅ | Gives the icons below it the colour and size they take when they give none, as in Flutter: `IconTheme(data: IconThemeData(color:, size:), child:)`, `IconTheme.merge` and `IconTheme.of`. An icon's own `color` or `size` wins, and an icon in a `WidgetSpan` takes the theme too. With no colour given anywhere above, an icon draws in the platform's own icon colour, and `IconTheme.of(context).color` gives the theme's `colorScheme.onSurface`. A button's icon takes the button's colour, as in Flutter. |
 | `DefaultTextStyle` | ✅ | The style the text below it takes for what it leaves unset, as in Flutter; `DefaultTextStyle.merge(style:, child:)` replaces only the fields you give. |

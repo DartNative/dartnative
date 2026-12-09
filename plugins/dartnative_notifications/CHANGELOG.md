@@ -1,3 +1,28 @@
+## 1.2.0
+
+- On Android, a notification can go to a channel of the app's own, with its
+  own sound, vibration and importance.
+- `createChannel` makes an Android channel ahead of time, `channels()`
+  reads the app's channels as the user left them, and `deleteChannel`
+  deletes one the app no longer uses.
+- On Android, a conversation banner from `showChat` lists the conversation's
+  earlier lines and can show as a group conversation.
+- On Android, a notification can carry a group, a count for the app's icon, a
+  colour and how much of it the lock screen shows.
+- On iOS, a notification can carry a category, a thread, a badge number and a
+  sound of its own, and choose what shows while the app is open.
+- On iOS, a notification with `presentSound: false` and no sound of its own
+  is silent, also while the app is closed.
+- `active()` lists the app's notifications the system shows now.
+- On iOS, push notifications reach the notification delegate that was set up
+  before the plugin's, such as a push plugin's.
+- On iOS, when dartnative_firebase is in the same app, the plugin no longer
+  drops your own notification delegate when it is set up again, for example
+  after a hot restart.
+- On iOS, `donateMessageInteraction` tells the system whom the user writes
+  to, so the share sheet can suggest them.
+- Log lines no longer carry a tap's payload or the text of a system error.
+
 ## 1.1.0
 
 - `show` and `showChat` take `at`, a date and time to show the notification

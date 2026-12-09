@@ -48,3 +48,4 @@ app.*.map.json
 **/GoogleService-Info.plist
 **/google-services.json
 .env
+pubspec_overrides.yaml
