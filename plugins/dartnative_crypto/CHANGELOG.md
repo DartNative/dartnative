@@ -1,3 +1,10 @@
+## 1.2.0
+
+- HMAC with SHA-256: `HMAC.sha256(key, data)` gives a 32-byte code.
+- HKDF with SHA-256 turns a shared secret into keys:
+  `HKDF.derive(salt, ikm, info, length)`, or its two steps
+  `HKDF.extract` and `HKDF.expand`.
+
 ## 1.1.0
 
 - On iOS, AES, PBKDF2 and digests work again: in 1.0.0 the plugin failed

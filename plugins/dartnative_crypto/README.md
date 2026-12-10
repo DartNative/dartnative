@@ -22,12 +22,14 @@ sign/verify, and agree on a secret. iOS and Android, one API.
 - **RSA key tooling** — convert between PKCS#1 / PKCS#8 / PKIX / JWK, derive the public key, PEM-encrypt.
 - **`XWing.generateKeyPair()` / `encapsulate` / `decapsulate`** — key exchange with ML-KEM-768 and
   X25519 together; **`MLKEM768`** and **`X25519`** on their own.
+- **`HMAC.sha256(key, data)`** and **`HKDF.derive(salt, ikm, info, length)`** (with `extract` and
+  `expand`): HMAC-SHA256 and HKDF-SHA256, to turn a shared secret into keys.
 
 ## Install
 
 ```yaml
 dependencies:
-  dartnative_crypto: ^1.1.0   # from dartpub.dev
+  dartnative_crypto: ^1.2.0   # from dartpub.dev
 ```
 
 ```bash
@@ -127,6 +129,42 @@ The secret both sides get is 32 bytes.
 
 A call the native side refuses throws a `KemException` (bytes that are not a public key, for
 example); a value of the wrong length is an `ArgumentError`.
+
+## Keys from a secret: HKDF and HMAC
+
+A key exchange gives one 32-byte secret. HKDF (RFC 5869, with SHA-256) turns it into as many keys
+as the app needs, each for a use its `info` names:
+
+```dart
+// A session key from the key exchange's secret. The salt need not be secret; empty is allowed.
+final sessionKey = await HKDF.derive(salt, sealed.sharedSecret, utf8.encode('session'), 32);
+
+// Then a key for each message, from the session key:
+final messageKey = await HKDF.expand(sessionKey, utf8.encode('message 42'), 32);
+final message = await AES.encrypt(data, messageKey);
+```
+
+- **`HKDF.derive(salt, ikm, info, length)`** does the whole derivation in one call.
+  **`HKDF.extract(salt, ikm)`** and **`HKDF.expand(prk, info, length)`** are its two steps, for a
+  protocol that keeps the 32-byte pseudorandom key and expands it again for each new key.
+- **`length`** is 1 to 8,160 bytes; anything else is a `RangeError`. `expand` takes a key of at
+  least 32 bytes; a shorter one is an `ArgumentError`.
+- **An empty salt** stands for 32 zero bytes, as the RFC says. Empty `info` and empty input are
+  allowed.
+- **The same inputs always give the same key,** and a shorter length gives the start of a longer
+  one: tell two keys apart by `info`, not by length.
+
+HMAC-SHA256 on its own gives a 32-byte code over some data that only a holder of the key can make:
+
+```dart
+final code = await HMAC.sha256(key, data);
+```
+
+The key may have any length, none included. To check a code that came with a message, compute it
+again and compare every byte before deciding.
+
+Both use the platform's own crypto (CommonCrypto on iOS, `javax.crypto.Mac` on Android), and work
+in a background isolate with no setup.
 
 ## Platform setup
 

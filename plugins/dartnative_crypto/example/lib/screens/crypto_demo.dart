@@ -1,7 +1,8 @@
 /// Crypto demo — standalone example for dartnative_crypto.
 ///
 /// Tests RSA and AES encryption APIs:
-///   RSA tab:
+///   RSA tab (Android; on iOS every RSA call throws, so the tab says so and
+///   the screen opens on AES):
 ///     - Generate RSA key pair (2048-bit)
 ///     - Encrypt text with public key (PKCS1v15 / OAEP)
 ///     - Decrypt ciphertext with private key
@@ -15,6 +16,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:dartnative/dartnative.dart';
@@ -33,6 +35,9 @@ const _error = Color(0xFFFF3B30);
 const _keyGreen = Color(0xFF32D74B);
 const _monoBg = Color(0xFF262628);
 
+/// RSA runs on Android for now; on iOS every RSA call throws.
+final bool _rsaAvailable = !Platform.isIOS;
+
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 class CryptoDemo extends StatefulWidget {
@@ -43,7 +48,7 @@ class CryptoDemo extends StatefulWidget {
 }
 
 class _CryptoDemoState extends State<CryptoDemo> {
-  int _tabIndex = 0;
+  int _tabIndex = _rsaAvailable ? 0 : 1;
 
   // ── RSA state ─────────────────────────────────────────────────────────────
   String _rsaPublicKey = '';
@@ -364,13 +369,21 @@ class _CryptoDemoState extends State<CryptoDemo> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        if (!_rsaAvailable) ...[
+          const Text(
+            'RSA runs on Android for now. On iOS, AES, PBKDF2 and digests '
+            'work: see the AES tab.',
+            style: TextStyle(color: _textSecondary, fontSize: 14),
+          ),
+          const SizedBox(height: 24),
+        ],
         // ── Section: Key Generation ──────────────────────────────────────
         const _SectionHeader('1 · Generate RSA Key Pair'),
         const SizedBox(height: 12),
         _ActionButton(
           label: 'Generate 2048-bit Key Pair',
           isLoading: _rsaLoading,
-          onTap: _rsaGenerate,
+          onTap: _rsaAvailable ? _rsaGenerate : null,
         ),
         if (_rsaPublicKey.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -407,7 +420,7 @@ class _CryptoDemoState extends State<CryptoDemo> {
               child: _ActionButton(
                 label: 'Encrypt (PKCS1)',
                 isLoading: _rsaLoading,
-                onTap: () => _rsaEncrypt(useOAEP: false),
+                onTap: _rsaAvailable ? () => _rsaEncrypt(useOAEP: false) : null,
               ),
             ),
             const SizedBox(width: 8),
@@ -415,7 +428,7 @@ class _CryptoDemoState extends State<CryptoDemo> {
               child: _ActionButton(
                 label: 'Encrypt (OAEP)',
                 isLoading: _rsaLoading,
-                onTap: () => _rsaEncrypt(useOAEP: true),
+                onTap: _rsaAvailable ? () => _rsaEncrypt(useOAEP: true) : null,
               ),
             ),
           ],
@@ -427,7 +440,7 @@ class _CryptoDemoState extends State<CryptoDemo> {
               child: _ActionButton(
                 label: 'Decrypt (PKCS1)',
                 isLoading: _rsaLoading,
-                onTap: () => _rsaDecrypt(useOAEP: false),
+                onTap: _rsaAvailable ? () => _rsaDecrypt(useOAEP: false) : null,
               ),
             ),
             const SizedBox(width: 8),
@@ -435,7 +448,7 @@ class _CryptoDemoState extends State<CryptoDemo> {
               child: _ActionButton(
                 label: 'Decrypt (OAEP)',
                 isLoading: _rsaLoading,
-                onTap: () => _rsaDecrypt(useOAEP: true),
+                onTap: _rsaAvailable ? () => _rsaDecrypt(useOAEP: true) : null,
               ),
             ),
           ],
@@ -608,12 +621,14 @@ class _ActionButton extends StatelessWidget {
   });
   final String label;
   final bool isLoading;
-  final VoidCallback onTap;
+
+  /// Null shows the button greyed out and ignores taps.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: isLoading ? null : onTap,
+      onTap: isLoading || onTap == null ? null : onTap,
       child: Container(
         height: 48,
         decoration: BoxDecoration(
@@ -631,8 +646,8 @@ class _ActionButton extends StatelessWidget {
             : Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: _accent,
+                style: TextStyle(
+                  color: onTap == null ? _textSecondary : _accent,
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
                 ),
