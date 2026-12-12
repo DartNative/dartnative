@@ -63,7 +63,7 @@ the pre-cache demo is in the plugin's example.
 
 ```yaml
 dependencies:
-  dartnative_video_player: ^1.0.0   # from dartpub.dev
+  dartnative_video_player: ^1.4.0   # from dartpub.dev
 ```
 
 ```bash
@@ -90,6 +90,7 @@ final controller = VideoPlayerController(
   dataSource: VideoDataSource.network('https://example.com/clip.mp4'),
   autoPlay: true,
 );
+controller.initialize();
 
 // In your build():
 VideoPlayer(
@@ -153,6 +154,23 @@ await next.events.firstWhere((e) => e.type == VideoEventType.firstFrame);
 // player's view is on screen, so swap on `initialized` there and let the
 // poster under the view cover the moment before the frame.
 ```
+
+**Open the app on a video**
+
+```dart
+// During the splash screen:
+final controller = VideoPlayerController(
+  dataSource: VideoDataSource.network(url),
+);
+await controller.initialize(); // the video is ready to play
+// Then show the screen with VideoPlayer(controller: controller).
+```
+
+`initialize()` completes once the video's length and size are known, and
+fails with a `VideoPlayerException` when the video cannot be opened. On
+iOS the first player of a session takes a few hundred milliseconds to
+make, so an app whose first screen is a video waits for it here, during
+the splash screen, rather than opening on a frozen frame.
 
 **Picture in Picture**
 

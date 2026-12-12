@@ -20,6 +20,8 @@ DartNative/Generated.xcconfig
 DartNative/ephemeral/
 DartNative/dn_export_environment.sh
 ServiceDefinitions.json
+# The example's own Google client, one line: GOOGLE_REVERSED_CLIENT_ID = ...
+Secrets.xcconfig
 
 # Exceptions to above rules.
 !default.mode1v3

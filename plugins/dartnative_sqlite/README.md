@@ -14,13 +14,14 @@ channels, nothing to configure. iOS and Android.
 
 - **`Sqlite.open(path, version: 1)`** → a `SqliteDatabase`.
 - **`db.execute` / `rawInsert` / `rawUpdate` / `rawDelete`**, **`db.query` / `rawQuery`**.
-- **`db.batch()`** — batched writes.
+- **`db.batch()`** — batched writes, as sqflite's: `length` counts the operations waiting, and
+  `commit(continueOnError: true)` runs past a failing one.
 
 ## Install
 
 ```yaml
 dependencies:
-  dartnative_sqlite: ^1.0.0   # from dartpub.dev
+  dartnative_sqlite: ^1.1.0   # from dartpub.dev
 ```
 
 ```bash

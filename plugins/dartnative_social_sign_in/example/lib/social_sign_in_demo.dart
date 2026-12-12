@@ -3,12 +3,17 @@
 /// Showcases dartnative_social_sign_in:
 ///   - Sign in with Apple (ASAuthorizationController via FFI)
 ///   - Sign in with Google (GIDSignIn via FFI)
+///   - Tokens for Google APIs (Drive): signInSilently, requestScopes,
+///     clearAuthCache, signOut, disconnect, and a check against Google
+///     (google_auth_check.dart)
 ///
 /// Requires:
 ///   • "Sign in with Apple" capability enabled in Runner.xcodeproj
-///   • GoogleService-Info.plist + REVERSED_CLIENT_ID URL scheme for Google
+///   • For Google on iOS: the iOS client ID (--dart-define=GOOGLE_IOS_CLIENT_ID,
+///     or GIDClientID / GoogleService-Info.plist) and its reversed form as a
+///     URL scheme (ios/Secrets.xcconfig, see README.md)
 ///
-/// The demo handles missing configuration gracefully — buttons are shown,
+/// The demo handles missing configuration gracefully: buttons are shown,
 /// and auth errors are displayed inline. See README.md for the setup matrix.
 ///
 library;
@@ -17,6 +22,8 @@ import 'dart:io' show Platform;
 
 import 'package:dartnative/dartnative.dart';
 import 'package:dartnative_social_sign_in/social_sign_in.dart';
+
+import 'google_auth_check.dart';
 
 // ── Palette ───────────────────────────────────────────────────────────────────
 //
@@ -65,6 +72,22 @@ class _SocialSignInDemoState extends State<SocialSignInDemo> {
   String? _googleEmail;
   bool _googleLoading = false;
 
+  // ── Google APIs state ─────────────────────────────────────────────────────
+  // Shows whether a token is there, never the token.
+  String _apiStatus = 'No token yet';
+  Map<String, String> _apiRows = const {};
+  bool _apiBusy = false;
+  GoogleSignInAccount? _apiAccount;
+  String _checkLog = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // `dn run --dart-define=GOOGLE_AUTH_CHECK=true` runs the check at launch,
+    // for a run nobody is tapping.
+    if (const bool.fromEnvironment('GOOGLE_AUTH_CHECK')) _runCheck();
+  }
+
   // ─────────────────────────────────────────────────────────────────────────
 
   Future<void> _signInWithApple() async {
@@ -112,13 +135,11 @@ class _SocialSignInDemoState extends State<SocialSignInDemo> {
     });
     try {
       // Android: serverClientId (web OAuth 2.0 client ID) is required by
-      // Credential Manager. Pass it via:
-      //   dn run --dart-define=GOOGLE_SERVER_CLIENT_ID=xxxx.apps.googleusercontent.com
-      // iOS: reads clientId from GoogleService-Info.plist automatically.
-      const googleSignIn = GoogleSignIn(
-        serverClientId: String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'),
-      );
-      final account = await googleSignIn.signIn();
+      // Credential Manager. iOS: the iOS client ID, or GIDClientID /
+      // GoogleService-Info.plist when it is not passed. Pass them via:
+      //   dn run --dart-define=GOOGLE_SERVER_CLIENT_ID=<web client ID> \
+      //          --dart-define=GOOGLE_IOS_CLIENT_ID=<iOS client ID>
+      final account = await exampleGoogleSignIn.signIn();
       if (!mounted) return;
       if (account == null) {
         setState(() => _googleStatus = 'Canceled by user');
@@ -139,9 +160,100 @@ class _SocialSignInDemoState extends State<SocialSignInDemo> {
     }
   }
 
+  // ── Google APIs ───────────────────────────────────────────────────────────
+
+  /// Runs [body] with the API buttons disabled, and shows what it says.
+  Future<void> _api(String waiting, Future<String> Function() body) async {
+    setState(() {
+      _apiBusy = true;
+      _apiStatus = waiting;
+    });
+    try {
+      final status = await body();
+      if (mounted) setState(() => _apiStatus = status);
+    } on GoogleSignInException catch (e) {
+      if (mounted) setState(() => _apiStatus = 'Error (${e.code}): ${e.message}');
+    } catch (e) {
+      if (mounted) setState(() => _apiStatus = 'Error: $e');
+    } finally {
+      if (mounted) setState(() => _apiBusy = false);
+    }
+  }
+
+  void _showAccount(GoogleSignInAccount? account) {
+    _apiAccount = account;
+    final token = account?.authentication.accessToken;
+    _apiRows = {
+      if (account != null) 'Email:': account.email.isEmpty ? 'none' : 'present',
+      'Token:': token == null ? 'none' : 'present (${token.length} characters)',
+      if (account != null)
+        'ID token:': account.authentication.idToken == null ? 'none' : 'present',
+    };
+  }
+
+  /// Signs in and asks for the Drive scopes in the same step.
+  Future<void> _signInForDrive() => _api('Waiting for Google…', () async {
+    final account = await exampleDriveSignIn.signIn();
+    if (account == null) return 'Canceled by user';
+    final granted = await exampleGoogleSignIn.canAccessScopes(driveScopes);
+    setState(() => _showAccount(account));
+    return granted ? 'Signed in, Drive granted ✓' : 'Signed in, Drive not granted';
+  });
+
+  /// Asks the signed-in user for the Drive scopes.
+  Future<void> _askForDrive() => _api('Waiting for Google…', () async {
+    final granted = await exampleGoogleSignIn.requestScopes(driveScopes);
+    return granted ? 'Drive granted ✓' : 'Drive not granted';
+  });
+
+  /// A token for the Drive scopes, without a screen.
+  Future<void> _tokenWithoutScreen() => _api('Asking…', () async {
+    final account = await exampleDriveSignIn.signInSilently(
+      suppressErrors: false,
+    );
+    setState(() => _showAccount(account));
+    return account == null ? 'No account' : 'Token without a screen ✓';
+  });
+
+  /// Drops the token held, then asks for a new one.
+  Future<void> _newToken() => _api('Asking…', () async {
+    final before = _apiAccount?.authentication.accessToken;
+    await _apiAccount?.clearAuthCache();
+    final account = await exampleDriveSignIn.signInSilently(
+      suppressErrors: false,
+    );
+    setState(() => _showAccount(account));
+    final after = account?.authentication.accessToken;
+    if (after == null) return 'No token';
+    return after != before ? 'A new token ✓' : 'The same token as before';
+  });
+
+  Future<void> _signOutGoogle() => _api('Signing out…', () async {
+    await exampleGoogleSignIn.signOut();
+    setState(() => _showAccount(null));
+    return 'Signed out';
+  });
+
+  Future<void> _disconnectGoogle() => _api('Disconnecting…', () async {
+    await exampleGoogleSignIn.disconnect();
+    setState(() => _showAccount(null));
+    return 'Disconnected';
+  });
+
+  /// Runs the check against Google (google_auth_check.dart).
+  Future<void> _runCheck() => _api('Checking…', () async {
+    final lines = await runGoogleAuthCheck();
+    for (final line in lines) {
+      dnLog('[GoogleAuthCheck] $line');
+    }
+    setState(() => _checkLog = lines.join('\n'));
+    return lines.last;
+  });
+
+  /// Whether a token is there and how long it is: never any of the token.
   String? _truncate(String? s) {
     if (s == null || s.isEmpty) return null;
-    return '${s.substring(0, s.length.clamp(0, 24))}…';
+    return 'present (${s.length} characters)';
   }
 
   @override
@@ -201,9 +313,9 @@ class _SocialSignInDemoState extends State<SocialSignInDemo> {
             _ResultCard(
               status: _appleStatus,
               rows: {
-                if (_appleGivenName != null) 'Name:': _appleGivenName!,
-                if (_appleEmail != null) 'Email:': _appleEmail!,
-                if (_appleIdToken != null) 'ID token;': _appleIdToken!,
+                if (_appleGivenName != null) 'Name:': 'present',
+                if (_appleEmail != null) 'Email:': 'present',
+                'ID token:': ?_appleIdToken,
               },
             ),
             const SizedBox(height: 32),
@@ -213,9 +325,11 @@ class _SocialSignInDemoState extends State<SocialSignInDemo> {
                 'Sign in with Google (FFI → GIDSignIn / Credential Manager)'),
             const SizedBox(height: 8),
             const Text(
-              'iOS: requires GoogleService-Info.plist + REVERSED_CLIENT_ID URL scheme.\n'
+              'iOS: requires the iOS client ID (--dart-define=GOOGLE_IOS_CLIENT_ID=…, '
+              'or GoogleService-Info.plist) and its reversed form as a URL scheme '
+              '(ios/Secrets.xcconfig).\n'
               'Android: requires the WEB OAuth 2.0 client ID. Pass it via\n'
-              '  dn run --dart-define=GOOGLE_SERVER_CLIENT_ID=xxxx.apps.googleusercontent.com',
+              '  dn run --dart-define=GOOGLE_SERVER_CLIENT_ID=<web client ID>',
               style: TextStyle(color: _kTextTertiary, fontSize: 12),
             ),
             const SizedBox(height: 16),
@@ -242,9 +356,39 @@ class _SocialSignInDemoState extends State<SocialSignInDemo> {
             _ResultCard(
               status: _googleStatus,
               rows: {
-                if (_googleDisplayName != null) 'Name:': _googleDisplayName!,
-                if (_googleEmail != null) 'Email:': _googleEmail!,
-                if (_googleIdToken != null) 'ID token:': _googleIdToken!,
+                if (_googleDisplayName != null) 'Name:': 'present',
+                if (_googleEmail != null) 'Email:': 'present',
+                'ID token:': ?_googleIdToken,
+              },
+            ),
+            const SizedBox(height: 32),
+
+            // ─── Google APIs ───────────────────────────────────────────────
+            _SectionHeader('Tokens for Google APIs (Drive)'),
+            const SizedBox(height: 8),
+            const Text(
+              'The Drive scopes an app needs for its own folder and files. '
+              '"Sign in for Drive" asks for them; "Token without a screen" is '
+              'what a backup calls, also after the app restarts.',
+              style: TextStyle(color: _kTextTertiary, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+            _ActionButton('Sign in for Drive', _apiBusy ? null : _signInForDrive),
+            _ActionButton('Ask for Drive access', _apiBusy ? null : _askForDrive),
+            _ActionButton(
+              'Token without a screen',
+              _apiBusy ? null : _tokenWithoutScreen,
+            ),
+            _ActionButton('New token', _apiBusy ? null : _newToken),
+            _ActionButton('Sign out', _apiBusy ? null : _signOutGoogle),
+            _ActionButton('Disconnect', _apiBusy ? null : _disconnectGoogle),
+            _ActionButton('Run the check', _apiBusy ? null : _runCheck),
+            const SizedBox(height: 16),
+            _ResultCard(
+              status: _apiStatus,
+              rows: {
+                ..._apiRows,
+                if (_checkLog.isNotEmpty) 'Check:': _checkLog,
               },
             ),
             const SizedBox(height: 32),
@@ -357,6 +501,29 @@ class _NativeSignInButton extends StatelessWidget {
       fontWeight: FontWeight.bold,
       imageSize: 23,
       onPressed: isLoading ? null : onTap,
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton(this.label, this.onPressed);
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Button(
+        title: label,
+        foregroundColor: Colors.white,
+        color: _kChipBg,
+        shape: const StadiumBorder(),
+        height: 40,
+        fontSize: 14,
+        onPressed: onPressed,
+      ),
     );
   }
 }

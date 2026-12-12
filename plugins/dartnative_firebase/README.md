@@ -68,7 +68,7 @@ one stays focused on push + crash.
 
 ```yaml
 dependencies:
-  dartnative_firebase: ^1.0.0   # from dartpub.dev
+  dartnative_firebase: ^1.0.3   # from dartpub.dev
 ```
 
 ```bash
@@ -137,6 +137,12 @@ target) if your app targets lower.
 4. For background message delivery, also enable **Background Modes → Remote notifications**.
 5. Upload an APNs auth key in the Firebase console (Project settings → Cloud Messaging), and
    test on a physical device — APNs doesn't reach simulators.
+
+Firebase keeps the push notifications and passes every other notification on, so it works
+beside `dartnative_notifications` whichever of the two starts first. If your app handles
+notifications itself as the notification center's delegate, set that delegate before
+`FirebaseMessaging.setup()`: Firebase keeps it and hands it every notification that is not
+a push.
 
 ### Android
 

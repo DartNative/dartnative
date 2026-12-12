@@ -33,8 +33,10 @@ dependencies:
   # dartnative_skia: ^1.0.0   # GPU canvas, about 9 MB on iPhone; two steps, see docs/skia.md
 ```
 
-- [ ] Remove `flutter:` sdk dependency and `flutter_test:` (and delete the
-      scaffold `test/widget_test.dart`).
+- [ ] Remove `flutter:` sdk dependency and `flutter_test:`. Port widget
+      tests to `package:dartnative/testing.dart` with `test: ^1.25.0` in
+      `dev_dependencies` (docs/testing.md); delete the scaffold
+      `test/widget_test.dart`.
 - [ ] Remove packages that reach into Flutter's renderer or web layer —
       they cannot work: `go_router` (use `Navigator` + `registerRoutes`),
       anything importing `RenderObject`/`flutter_web_plugins`.
@@ -50,6 +52,8 @@ dependencies:
       | `flutter_secure_storage` | `dartnative_secure_storage` |
       | `hive` / cache stores | `dartnative_hive` |
       | `path_provider` | `dartnative_path_provider` |
+      | `icloud_storage` | `dartnative_icloud` |
+      | `googleapis` (Drive files) | `dartnative_google_drive`, with the access token from `dartnative_social_sign_in` `^1.1.0` |
       | `video_player` | `dartnative_video_player` |
       | `audioplayers` / `just_audio` | `dartnative_audio` |
       | `camera` | `dartnative_camera` |

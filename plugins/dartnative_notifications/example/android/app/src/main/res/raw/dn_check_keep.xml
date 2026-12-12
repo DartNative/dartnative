@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A build that shrinks resources keeps the check's tones: they are named
+     only by text, in the channels the check makes. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/dn_check_tone_high,@raw/dn_check_tone_low"/>

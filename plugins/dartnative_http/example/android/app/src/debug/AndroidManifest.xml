@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Plain HTTP to the device's own address, for lib/upload_check.dart. -->
+    <application android:networkSecurityConfig="@xml/network_security_config"/>
 </manifest>

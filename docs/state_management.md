@@ -1,11 +1,11 @@
-# dartnative — State Management
+# State Management
 
 DartNative ships a reactive state model built around four public types. That is the whole public surface.
 
-1. **`Signal<T>`** — a writable reactive value.
-2. **`Computed<T>`** — a read-only derived value that recomputes when its inputs change.
-3. **`effect(fn)`** — a non-widget side-effect that re-runs whenever any signal it reads changes.
-4. **`Provided<T>`** — a thin `InheritedWidget` wrapper that hands a fixed value down a subtree, read with `Provided.of<T>(context)`.
+1. **`Signal<T>`**: a writable reactive value.
+2. **`Computed<T>`**: a read-only derived value that recomputes when its inputs change.
+3. **`effect(fn)`**: a non-widget side-effect that re-runs whenever any signal it reads changes.
+4. **`Provided<T>`**: a thin `InheritedWidget` wrapper that hands a fixed value down a subtree, read with `Provided.of<T>(context)`.
 
 Signals and Computed values connect to the widget tree through a single extension: `.watch(context)` subscribes the calling widget and rebuilds it on change. The same extension works on any existing `ChangeNotifier` / `ValueNotifier`, so existing app classes keep working without modification.
 
@@ -22,15 +22,15 @@ Widget build(BuildContext context) {
   return Text(online ? 'online' : 'offline');
 }
 
-// Update (from anywhere — widget, service, callback, timer, stream listener)
+// Update (from anywhere: widget, service, callback, timer, stream listener)
 isOnline.value = false;
 ```
 
 No scope. No registry. No ref. No consumer base class. No notifier base class.
 
-State objects are plain Dart values that you reference however your app already references them: top-level `final`, repository singleton, DI container, constructor injection — all of them work, because there is no framework container that owns them.
+State objects are plain Dart values that you reference however your app already references them: top-level `final`, repository singleton, DI container, constructor injection. All of them work, because there is no framework container that owns them.
 
-Prefer a different approach? That's fine: any pure-Dart package works out of the box — for example [`get_it`](https://pub.dev/packages/get_it), [`bloc`](https://pub.dev/packages/bloc), or [`solidart`](https://pub.dev/packages/solidart).
+Prefer a different approach? That's fine: any pure-Dart package works out of the box, for example [`get_it`](https://pub.dev/packages/get_it), [`bloc`](https://pub.dev/packages/bloc), [`riverpod`](https://pub.dev/packages/riverpod) or [`solidart`](https://pub.dev/packages/solidart). Also check [dartpub.dev](https://dartpub.dev) for DartNative plugins, for example [`flutterbloc_kit`](https://dartpub.dev/plugins/flutterbloc_kit), [`riverpod_kit`](https://dartpub.dev/plugins/riverpod_kit) and [`provider_scope`](https://dartpub.dev/plugins/provider_scope).
 
 ---
 
@@ -43,7 +43,7 @@ The things developers actually need in real apps are:
 3. Update state from anywhere.
 4. Hand a per-subtree value down without prop-drilling (e.g. "this tile's chatroom", "this row's item").
 
-Everything else — scopes, refs, families, providers, consumer base classes — exists to solve problems that come from a specific library's design choices, not from the apps themselves. Dropping those concepts leaves:
+Everything else, such as scopes, refs, families, providers and consumer base classes, exists to solve problems that come from a specific library's design choices, not from the apps themselves. Dropping those concepts leaves:
 
 - one type to learn (`Signal<T>`)
 - one extension to learn (`.watch(context)`)
@@ -75,7 +75,9 @@ counter.update((c) => c + 1);      // functional update
 
 ### `Computed<T>`
 
-A read-only derived value. Recomputes only when one of its inputs changes.
+A read-only derived value. It runs the first time it is read, and again only
+when it is read after one of its inputs changed, once however many changed. A
+computed value nothing reads costs nothing.
 
 ```dart
 final user            = signal<User?>(null);
@@ -112,7 +114,7 @@ Text(lang.locale.languageCode);
 
 The existing `ChangeNotifier` class is untouched. Only the widget-side subscription changes.
 
-### `effect(fn)` — non-widget side-effects
+### `effect(fn)`: non-widget side-effects
 
 For reactive work outside the widget tree (logging, persistence, syncing).
 
@@ -123,10 +125,22 @@ final stop = effect(() {
 // stop() to cancel.
 ```
 
+After a write, an effect runs once, when every value it reads is up to date,
+so it never sees one value updated and another not. Effects and listeners
+that depend on the same value run in the order they started listening, before
+the write returns. If an effect throws when it runs again, the error is
+reported and the other effects and listeners still run.
+
+The signals core follows the push-pull approach of
+[alien_signals](https://pub.dev/packages/alien_signals).
+
 ### Stateful lifecycle parity
 
 For `StatefulWidget`, dartnative supports Flutter's core lifecycle hooks:
 `initState()`, `didChangeDependencies()`, `didUpdateWidget()`, and `dispose()`.
+
+`dispose()` runs on the states below first, as in Flutter, so what a state
+owns, such as a controller, is still there when its children are disposed.
 
 `didChangeDependencies()` runs after `initState()` on first build, and runs
 again whenever an inherited dependency (for example `Provided<T>`) notifies.
@@ -135,7 +149,7 @@ again whenever an inherited dependency (for example `Provided<T>`) notifies.
 
 **1. You can update a signal from anywhere.**
 
-Signals don't need a `BuildContext` or a `Ref` to be written. Any code on the app isolate — widget callbacks, services, `Future` continuations, stream listeners, timers — can do `mySignal.value = ...`.
+Signals don't need a `BuildContext` or a `Ref` to be written. Any code on the app isolate can do `mySignal.value = ...`: widget callbacks, services, `Future` continuations, stream listeners, timers.
 
 ```dart
 // widget callback
@@ -149,7 +163,7 @@ class ConnectivityService {
 
 **2. To stay reactive, expose the `Signal<T>`, not its value.**
 
-A getter that returns the signal preserves reactivity. A getter that returns the unwrapped value breaks the subscription chain — the widget has nothing to watch.
+A getter that returns the signal preserves reactivity. A getter that returns the unwrapped value breaks the subscription chain, because the widget has nothing to watch.
 
 ```dart
 class AuthStore {
@@ -166,15 +180,15 @@ class AuthStore {
 }
 ```
 
-Stores and holders expose `Signal<T>` / `Computed<T>` fields. Unwrapping to `T` is what the **caller** does — inside `build` via `.watch(context)`.
+Stores and holders expose `Signal<T>` / `Computed<T>` fields. Unwrapping to `T` is what the **caller** does, inside `build` via `.watch(context)`.
 
 ---
 
 ## State Patterns
 
-The framework only ships the primitives above. The patterns below are how you use them — they are not new framework types.
+The framework only ships the primitives above. The patterns below are how you use them. They are not new framework types.
 
-### Pattern A — Top-level signal
+### Pattern A: Top-level signal
 
 For simple app-wide values.
 
@@ -190,9 +204,9 @@ final online = isOnline.watch(context);
 isOnline.value = false;
 ```
 
-### Pattern B — Plain class with signals (the "store" pattern)
+### Pattern B: Plain class with signals (the "store" pattern)
 
-For feature state with behavior. A regular Dart class — no base class required.
+For feature state with behavior. A regular Dart class, no base class required.
 
 ```dart
 class AuthStore {
@@ -235,7 +249,7 @@ In a service:
 AppRepository.auth.signOut();
 ```
 
-### Pattern C — Existing `ChangeNotifier`
+### Pattern C: Existing `ChangeNotifier`
 
 Keep the class. Just change how widgets subscribe.
 
@@ -250,17 +264,17 @@ class LanguageProvider extends ChangeNotifier {
   }
 }
 
-// in a widget — the only change vs Provider:
+// in a widget, the only change vs Provider:
 final lang = AppRepository.languageProvider..watch(context);
 Text(lang.locale.languageCode);
 
-// from a service — completely unchanged:
+// from a service, completely unchanged:
 AppRepository.languageProvider.setLocale(const Locale('it'));
 ```
 
-### Pattern D — Throttled / delayed UI rebuild
+### Pattern D: Throttled / delayed UI rebuild
 
-For cases where you want to decouple state mutation from rebuild timing — for example, letting a navigation animation finish before forcing a long list to rebuild.
+For cases where you want to decouple state mutation from rebuild timing, for example to let a navigation animation finish before forcing a long list to rebuild.
 
 Use a separate "rebuild tick" signal that the widget also watches:
 
@@ -345,7 +359,7 @@ class ChatRoomController {
 | Concern | How holders solve it |
 |---|---|
 | "How do I find all the state?" | Open the holder file. It lists every signal and store. |
-| "How do I access state from a service?" | `AppRepository.auth.signIn()` — direct, type-safe. |
+| "How do I access state from a service?" | `AppRepository.auth.signIn()` is direct and type-safe. |
 | "How do I rename a signal?" | IDE rename refactor across the workspace. |
 | "How do I see who uses this signal?" | "Find usages" on the holder field. |
 | "How do I swap state in tests?" | Replace the static with a test instance in `setUp`, or use constructor injection. |
@@ -364,15 +378,15 @@ The layering this convention produces, in a full project:
 
 ```
 lib/
-├── models/           # Pure Dart data classes — no framework imports
+├── models/           # Pure Dart data classes, no framework imports
 ├── api/              # Raw HTTP / external-service calls
-├── repositories/     # Data access — one class per domain (DB, sync)
-├── services/         # App orchestration — no UI dependencies
-├── state/            # UI-facing stores — signals, computed, actions
+├── repositories/     # Data access: one class per domain (DB, sync)
+├── services/         # App orchestration, no UI dependencies
+├── state/            # UI-facing stores: signals, computed, actions
 │   ├── app_repository.dart    # root holder: app-wide stores & signals
 │   ├── auth_store.dart        # one store per domain
 │   └── chat_state.dart        # feature holder
-├── screens/          # One file per route — widgets only, read state via .watch
+├── screens/          # One file per route: widgets only, read state via .watch
 ├── widgets/          # Shared widgets
 └── theme/            # Design tokens (colors, typography)
 ```
@@ -381,7 +395,7 @@ State flows one way through the layers: `screens/` watch stores in `state/`;
 stores call `services/` and `repositories/`; nothing below `state/` imports a
 widget.
 
-This is the structure we use in our own apps — a suggestion, not a rule. The
+This is the structure we use in our own apps. It is a suggestion, not a rule. The
 framework has no opinion about your folders: shape the project however works
 for you.
 
@@ -391,7 +405,7 @@ for you.
 
 Stated up front so you know before you start:
 
-- **No scoped overrides on `Signal<T>` itself.** Signals are global reactive values; they have no per-subtree variant. The per-subtree DI need is covered by `Provided<T>` (see below) — nothing to integrate, it ships with the framework.
+- **No scoped overrides on `Signal<T>` itself.** Signals are global reactive values; they have no per-subtree variant. The per-subtree DI need is covered by `Provided<T>` (see below), which ships with the framework, so there is nothing to integrate.
 - **No families.** The replacement is a `Map<Key, Signal<T>>` or a method on a store that returns the right signal.
 - **No code generation.**
 - **No autodispose.** Stores own their signals and dispose them in `dispose()`, which the host (singleton, controller, route) already handles.
@@ -400,15 +414,15 @@ Tests construct stores directly and inject them via constructor or by swapping t
 
 ---
 
-## Per-subtree Values — `Provided<T>`
+## Per-subtree Values: `Provided<T>`
 
-Some patterns need one value per subtree — for example, in a chat app, each chat tile in a list gets its own chatroom, each row its own message. This is per-subtree dependency injection, not reactive global state. dartnative covers it with `Provided<T>`.
+Some patterns need one value per subtree. For example, in a chat app, each chat tile in a list gets its own chatroom, each row its own message. This is per-subtree dependency injection, not reactive global state. dartnative covers it with `Provided<T>`.
 
 ```dart
 // Wrap a subtree with a value specific to that instance:
 Provided<Chatroom>(value: room, child: const ChatTile())
 
-// Read from any descendant — no constructor parameter needed:
+// Read from any descendant, with no constructor parameter needed:
 final room = Provided.of<Chatroom>(context);
 ```
 
@@ -463,7 +477,7 @@ The migration is mechanical. Every ported file gets smaller, not larger.
 ### Porting a `ChangeNotifier` + Provider widget
 
 ```dart
-// BEFORE — Provider
+// BEFORE: Provider
 class ThemeProvider extends ChangeNotifier {
   ThemeMode _mode = ThemeMode.system;
   ThemeMode get mode => _mode;
@@ -488,12 +502,12 @@ class ThemeToggle extends StatelessWidget {
 ```
 
 ```dart
-// AFTER — dartnative  (ThemeProvider class is UNCHANGED)
+// AFTER: dartnative  (ThemeProvider class is UNCHANGED)
 class AppRepository {
   static final theme = ThemeProvider();
 }
 
-// No root wrapper needed — delete ChangeNotifierProvider
+// No root wrapper needed, so delete ChangeNotifierProvider
 
 class ThemeToggle extends StatelessWidget {
   @override
@@ -511,7 +525,7 @@ class ThemeToggle extends StatelessWidget {
 ### Porting a Riverpod `StateNotifier` / `Notifier`
 
 ```dart
-// BEFORE — Riverpod
+// BEFORE: Riverpod
 class CounterNotifier extends StateNotifier<int> {
   CounterNotifier() : super(0);
   void increment() => state++;
@@ -533,7 +547,7 @@ class CounterWidget extends ConsumerWidget {
 ```
 
 ```dart
-// AFTER — dartnative
+// AFTER: dartnative
 class CounterStore {
   final count = signal<int>(0);
   void increment() => count.value++;
@@ -559,7 +573,7 @@ class CounterWidget extends StatelessWidget {   // ← plain StatelessWidget
 ### Porting a Riverpod `AsyncNotifier`
 
 ```dart
-// BEFORE — Riverpod 2.x
+// BEFORE: Riverpod 2.x
 class UserNotifier extends AsyncNotifier<User?> {
   @override
   Future<User?> build() async => null;
@@ -583,7 +597,7 @@ asyncUser.when(
 ```
 
 ```dart
-// AFTER — dartnative
+// AFTER: dartnative
 class AuthStore {
   final user      = signal<User?>(null);
   final isLoading = signal<bool>(false);
@@ -614,10 +628,10 @@ return Text(user?.name ?? 'guest');
 
 ### Porting `ValueListenableBuilder` / `TextEditingController`
 
-For new dartnative code, use the idiomatic `.watch(context)` extension on the notifier — it subscribes the widget and rebuilds it on change without any builder nesting:
+For new dartnative code, use the idiomatic `.watch(context)` extension on the notifier. It subscribes the widget and rebuilds it on change without any builder nesting:
 
 ```dart
-// Idiomatic dartnative — call watch once at the top of build()
+// Idiomatic dartnative: call watch once at the top of build()
 Widget _buildSearchField() {
   _searchController.watch(context);   // subscribe; rebuilds on every keystroke
 
@@ -634,10 +648,10 @@ Widget _buildSearchField() {
 
 This is preferred because it removes one level of indirection (`builder` parameter), keeps the dependent widget code flat alongside the rest of `build`, and is consistent with how `Signal<T>` is watched.
 
-`ValueListenableBuilder<T>` is also a fully supported `StatefulWidget` in dartnative — **no migration required**. Code using it ports unchanged:
+`ValueListenableBuilder<T>` is also a fully supported `StatefulWidget` in dartnative, with **no migration required**. Code using it ports unchanged:
 
 ```dart
-// Works as-is in dartnative — no changes needed
+// Works as-is in dartnative, no changes needed
 ValueListenableBuilder<TextEditingValue>(
   valueListenable: _searchController,
   builder: (_, value, __) {
@@ -651,7 +665,7 @@ ValueListenableBuilder<TextEditingValue>(
 )
 ```
 
-The `addListener` / `setState` pattern is equally replaceable — if you have:
+The `addListener` / `setState` pattern is equally replaceable. If you have:
 
 ```dart
 // initState
@@ -671,15 +685,15 @@ Replace by removing `addListener`, removing `_onSearchChanged`, and calling `_se
 
 The [`playground/`](../playground/) app includes two state screens:
 
-**State — Basics** ([`/state-basics`](../playground/lib/screens/state_basics_demo.dart)):
-`Signal<int>` counter, `Computed<String>` label, `Signal<bool>` toggle, and a `ChangeNotifier` bridge — all in `StatelessWidget`s with no `setState`. An `effect()` logs every counter change to the console.
+**State: Basics** ([`/state-basics`](../playground/lib/screens/state_basics_demo.dart)):
+`Signal<int>` counter, `Computed<String>` label, `Signal<bool>` toggle, and a `ChangeNotifier` bridge, all in `StatelessWidget`s with no `setState`. An `effect()` logs every counter change to the console.
 
-**State — Store + Provided** ([`/state-store`](../playground/lib/screens/state_store_demo.dart)):
+**State: Store + Provided** ([`/state-store`](../playground/lib/screens/state_store_demo.dart)):
 `TaskStore` (Pattern B) with `signal` + `computed` fields and actions. Two separate store instances, each wrapped in `Provided<TaskStore>`, showing per-subtree DI with `Provided.of<TaskStore>(context)`.
 
-For a guided walkthrough — `setState`, then `signal` + `watch`, then
-`Provided<T>` subtree values — build the [state tutorial](../tutorials/state/),
-a complete runnable app.
+For a guided walkthrough, build the [state tutorial](../tutorials/state/),
+a complete runnable app. It goes from `setState` to `signal` + `watch`, then to
+`Provided<T>` subtree values.
 
 ---
 
@@ -689,10 +703,10 @@ a complete runnable app.
 Create a writable reactive value.
 
 ### `Signal<T>.value`
-Read or write the current value. Setting a new value (that differs by `==`) notifies all listeners.
+Read or write the current value. Setting a new value (that differs by `==`) runs the listeners and effects that depend on it, once each, before the setter returns.
 
 ### `Signal<T>.update(T Function(T) fn)`
-Functional update — equivalent to `value = fn(value)`.
+Functional update, equivalent to `value = fn(value)`.
 
 ### `Signal<T>.addListener(VoidCallback)` / `removeListener`
 Manual listener management for non-widget code.
@@ -701,13 +715,13 @@ Manual listener management for non-widget code.
 Release all listeners. Call in `dispose()` if the signal is instance-scoped.
 
 ### `computed<T>(T Function() fn) → Computed<T>`
-Create a read-only derived value that recomputes when any signal read in `fn` changes.
+Create a read-only derived value. `fn` runs on the first read, and again only when the value is read after something `fn` reads changed.
 
 ### `Computed<T>.dispose()`
 Release input subscriptions and all listeners.
 
 ### `effect(void Function() fn) → VoidCallback`
-Run `fn` immediately and re-run it on every signal change it reads. Returns a cancel callback.
+Run `fn` now, and again once after each write that changes a value it reads. Returns a cancel callback.
 
 ### `Signal<T>.watch(BuildContext context) → T`
 ### `Computed<T>.watch(BuildContext context) → T`
@@ -730,12 +744,12 @@ true. This is what `Provided.of` uses.
 ### `context.getInheritedWidgetOfExactType<T>() → T?`
 The same lookup without the dependency: this context does **not** rebuild
 when the widget changes. Use it when you want the value as it stands right
-now — the read half of a provider's `read` / `watch` pair — and the
+now, which is the read half of a provider's `read` / `watch` pair. Use the
 depending call when you want to be told that it moved. Both return `null`
 when no ancestor of that type exists.
 
-One limit to know: the context handed to an **item builder** — the
-`itemBuilder` of a list or grid — sits outside the element tree, so both
+One limit to know: the context handed to an **item builder** (the
+`itemBuilder` of a list or grid) sits outside the element tree, so both
 lookups return `null` there even when an ancestor does exist. Read the
 value from inside the item's own widget instead, where the context is a
 real one.

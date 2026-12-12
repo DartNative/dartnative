@@ -62,5 +62,9 @@
 			</array>
 		</dict>
 	</dict>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save compressed media to your photo library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>The plugin's check counts the pictures and videos it saved.</string>
 </dict>
 </plist>

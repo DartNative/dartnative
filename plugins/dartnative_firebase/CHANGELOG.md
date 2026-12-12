@@ -1,3 +1,13 @@
+## 1.0.3
+
+- On iOS, the plugin keeps the push notifications and passes every other
+  notification on to dartnative_notifications, or to your own handler set up
+  before it, instead of taking them all.
+- On iOS, the plugin prints nothing unless the framework's verbose log is on,
+  and never a token or a notification's content.
+- On iOS, the hook that hands the device token to Firebase is installed once,
+  however often setup runs.
+
 ## 1.0.2
 
 - On Android, a background message that arrives while the app is running is

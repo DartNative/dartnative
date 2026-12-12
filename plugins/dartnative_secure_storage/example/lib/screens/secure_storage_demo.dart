@@ -7,6 +7,8 @@ library;
 import 'package:dartnative/dartnative.dart';
 import 'package:dartnative_secure_storage/dartnative_secure_storage.dart';
 
+import 'options_check.dart';
+
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 class SecureStorageDemo extends StatefulWidget {
@@ -54,6 +56,24 @@ class _SecureStoragePanelState extends State<_SecureStoragePanel> {
   final SecureStorage _secure = const SecureStorage();
   String _log = '';
   int _tokenIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // `dn run --dart-define=SECURE_STORAGE_CHECK=true` runs the check at
+    // launch, for a run nobody is tapping.
+    if (const bool.fromEnvironment('SECURE_STORAGE_CHECK')) _checkOptions();
+  }
+
+  /// Checks `IOSOptions` against the real Keychain (iOS).
+  Future<void> _checkOptions() async {
+    final lines = await runOptionsCheck();
+    for (final line in lines) {
+      dnLog('[SecureStorageCheck] $line');
+    }
+    if (!mounted) return;
+    setState(() => _log = '${lines.reversed.join('\n')}\n$_log');
+  }
 
   void _appendLog(String msg) {
     dnLog('[SecureStorageDemo] $msg');
@@ -141,6 +161,11 @@ class _SecureStoragePanelState extends State<_SecureStoragePanel> {
           label: 'Clear all',
           hint: 'removes every key written by this app',
           onTap: _deleteAll,
+        ),
+        _Action(
+          label: 'Check the store',
+          hint: 'the options on iOS, and failures on both, against the real store',
+          onTap: _checkOptions,
         ),
       ],
     );

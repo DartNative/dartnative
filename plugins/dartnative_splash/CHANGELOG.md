@@ -1,3 +1,8 @@
+## 1.0.3
+
+- For DartNative 1.10.1 and later, which come with Dart 3.12.2:
+  `dn run-tool dartnative_splash:setup` runs on them.
+
 ## 1.0.2
 
 - On iOS, the launch logo no longer stays in memory for the life of the app.
