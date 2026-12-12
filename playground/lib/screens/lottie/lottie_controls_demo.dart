@@ -108,11 +108,15 @@ class _DemoBodyState extends State<_DemoBody> {
           ),
 
           // ── Player ──────────────────────────────────────────────────────
+          // Keyed by asset so picking Boat Loader / Twitter Heart remounts
+          // the native Lottie view. Without a key the same element stays
+          // mounted and keeps the first animation's composition.
           Container(
             width: double.infinity,
             height: 240,
             color: kTileBg,
             child: Lottie(
+              key: ValueKey(anim.asset),
               asset: anim.asset,
               loop: _loop,
               autoplay: true,

@@ -37,7 +37,6 @@ class MorphingIconDemo extends StatefulWidget {
 class _MorphingIconDemoState extends State<MorphingIconDemo>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  double _slider = 0.0;
   bool _autoPlaying = false;
 
   // Note: no WidgetsBindingObserver needed. The framework's Ticker
@@ -51,9 +50,7 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
-    )..addListener(() {
-        setState(() => _slider = _controller.value);
-      });
+    );
   }
 
   @override
@@ -113,17 +110,23 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
 
             _Stage(
               height: stageHeight,
-              child: Row(
-                children: [
-                  CustomPaint(
-                    size: Size(halfWidth, stageHeight),
-                    painter: _SquareToCirclePainter(t: _slider),
-                  ),
-                  CustomPaint(
-                    size: Size(halfWidth, stageHeight),
-                    painter: _PlayStopPainter(t: _slider),
-                  ),
-                ],
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  final t = _controller.value;
+                  return Row(
+                    children: [
+                      CustomPaint(
+                        size: Size(halfWidth, stageHeight),
+                        painter: _SquareToCirclePainter(t: t),
+                      ),
+                      CustomPaint(
+                        size: Size(halfWidth, stageHeight),
+                        painter: _PlayStopPainter(t: t),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
 
@@ -143,12 +146,15 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
                       // time the leading digit count changes.
                       SizedBox(
                         width: 110,
-                        child: Text(
-                          'Morph: ${(_slider * 100).toStringAsFixed(0)}%',
-                          style: TextStyle(
-                            color: kTextPrimary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                        child: AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, child) => Text(
+                            'Morph: ${(_controller.value * 100).toStringAsFixed(0)}%',
+                            style: TextStyle(
+                              color: kTextPrimary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -177,15 +183,18 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Slider(
-                    value: _slider,
-                    min: 0,
-                    max: 1,
-                    activeColor: const Color(0xFF0A84FF),
-                    inactiveColor: kChipBg,
-                    onChanged: _autoPlaying
-                        ? null
-                        : (v) => setState(() => _slider = v),
+                  AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, child) => Slider(
+                      value: _controller.value,
+                      min: 0,
+                      max: 1,
+                      activeColor: const Color(0xFF0A84FF),
+                      inactiveColor: kChipBg,
+                      onChanged: _autoPlaying
+                          ? null
+                          : (v) => _controller.value = v,
+                    ),
                   ),
                 ],
               ),

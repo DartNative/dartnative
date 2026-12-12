@@ -131,14 +131,12 @@ class _CustomPaintDemoState extends State<CustomPaintDemo>
       vsync: this,
       duration: const Duration(milliseconds: 5000),
     )
-      ..addListener(() => setState(() {}))
       ..repeat();
     // Per-letter color wave — one full hue rotation per loop.
     _rainbowCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 4000),
     )
-      ..addListener(() => setState(() {}))
       ..repeat();
   }
 
@@ -581,12 +579,15 @@ class _CustomPaintDemoState extends State<CustomPaintDemo>
             const SizedBox(height: 10),
             _Stage(
               height: 110,
-              child: CustomPaint(
-                size: Size(canvasWidth, 110),
-                painter: _TypewriterPainter(
-                  text: _typewriterText,
-                  // 1.4 × value: reaches full reveal at t≈0.71 then dwells.
-                  progress: (_typewriterCtrl.value * 1.4).clamp(0.0, 1.0),
+              child: AnimatedBuilder(
+                animation: _typewriterCtrl,
+                builder: (context, child) => CustomPaint(
+                  size: Size(canvasWidth, 110),
+                  painter: _TypewriterPainter(
+                    text: _typewriterText,
+                    // 1.4 × value: reaches full reveal at t≈0.71 then dwells.
+                    progress: (_typewriterCtrl.value * 1.4).clamp(0.0, 1.0),
+                  ),
                 ),
               ),
             ),
@@ -604,11 +605,14 @@ class _CustomPaintDemoState extends State<CustomPaintDemo>
             const SizedBox(height: 10),
             _Stage(
               height: 110,
-              child: CustomPaint(
-                size: Size(canvasWidth, 110),
-                painter: _PerLetterColorPainter(
-                  text: _rainbowText,
-                  phase: _rainbowCtrl.value,
+              child: AnimatedBuilder(
+                animation: _rainbowCtrl,
+                builder: (context, child) => CustomPaint(
+                  size: Size(canvasWidth, 110),
+                  painter: _PerLetterColorPainter(
+                    text: _rainbowText,
+                    phase: _rainbowCtrl.value,
+                  ),
                 ),
               ),
             ),

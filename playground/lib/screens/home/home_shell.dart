@@ -67,6 +67,16 @@ class _PlaygroundHomeState extends State<PlaygroundHome> {
   // The global is already restored (main awaits restorePlaygroundTheme).
   bool _dark = playgroundPalette.brightness == Brightness.dark;
 
+  // Persisted tab widgets: each tab and row subscribes to PlaygroundTheme.of,
+  // so neither tab switches nor theme flips need to recreate the tab list.
+  late final List<Widget> _tabs = <Widget>[
+    ShowcaseTab(),
+    WidgetsTab(),
+    GraphicsTab(),
+    MediaTab(),
+    SystemTab(),
+  ];
+
   PlaygroundPalette get _palette => _dark ? kDarkPalette : kLightPalette;
 
   @override
@@ -236,16 +246,7 @@ class _PlaygroundHomeState extends State<PlaygroundHome> {
   @override
   Widget build(BuildContext context) {
     final t = _palette;
-    // Tabs are created per build (NOT const) so a theme flip re-runs their
-    // build — const instances would be identical() across rebuilds and the
-    // reconciler would skip them, leaving stale colors.
-    final tabs = <Widget>[
-      ShowcaseTab(),
-      WidgetsTab(),
-      GraphicsTab(),
-      MediaTab(),
-      SystemTab(),
-    ];
+    final tabs = _tabs;
     return PlaygroundTheme(
       palette: t,
       child: Scaffold(

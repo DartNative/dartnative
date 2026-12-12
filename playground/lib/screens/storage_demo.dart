@@ -133,6 +133,7 @@ class _PreferencesPanel extends StatefulWidget {
 class _PreferencesPanelState extends State<_PreferencesPanel> {
   SharedPreferences? _prefs;
   String _log = '';
+  Future<SharedPreferences?>? _prefsInitFuture;
 
   void _appendLog(String msg) {
     dnLog('[StorageDemo/Prefs] $msg');
@@ -142,24 +143,43 @@ class _PreferencesPanelState extends State<_PreferencesPanel> {
   @override
   void initState() {
     super.initState();
-    _init();
+    _ensureReady();
   }
 
-  Future<void> _init() async {
+  /// Opens prefs once. Taps that arrive while the open is in flight wait
+  /// for it, and a failed open can be retried on the next tap.
+  Future<SharedPreferences?> _ensureReady() async {
+    final cached = _prefs;
+    if (cached != null) return cached;
+    final inFlight = _prefsInitFuture;
+    if (inFlight != null) return inFlight;
+
+    final future = _openPrefs();
+    _prefsInitFuture = future;
     try {
-      _prefs = await SharedPreferences.getInstance();
+      return await future;
+    } finally {
+      if (identical(_prefsInitFuture, future)) {
+        _prefsInitFuture = null;
+      }
+    }
+  }
+
+  Future<SharedPreferences?> _openPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _prefs = prefs;
       _appendLog('Ready — drop-in shared_preferences over FFI.');
+      return prefs;
     } catch (e, st) {
       _appendLog('[init] ERROR: $e\n$st');
+      return null;
     }
   }
 
   Future<void> _save() async {
-    final prefs = _prefs;
-    if (prefs == null) {
-      _appendLog('Not ready — getInstance() failed (see above).');
-      return;
-    }
+    final prefs = _prefs ?? await _ensureReady();
+    if (prefs == null) return;
     try {
       final count = (prefs.getInt('tap_count') ?? 0) + 1;
       await prefs.setInt('tap_count', count);
@@ -172,11 +192,8 @@ class _PreferencesPanelState extends State<_PreferencesPanel> {
   }
 
   Future<void> _read() async {
-    final prefs = _prefs;
-    if (prefs == null) {
-      _appendLog('Not ready — getInstance() failed (see above).');
-      return;
-    }
+    final prefs = _prefs ?? await _ensureReady();
+    if (prefs == null) return;
     try {
       // Show the raw nullable values: a missing key reads back as `(unset)`,
       // not a defaulted 0/false/empty — so `Clear all` is visibly effective.
@@ -191,8 +208,10 @@ class _PreferencesPanelState extends State<_PreferencesPanel> {
   }
 
   Future<void> _clear() async {
+    final prefs = _prefs ?? await _ensureReady();
+    if (prefs == null) return;
     try {
-      await _prefs?.clear();
+      await prefs.clear();
       _appendLog('Cleared — all values removed from the platform store.');
     } catch (e, st) {
       _appendLog('[clear] ERROR: $e\n$st');
@@ -347,7 +366,7 @@ class _HivePanel extends StatefulWidget {
 class _HivePanelState extends State<_HivePanel> {
   Box<dynamic>? _box;
   String _log = '';
-  bool _initStarted = false;
+  Future<Box<dynamic>?>? _boxOpenFuture;
 
   void _appendLog(String msg) {
     dnLog('[StorageDemo/Hive] $msg');
@@ -357,32 +376,49 @@ class _HivePanelState extends State<_HivePanel> {
   @override
   void initState() {
     super.initState();
-    _openBox();
+    _ensureBoxOpen();
   }
 
-  Future<void> _openBox() async {
-    if (_initStarted) return;
-    _initStarted = true;
+  /// Opens the box once. Taps that arrive while the open is in flight wait
+  /// for it, and a failed open can be retried on the next tap.
+  Future<Box<dynamic>?> _ensureBoxOpen() async {
+    final cached = _box;
+    if (cached != null) return cached;
+    final inFlight = _boxOpenFuture;
+    if (inFlight != null) return inFlight;
+
+    final future = _openBox();
+    _boxOpenFuture = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_boxOpenFuture, future)) {
+        _boxOpenFuture = null;
+      }
+    }
+  }
+
+  Future<Box<dynamic>?> _openBox() async {
     try {
       Hive.initDartNative(getApplicationDocumentsDirectory(), subDir: 'hive');
-      _box = await Hive.openBox<dynamic>('demo');
-      final counter = _box?.get('tap_count') ?? 0;
+      final box = await Hive.openBox<dynamic>('demo');
+      _box = box;
+      final counter = box.get('tap_count') ?? 0;
       _appendLog(
         'Box opened from disk.\n'
         'Tap count from previous session: $counter\n'
         'Reads are now instant (Hive keeps everything in memory after open).',
       );
+      return box;
     } catch (e, st) {
       _appendLog('[open] ERROR: $e\n$st');
+      return null;
     }
   }
 
   Future<void> _increment() async {
-    final box = _box;
-    if (box == null) {
-      _appendLog('Still opening…');
-      return;
-    }
+    final box = _box ?? await _ensureBoxOpen();
+    if (box == null) return;
     final n = ((box.get('tap_count') as int?) ?? 0) + 1;
     await box.put('tap_count', n);
     _appendLog(
@@ -391,7 +427,7 @@ class _HivePanelState extends State<_HivePanel> {
   }
 
   Future<void> _writeJson() async {
-    final box = _box;
+    final box = _box ?? await _ensureBoxOpen();
     if (box == null) return;
     final profile = <String, Object>{
       'name': 'Alice',
@@ -404,7 +440,7 @@ class _HivePanelState extends State<_HivePanel> {
   }
 
   Future<void> _clear() async {
-    final box = _box;
+    final box = _box ?? await _ensureBoxOpen();
     if (box == null) return;
     await box.clear();
     _appendLog('Box cleared — all entries removed.');
