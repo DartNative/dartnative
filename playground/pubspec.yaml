@@ -42,7 +42,7 @@ dependencies:
   dartnative_supertonic_tts: ^1.0.4
   dartnative_onnxruntime: ^1.6.7
   # Lottie via Skottie (requires the skia `full` or `lottie` variant — see above).
-  dartnative_lottie: ^1.3.4
+  dartnative_lottie: ^1.3.5
   dartnative_splash: ^1.0.3
 
 dev_dependencies:

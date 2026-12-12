@@ -1,3 +1,9 @@
+## 1.3.5
+
+- On iPhone, a `Lottie` widget given another animation now always shows it.
+  Before, it kept the first one when both sat in the same deep folder or the
+  download cache, or when two JSON strings had the same name inside.
+
 ## 1.3.4
 
 - On iPhone, a list scrolls more smoothly while `RenderCache.raster`
