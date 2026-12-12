@@ -64,9 +64,15 @@ because the standard pattern does not protect workers.
 ### Firing through `DNCallbackFire` (Android)
 
 If your Kotlin calls `DNCallbackFire.fire*` instead of invoking a stored
-pointer yourself, you inherit the framework's hot-restart protection and need
-none of the pattern below. Three first-party plugins already work this way
-(`media_picker`, `permissions`, `webview`).
+pointer yourself, you inherit the framework's hot-restart protection. Three
+first-party plugins already work this way (`media_picker`, `permissions`,
+`webview`).
+
+That protection covers the restart and the session after it. An answer that
+can wait through two restarts in a row (a system dialog left open, a network
+request, anything held past a frame or a delay) still needs the restart
+counter: capture `DN_IsolateGen()` with the pointer and drop the call when it
+has changed, as in step 2 (Android) below.
 
 The pattern below is for plugins that hold their own pointer, such as a C
 callback, a Swift closure or a background thread. It also applies to iOS in
@@ -293,6 +299,11 @@ Everything else fits into that shape:
 - **One-shot results** (a "future" answered by native): same shape. Store a
   `Completer` in the handler map under the token, complete it on delivery,
   remove it.
+- **Timeouts**: a timeout completes the future and leaves the callback
+  alone. Native still holds its address and calls it when the answer comes,
+  however late. If your plugin makes one `NativeCallable` per request, close
+  it when the answer arrives, never at the timeout: a late answer that finds
+  it closed stops the app, in a release build too.
 
 This is the same pattern the official plugins run in production:
 `dartnative_video_player` (event + position streams), `dartnative_connectivity`
