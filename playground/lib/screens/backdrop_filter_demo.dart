@@ -59,11 +59,10 @@ class BackdropFilterDemo extends StatelessWidget {
         child: ListView(
           children: [
             SizedBox(
-              // Bar clearance is AUTOMATIC (extendBodyBehindAppBar +
-              // null-padding scrollable -> Scaffold applies safeTop+toolbar);
-              // keep only a small gap.
-              height: isIOS26 ? 8 : 12,
-            ),
+                // Bar clearance is AUTOMATIC (extendBodyBehindAppBar +
+                // null-padding scrollable -> Scaffold applies safeTop+toolbar);
+                // keep only a small gap.
+                height: isIOS26 ? 8 : 12),
 
             // Each example owns its own State so dragging one slider never
             // rebuilds or re-snapshots the other filter on the main thread.
@@ -106,10 +105,8 @@ class _ImageFilteredSection extends StatefulWidget {
 class _ImageFilteredSectionState extends State<_ImageFilteredSection> {
   double _slider = 0.0;
   // Cache the photo widget so dragging the slider doesn't recreate Image.asset.
-  late final Widget _photo = Image.asset(
-    _kBackdropPhotoAsset,
-    fit: BoxFit.cover,
-  );
+  late final Widget _photo =
+      Image.asset(_kBackdropPhotoAsset, fit: BoxFit.cover);
 
   double get _sigma => _slider * _maxSigma;
 
@@ -128,7 +125,9 @@ class _ImageFilteredSectionState extends State<_ImageFilteredSection> {
         _Stage(
           child: Stack(
             children: [
-              Positioned.fill(child: _photo),
+              Positioned.fill(
+                child: _photo,
+              ),
               Positioned.fill(
                 child: Center(
                   child: ImageFiltered(
@@ -171,10 +170,8 @@ class _BackdropFilterSection extends StatefulWidget {
 
 class _BackdropFilterSectionState extends State<_BackdropFilterSection> {
   double _slider = 0.0;
-  late final Widget _photo = Image.asset(
-    _kBackdropPhotoAsset,
-    fit: BoxFit.cover,
-  );
+  late final Widget _photo =
+      Image.asset(_kBackdropPhotoAsset, fit: BoxFit.cover);
 
   double get _sigma => _slider * _maxSigma;
 
@@ -193,7 +190,9 @@ class _BackdropFilterSectionState extends State<_BackdropFilterSection> {
         _Stage(
           child: Stack(
             children: [
-              Positioned.fill(child: _photo),
+              Positioned.fill(
+                child: _photo,
+              ),
               Positioned.fill(
                 child: Center(
                   child: ClipOval(

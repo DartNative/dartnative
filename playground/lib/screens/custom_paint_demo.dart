@@ -130,12 +130,14 @@ class _CustomPaintDemoState extends State<CustomPaintDemo>
     _typewriterCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 5000),
-    )..repeat();
+    )
+      ..repeat();
     // Per-letter color wave — one full hue rotation per loop.
     _rainbowCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 4000),
-    )..repeat();
+    )
+      ..repeat();
   }
 
   @override
