@@ -190,6 +190,14 @@ half4 main(float2 fragCoord) {
 }
 ''';
 
+/// Shared phase clock for the merging-ball painters. Time is wall-clock
+/// seconds since this library loaded, so a rebuilt painter continues the
+/// same sine phase instead of jumping back to the start pose.
+final DateTime _kMergeEpoch = DateTime.now();
+
+double _mergeTimeSeconds() =>
+    DateTime.now().difference(_kMergeEpoch).inMicroseconds / 1000000.0;
+
 class LiquidGlassShaderPainter extends CustomPainter {
   final SkiaImage? image;
 
@@ -198,9 +206,6 @@ class LiquidGlassShaderPainter extends CustomPainter {
   // Compiled once — reused across all frames.
   RuntimeEffect? _effect;
   bool _effectCompiled = false;
-
-  // Monotonically-increasing time in seconds (updated each paint call).
-  double _time = 0.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -227,7 +232,7 @@ class LiquidGlassShaderPainter extends CustomPainter {
     final imageShader = img.asShader();
     try {
       final shader = effect.makeShaderWithChildren(
-        [_time, w, h, img.width.toDouble(), img.height.toDouble()],
+        [_mergeTimeSeconds(), w, h, img.width.toDouble(), img.height.toDouble()],
         [imageShader],
       );
       canvas.drawPaint(Paint()..shader = shader);
@@ -235,8 +240,6 @@ class LiquidGlassShaderPainter extends CustomPainter {
     } finally {
       imageShader.dispose();
     }
-
-    _time += 1.0 / 60.0;
   }
 
   @override
@@ -257,8 +260,6 @@ class LiquidGlassShaderPainter extends CustomPainter {
 ///   5. colorBurn rect:  makes the blurred interior solid black
 ///   6. screen rect:     overlays a radial gradient for colour
 class GooeyBlobPainter extends CustomPainter {
-  double _time = 0.0;
-
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -280,7 +281,7 @@ class GooeyBlobPainter extends CustomPainter {
     // Two black circles that slowly oscillate left/right.
     const baseRadius1 = 70.0;
     const baseRadius2 = 55.0;
-    final offset = math.sin(_time * 1.2) * 28.0;
+    final offset = math.sin(_mergeTimeSeconds() * 1.2) * 28.0;
     final circlePaint = Paint()..color = const Color(0xFF000000);
     canvas.drawCircle(
       Offset(w / 2 - 48 - offset, h / 2),
@@ -322,8 +323,6 @@ class GooeyBlobPainter extends CustomPainter {
         ..blendMode = BlendMode.screen,
     );
     gradient.dispose();
-
-    _time += 1.0 / 60.0;
   }
 
   @override
@@ -344,10 +343,13 @@ class _CanvasDemoState extends State<CanvasDemo> {
 
   SkiaImage? _bgImage;
 
-  // Persist ALL painters across rebuilds so their animation clocks aren't reset
-  // when `_bgImage` loads or any ancestor rebuilds.
+  // Held on state so a parent rebuild does not construct a new painter.
+  // The merge phase comes from _mergeTimeSeconds, and keeping the instance
+  // also preserves the compiled RuntimeEffect.
   final _gooeyPainter = GooeyBlobPainter();
   LiquidGlassShaderPainter? _glassPainter;
+
+  // Persist painter across rebuilds so _time isn't reset by setState.
   final _dissolvePainter = TextParticleEffect(text: 'SKIA');
 
   @override
@@ -425,11 +427,10 @@ class _CanvasDemoState extends State<CanvasDemo> {
         child: ListView(
           children: [
             SizedBox(
-              // Bar clearance is AUTOMATIC (extendBodyBehindAppBar +
-              // null-padding scrollable -> Scaffold applies safeTop+toolbar);
-              // keep only a small gap.
-              height: isIOS26 ? 8 : 24,
-            ),
+                // Bar clearance is AUTOMATIC (extendBodyBehindAppBar +
+                // null-padding scrollable -> Scaffold applies safeTop+toolbar);
+                // keep only a small gap.
+                height: isIOS26 ? 8 : 24),
 
             // ── Section header ──────────────────────────────────────────────
             Padding(
@@ -449,13 +450,13 @@ class _CanvasDemoState extends State<CanvasDemo> {
               child: Text(
                 Platform.isAndroid
                     ? 'CanvasSurface embeds a Skia Graphite Vulkan SurfaceView '
-                          'inside the native view hierarchy. The CustomPainter '
-                          'runs in the main Dart isolate over dart:ffi — no '
-                          'separate engine, no secondary isolate.'
+                        'inside the native view hierarchy. The CustomPainter '
+                        'runs in the main Dart isolate over dart:ffi — no '
+                        'separate engine, no secondary isolate.'
                     : 'CanvasSurface embeds a Skia Graphite CAMetalLayer inside '
-                          'the UIKit hierarchy. The CustomPainter runs in the '
-                          'main Dart isolate over dart:ffi — no separate '
-                          'engine, no secondary isolate.',
+                        'the UIKit hierarchy. The CustomPainter runs in the '
+                        'main Dart isolate over dart:ffi — no separate '
+                        'engine, no secondary isolate.',
                 style: TextStyle(color: kTextSecondary, fontSize: 15),
               ),
             ),
@@ -558,13 +559,13 @@ class _CanvasDemoState extends State<CanvasDemo> {
               child: Text(
                 Platform.isAndroid
                     ? 'Tier 1 widgets (Opacity + Container) map to native '
-                          'View/RenderNode — zero Skia overhead. State changes '
-                          'drive HWUI property updates natively. Tier 1 and '
-                          'Tier 2 composite on the same GPU pass.'
+                        'View/RenderNode — zero Skia overhead. State changes '
+                        'drive HWUI property updates natively. Tier 1 and '
+                        'Tier 2 composite on the same GPU pass.'
                     : 'Tier 1 widgets (Opacity + Container) map to native '
-                          'UIView/CALayer — zero Skia overhead. State changes '
-                          'drive Core Animation property updates natively. Tier '
-                          '1 and Tier 2 composite on the same GPU pass.',
+                        'UIView/CALayer — zero Skia overhead. State changes '
+                        'drive Core Animation property updates natively. Tier '
+                        '1 and Tier 2 composite on the same GPU pass.',
                 style: TextStyle(color: kTextSecondary, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
@@ -595,16 +596,12 @@ class _CanvasDemoState extends State<CanvasDemo> {
               label: 'Binary (bare tier)',
               value: Platform.isAndroid ? '4.2 MB arm64' : '7.8 MB arm64',
             ),
-            const _InfoRow(
-              label: 'Frame driver',
-              value: 'Display vsync (up to 120 Hz)',
-            ),
+            const _InfoRow(label: 'Frame driver', value: 'Display vsync (up to 120 Hz)'),
             const _InfoRow(label: 'Isolate', value: 'Main (no secondary)'),
             _InfoRow(
               label: 'Tier 1 renderer',
-              value: Platform.isAndroid
-                  ? 'HWUI (RenderNode)'
-                  : 'Core Animation',
+              value:
+                  Platform.isAndroid ? 'HWUI (RenderNode)' : 'Core Animation',
             ),
             _InfoRow(
               label: 'Tier 1 cost',
@@ -639,7 +636,12 @@ class _CoreAnimationBoxState extends State<_CoreAnimationBox> {
   @override
   void initState() {
     super.initState();
+    // Toggle the Core Animation widgets every 1.6 s so observers can see
+    // UIKit's implicit animations running alongside the Skia surface.
     _timer = Timer.periodic(const Duration(milliseconds: 1600), (_) {
+      // Dart timers keep firing in background; each toggle animates and pays
+      // a full relayout. Skip while backgrounded (checked per tick — cheaper
+      // than observer wiring for a demo).
       if (!WidgetsBinding.instance.isForeground) return;
       setState(() {
         _visible = !_visible;

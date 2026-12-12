@@ -155,12 +155,7 @@ class _ImageFilteredSectionState extends State<_ImageFilteredSection> {
           label: 'Blur sigma',
           value: _slider,
           sigma: _sigma,
-          onChanged: (v) {
-            // Quantize to 0.5-sigma increments (60 steps across 0..30) so
-            // sub-pixel drag jitter doesn't flood CIGaussianBlur snapshots.
-            final q = (v * 60).round() / 60;
-            if (q != _slider) setState(() => _slider = q);
-          },
+          onChanged: (v) => setState(() => _slider = v),
         ),
       ],
     );
@@ -233,10 +228,7 @@ class _BackdropFilterSectionState extends State<_BackdropFilterSection> {
           label: 'Blur sigma',
           value: _slider,
           sigma: _sigma,
-          onChanged: (v) {
-            final q = (v * 60).round() / 60;
-            if (q != _slider) setState(() => _slider = q);
-          },
+          onChanged: (v) => setState(() => _slider = v),
         ),
       ],
     );

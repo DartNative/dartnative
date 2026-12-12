@@ -97,9 +97,7 @@ class MediaTab extends StatelessWidget {
             onTap: (ctx) => Navigator.push(
               ctx,
               PageRoute(
-                builder: (_) => const HlsDemo(),
-                settings: '/video-hls',
-              ),
+                  builder: (_) => const HlsDemo(), settings: '/video-hls'),
             ),
           ),
           const SectionHeader('CAMERA'),
@@ -111,9 +109,7 @@ class MediaTab extends StatelessWidget {
             onTap: (ctx) => Navigator.push(
               ctx,
               PageRoute(
-                builder: (_) => const CameraDemo(),
-                settings: '/camera',
-              ),
+                  builder: (_) => const CameraDemo(), settings: '/camera'),
             ),
           ),
           const SectionHeader('AUDIO'),

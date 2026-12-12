@@ -37,7 +37,6 @@ class MorphingIconDemo extends StatefulWidget {
 class _MorphingIconDemoState extends State<MorphingIconDemo>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  final ValueNotifier<double> _progress = ValueNotifier<double>(0.0);
   bool _autoPlaying = false;
 
   // Note: no WidgetsBindingObserver needed. The framework's Ticker
@@ -48,19 +47,15 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
   @override
   void initState() {
     super.initState();
-    _controller =
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 800),
-        )..addListener(() {
-          _progress.value = _controller.value;
-        });
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
   }
 
   @override
   void dispose() {
     _controller.dispose();
-    _progress.dispose();
     super.dispose();
   }
 
@@ -100,11 +95,10 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
         child: ListView(
           children: [
             SizedBox(
-              // Bar clearance is AUTOMATIC (extendBodyBehindAppBar +
-              // null-padding scrollable -> Scaffold applies safeTop+toolbar);
-              // keep only a small gap.
-              height: isIOS26 ? 8 : 12,
-            ),
+                // Bar clearance is AUTOMATIC (extendBodyBehindAppBar +
+                // null-padding scrollable -> Scaffold applies safeTop+toolbar);
+                // keep only a small gap.
+                height: isIOS26 ? 8 : 12),
 
             const _SectionTitle('Path interpolation via CustomPaint'),
             const _SectionBody(
@@ -117,9 +111,9 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
             _Stage(
               height: stageHeight,
               child: AnimatedBuilder(
-                animation: _progress,
-                builder: (_, _) {
-                  final t = _progress.value;
+                animation: _controller,
+                builder: (context, child) {
+                  final t = _controller.value;
                   return Row(
                     children: [
                       CustomPaint(
@@ -153,9 +147,9 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
                       SizedBox(
                         width: 110,
                         child: AnimatedBuilder(
-                          animation: _progress,
-                          builder: (_, _) => Text(
-                            'Morph: ${(_progress.value * 100).toStringAsFixed(0)}%',
+                          animation: _controller,
+                          builder: (context, child) => Text(
+                            'Morph: ${(_controller.value * 100).toStringAsFixed(0)}%',
                             style: TextStyle(
                               color: kTextPrimary,
                               fontSize: 13,
@@ -169,9 +163,7 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
                         onTap: _toggleAutoplay,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 6,
-                          ),
+                              horizontal: 14, vertical: 6),
                           decoration: BoxDecoration(
                             color: _autoPlaying
                                 ? const Color(0xFFFF453A)
@@ -192,16 +184,16 @@ class _MorphingIconDemoState extends State<MorphingIconDemo>
                   ),
                   const SizedBox(height: 12),
                   AnimatedBuilder(
-                    animation: _progress,
-                    builder: (_, _) => Slider(
-                      value: _progress.value,
+                    animation: _controller,
+                    builder: (context, child) => Slider(
+                      value: _controller.value,
                       min: 0,
                       max: 1,
                       activeColor: const Color(0xFF0A84FF),
                       inactiveColor: kChipBg,
                       onChanged: _autoPlaying
                           ? null
-                          : (v) => _progress.value = v,
+                          : (v) => _controller.value = v,
                     ),
                   ),
                 ],

@@ -34,9 +34,7 @@ class GraphicsTab extends StatelessWidget {
             onTap: (ctx) => Navigator.push(
               ctx,
               PageRoute(
-                builder: (_) => const CanvasDemo(),
-                settings: '/canvas',
-              ),
+                  builder: (_) => const CanvasDemo(), settings: '/canvas'),
             ),
           ),
           DemoRow(
