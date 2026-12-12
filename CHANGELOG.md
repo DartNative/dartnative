@@ -3,6 +3,62 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## Hot restart fixes on Android, and fixes in the Firebase, video player and audio plugins
+
+1.13.1 (2026-12-12)
+
+This release fixes a potential crash on Android when you hot restart several
+times in a row. The Firebase, video player and audio plugins come with fixes of their
+own: a hot restart no longer closes the app while Firebase is still
+answering a request, a video no longer fails to start after many restarts in
+a row, and on iOS a screen that starts its music as it opens slides in at
+once.
+
+**How to update.** Run `dn upgrade`. DartNative 1.13.1 runs on the same
+engine and the same Dart as 1.13.0, so the upgrade is quick; it comes with
+Dart 3.12.2. `dn downgrade` takes you back to 1.13.0, and
+`dn use <release>` switches to any release that `dn releases` lists. For
+the plugin fixes, raise `dartnative_firebase` to `^1.0.4`,
+`dartnative_video_player` to `^1.4.1` and `dartnative_audio` to `^1.1.1`
+in your pubspec, or run `dn pub upgrade`.
+
+**Code push.** After you update, the fixes you send reach only apps
+released with 1.13.1. Make a new release of your app before you send fixes.
+To send a fix to an app you released with 1.13.0, run `dn use 1.13.0`
+first; `dn` tells you when you forget.
+
+### Fixes
+
+- Fix a potential crash on Android when you hot restart several times in a
+  row.
+
+### Plugins
+
+- **`dartnative_firebase` 1.0.4.** A hot restart while Firebase is still
+  getting the token, asking for the notification permission, subscribing to
+  a topic or checking for unsent crash reports no longer closes the app, on
+  iOS and Android. A `getToken()` that times out no longer closes the app
+  when the token arrives later, in release builds too. On Android, a new
+  token, a message or a notification tap during a hot restart no longer
+  closes the app, and listeners you set up before `runApp` keep working
+  after one.
+- **`dartnative_video_player` 1.4.1.** On Android, a video no longer fails
+  to start after you hot restart several times in a row.
+- **`dartnative_audio` 1.1.1.** On iOS, starting a track no longer holds up
+  the screen: the file loads in the background, so a screen that starts
+  its music as it opens slides in at once and the sound follows a moment
+  later. Lock screen artwork from a bundled picture loads in the background
+  too, and a hot restart while a track loads no longer closes the app.
+
+### For plugin authors
+
+- The [guide to calling Dart from native code](https://dartnative.com/docs/plugins/async-callbacks)
+  now says how to handle an answer that can wait through two hot restarts,
+  and why a timeout must never close a callback that native code still
+  holds.
+
+---
+
 ## Faster state management, hooks for packages like watch_it, enhanced audio and video player plugins, and bug fixes
 
 1.13.0 (2026-12-12)
