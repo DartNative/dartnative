@@ -3,6 +3,82 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## Faster state management, hooks for packages like watch_it, enhanced audio and video player plugins, and bug fixes
+
+1.13.0 (2026-12-12)
+
+Signals are much faster in this release, 4 to 16 times, with a new core
+built on the push-pull approach of
+[alien_signals](https://pub.dev/packages/alien_signals), and an effect that
+reads two values derived from the same signal runs once per change (#129).
+Plugins can now keep state for each widget that calls them, the hook a
+package like watch_it needs. `dartnative_audio` shows your tracks on the
+lock screen and in the media notification, `dartnative_video_player` gains
+an `initialize()` you can wait for, and a picture in a button keeps its own
+colours (#128).
+
+**How to update.** Run `dn upgrade`. DartNative 1.13.0 runs on the same
+engine and the same Dart as 1.12.0, so the upgrade is quick; it comes with
+Dart 3.12.2. `dn downgrade` takes you back to 1.12.0, and
+`dn use <release>` switches to any release that `dn releases` lists. For
+the new plugin versions, raise `dartnative_audio` to `^1.1.0` and
+`dartnative_video_player` to `^1.4.0` in your pubspec.
+
+**Code push.** After you update, the fixes you send reach only apps
+released with 1.13.0. Make a new release of your app before you send fixes.
+To send a fix to an app you released with 1.12.0, run `dn use 1.12.0`
+first; `dn` tells you when you forget.
+
+### New
+
+- **Faster signals.** Signals are 4 to 16 times faster, and much faster
+  when many widgets watch one value. The new core follows the push-pull
+  approach of [alien_signals](https://pub.dev/packages/alien_signals).
+  Thanks to its maintainer, who reported #129 and pointed us to it.
+- **State for each widget, for plugins.** A package whose functions are
+  called inside `build`, such as watch_it, can keep state for the widget
+  that calls them and dispose of it when that widget goes away. The
+  [plugin guide](https://dartnative.com/docs/plugins/development#15-state-that-lives-with-a-widget)
+  shows how.
+
+### Plugins
+
+- **`dartnative_audio` 1.1.0.** Your tracks can show on the lock screen,
+  in Control Center and in the media notification, with play, pause, the
+  scrubber, next and previous. Call `setNowPlaying` with the title, artist
+  and artwork, and listen to `remoteCommands` for the presses. The README
+  has the few lines of setup.
+- **`dartnative_video_player` 1.4.0.** `initialize()` returns a future
+  that completes when the video is ready, so an app that opens on a video
+  can wait for it during its splash screen. On iOS, the first video screen
+  opens without a pause, other apps' music keeps playing until your video
+  starts, and coming back from Picture in Picture no longer shows a black
+  screen.
+- With both plugins in one app, they share the lock screen: the player
+  shown last answers its buttons.
+
+### Reported issues
+
+- A picture in a button keeps its own colours when you set
+  `foregroundColor`; `iconColor` is what tints it. (#128)
+- An effect or a computed value that reads two values derived from the
+  same signal runs once per change, with both up to date. (#129)
+
+### What you may notice in an existing app
+
+- A one-colour logo in a button that was tinted by `foregroundColor` now
+  shows in its own colours; add `iconColor` to keep it tinted.
+- An effect runs once per change, not once for each value that changed.
+- A computed value runs when it is first read, not when it is created.
+- An error thrown by an effect is reported, and no longer stops the other
+  effects or reaches the code that wrote the value.
+- On iOS, a screen opens faster the first time after the app starts.
+- With `dartnative_video_player` 1.4.0, a video that cannot be opened also
+  fails the future `initialize()` returns. A call that does not wait for
+  it reports the error as unhandled.
+
+---
+
 ## Compressor, notifications, Firebase updates, and button icon colours
 
 1.12.0 (2026-12-09)
