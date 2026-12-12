@@ -1,3 +1,14 @@
+## 1.1.1
+
+- On iOS, starting a track no longer holds up the screen. Loading the file
+  and turning the app's audio on happen in the background, so a screen that
+  starts its music as it opens slides in at once; the sound follows a moment
+  later.
+- On iOS, the lock screen artwork from a bundled picture loads in the
+  background too.
+- On iOS, a hot restart while a track loads, ends or answers a lock screen
+  button no longer closes the app.
+
 ## 1.1.0
 
 - Your tracks can now show on the lock screen, in Control Center and in the

@@ -26,7 +26,7 @@ media3 / AudioTrack / AudioRecord on Android). Write it once; it runs on both.
 
 ```yaml
 dependencies:
-  dartnative_audio: ^1.1.0   # from dartpub.dev
+  dartnative_audio: ^1.1.1   # from dartpub.dev
 ```
 
 ```bash

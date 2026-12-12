@@ -1,3 +1,15 @@
+## 1.0.4
+
+- A hot restart while Firebase is still working on a request (the token, the
+  notification permission, a topic, the unsent crash reports) no longer
+  closes the app, on iOS and Android.
+- On Android, a new token, a message or a notification tap that arrives
+  during a hot restart no longer closes the app.
+- `getToken()` that times out no longer closes the app when the token
+  arrives later.
+- On Android, listeners set up before `runApp` keep working after a hot
+  restart.
+
 ## 1.0.3
 
 - On iOS, the plugin keeps the push notifications and passes every other

@@ -63,7 +63,7 @@ the pre-cache demo is in the plugin's example.
 
 ```yaml
 dependencies:
-  dartnative_video_player: ^1.4.0   # from dartpub.dev
+  dartnative_video_player: ^1.4.1   # from dartpub.dev
 ```
 
 ```bash

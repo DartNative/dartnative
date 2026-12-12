@@ -68,7 +68,7 @@ one stays focused on push + crash.
 
 ```yaml
 dependencies:
-  dartnative_firebase: ^1.0.3   # from dartpub.dev
+  dartnative_firebase: ^1.0.4   # from dartpub.dev
 ```
 
 ```bash

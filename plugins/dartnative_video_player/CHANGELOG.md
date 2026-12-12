@@ -1,3 +1,8 @@
+## 1.4.1
+
+- On Android, videos keep playing after several hot restarts in a row: the
+  players of the ended session give back their video decoders at once.
+
 ## 1.4.0
 
 - `initialize()` returns a future that completes when the video is ready,
