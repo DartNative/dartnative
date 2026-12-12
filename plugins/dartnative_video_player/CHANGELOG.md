@@ -1,3 +1,25 @@
+## 1.4.0
+
+- `initialize()` returns a future that completes when the video is ready,
+  as in Flutter's video player, so an app that opens on a video can wait
+  for it during its splash screen. A video that cannot be opened completes
+  it with a `VideoPlayerException`.
+- On iOS, the first video screen opened after the app starts no longer
+  pauses before it slides in.
+- On iOS, making a player no longer stops music playing in other apps:
+  the sound switches over when the video starts playing, as in Flutter's
+  video player. A player made ahead of its screen disturbs nothing.
+- On iOS, the lock screen's time for a looping video starts over with the
+  video, instead of stopping at the end.
+- On iOS, the video player shares the lock screen with dartnative_audio
+  1.1.0 and later: the player shown last answers its buttons.
+- On iOS, coming back from Picture in Picture through the floating
+  window no longer shows a black screen: the video flies back into its
+  place in the app.
+- On iOS, `pipStopped` comes as the video starts back into the app, so
+  what the app shows in the video's place during Picture in Picture no
+  longer flashes over the video as it lands.
+
 ## 1.3.3
 
 - Apps built with Xcode 26 build for iOS again. The iOS part of 1.3.2 was

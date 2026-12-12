@@ -1376,4 +1376,180 @@ should govern its placement.
 
 ---
 
+## 15. State that lives with a widget
+
+Some state packages give widgets functions to call inside `build` with no
+`context`: the function returns a value, and the widget rebuilds when that
+value changes. To do that, the package has to know which widget is building
+at that moment. It also has to remember things for that widget from one build
+to the next: which values it watches and in what order, a subscription, an
+object it created once.
+
+In Flutter, these packages get there by giving the widget an element of
+their own and overriding its `build()`. DartNative does not let packages
+replace its elements, so that approach does not carry over. Instead,
+`package:dartnative/plugin.dart` gives you two small pieces: a way to ask
+which widget is building right now, and a way to clean up when that widget
+is removed. With them, your package keeps state for each widget without a
+`context`, and apps call it exactly as they would in Flutter.
+
+If your package only needs a widget to rebuild when a value changes, you
+don't need any of this. The widget calls `.watch(context)` on a
+`ChangeNotifier`, a `ValueNotifier` or a signal
+([state_management.md](state_management.md)), and DartNative does the rest.
+
+### The two members
+
+- **`dnBuildingElement`** is the element whose widget is building right now,
+  or `null` outside a build. It is set only while the widget's own `build`
+  runs, never while its children build. It is `null` in `initState`,
+  `didChangeDependencies`, callbacks, timers and post-frame callbacks.
+- **`element.addUnmountCallback(callback)`** calls `callback` once, when the
+  element leaves the tree. A rebuild does not call it.
+
+Two members every `Element` already has complete the set:
+
+- **`element.addSubscription(teardown)`**: `teardown` runs when the
+  element's next build starts, or when it leaves the tree.
+- **`element.markDirty()`** asks for a rebuild on the next frame. After the
+  element has left the tree it does nothing, so a late notification is safe.
+
+### The pattern
+
+Keep each widget's state in an `Expando` keyed by its element. This one
+watches `ValueListenable`s; yours keeps whatever your package needs.
+
+```dart
+import 'package:dartnative/dartnative.dart';
+import 'package:dartnative/plugin.dart';
+
+final _states = Expando<_WidgetState>('my_package');
+
+/// What one widget keeps from build to build: the values it watches, in
+/// the order its build watches them.
+class _WidgetState {
+  _WidgetState(this.element);
+
+  final Element element;
+  bool newBuild = true;
+  int _next = 0;
+  final List<(Object, VoidCallback)> _watches = [];
+
+  void resetForNewBuild() => _next = 0;
+
+  T watch<T>(ValueListenable<T> listenable) {
+    final index = _next++;
+    if (index == _watches.length) {
+      void listener() => element.markDirty();
+      listenable.addListener(listener);
+      _watches.add((listenable, () => listenable.removeListener(listener)));
+    }
+    assert(identical(_watches[index].$1, listenable),
+        'watch calls must come in the same order on every build');
+    return listenable.value;
+  }
+
+  void dispose() {
+    for (final (_, cancel) in _watches) {
+      cancel();
+    }
+    _watches.clear();
+  }
+}
+
+_WidgetState _currentState(String caller) {
+  final element = dnBuildingElement;
+  assert(element != null,
+      '$caller can only be called inside a widget\'s build function');
+  var state = _states[element!];
+  if (state == null) {
+    final created = state = _WidgetState(element);
+    _states[element] = created;
+    // Disposed when the widget leaves the tree, even if its last build
+    // made no call.
+    element.addUnmountCallback(() {
+      _states[element] = null;
+      created.dispose();
+    });
+  }
+  if (state.newBuild) {
+    // The first call of this build: start counting from the top.
+    state.newBuild = false;
+    state.resetForNewBuild();
+    // Subscriptions are dropped when the next build of this widget
+    // starts: mark that build as new.
+    final s = state;
+    element.addSubscription(() => s.newBuild = true);
+  }
+  return state;
+}
+
+/// Called inside `build`, with no context: rebuilds the calling widget
+/// when [listenable] changes.
+T observe<T>(ValueListenable<T> listenable) =>
+    _currentState('observe').watch(listenable);
+```
+
+An app then writes:
+
+```dart
+class CounterText extends StatelessWidget {
+  const CounterText({super.key});
+
+  @override
+  Widget build(BuildContext context) => Text('${observe(counter)}');
+}
+```
+
+Why this works:
+
+- **Every rebuild** first runs the element's subscription teardowns, which
+  sets `newBuild`. The build's first call then starts counting from the top.
+- **A build that makes no call** leaves `newBuild` set, so the next build
+  that calls starts from the top too.
+- **The reset runs inside the build**, so it can look up an
+  `InheritedWidget` through the element.
+- **The state is disposed** when the widget leaves the tree, even if its
+  last build made no call.
+
+### The rules
+
+- Your functions work only during a build: not in `initState`, not in
+  `didChangeDependencies`, not in callbacks.
+- A widget makes the same calls in the same order on every build.
+- Any widget can call them, including a builder callback (`Builder`,
+  `ValueListenableBuilder`). The state then belongs to the builder's
+  widget, and only that widget rebuilds.
+- For a `StatefulWidget`, the unmount callback runs after `State.dispose`.
+
+### Porting a Flutter package
+
+- `package:flutter/foundation.dart` and `package:flutter/widgets.dart`
+  become `package:dartnative/dartnative.dart`. It has `ChangeNotifier`,
+  `ValueListenable`, `ValueNotifier`, `AsyncSnapshot` and
+  `WidgetsBinding.instance.addPostFrameCallback`.
+- `@protected`, `@mustCallSuper` and `@visibleForTesting` come from
+  `package:meta`.
+- Where the package reports an error with `FlutterError.reportError`,
+  report it with `Zone.current.handleUncaughtError(error, stack)`.
+- Tests import `package:dartnative/testing.dart` in place of
+  `flutter_test`.
+
+### Publishing
+
+As any plugin ([§13](#13-packaging-and-distribution)). A package that is
+pure Dart needs no ViewType and no native side.
+
+If your package already has a name on pub.dev, you can publish the
+DartNative version on dartpub.dev under the same name, so apps keep their
+dependency line and their imports. When a name is on both registries, `dn`
+takes dartpub.dev's package and says once that pub.dev has one too
+([getting_started.md, §3](getting_started.md#3-create-your-own-project)).
+An app whose lock file already records the pub.dev package keeps it until
+its developer changes it. Names on dartpub.dev go to whoever registers them
+first, so register yours, from your own repository, before you announce
+the port.
+
+---
+
 *For the full system diagram, see [architecture.md](architecture.md).*

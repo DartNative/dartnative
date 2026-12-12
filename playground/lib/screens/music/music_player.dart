@@ -41,6 +41,7 @@ class MusicPlayer {
   AudioPlayer? _player;
   StreamSubscription<AudioPlayerEventData>? _events;
   StreamSubscription<Duration>? _positions;
+  StreamSubscription<AudioRemoteCommand>? _commands;
 
   AudioPlayer _ensurePlayer() {
     final existing = _player;
@@ -64,6 +65,13 @@ class MusicPlayer {
       }
     });
     _positions = p.positionStream.listen((pos) => position.value = pos);
+    // The lock screen's play, pause and scrubber reach the screen through
+    // the events and the position stream; its skip buttons do what the
+    // player's own do.
+    _commands = p.remoteCommands.listen((c) {
+      if (c == AudioRemoteCommand.next) skipForward();
+      if (c == AudioRemoteCommand.previous) seek(Duration.zero);
+    });
     p.setVolume(_volume);
     _player = p;
     return p;
@@ -81,6 +89,14 @@ class MusicPlayer {
     position.value = Duration.zero;
     p.setAsset(kSampleTrack);
     p.play();
+    p.setNowPlaying(AudioNowPlayingInfo(
+      title: song.title,
+      artist: kAlbumArtist,
+      album: kAlbumTitle,
+      artworkAsset: kAlbumCover,
+      hasNext: true,
+      hasPrevious: true,
+    ));
   }
 
   /// Play/pause. With nothing loaded yet, which happens when the player is
@@ -151,8 +167,10 @@ class MusicPlayer {
   void release() {
     _events?.cancel();
     _positions?.cancel();
+    _commands?.cancel();
     _events = null;
     _positions = null;
+    _commands = null;
     _player?.dispose();
     _player = null;
     track.value = const TrackState();

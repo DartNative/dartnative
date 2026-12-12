@@ -275,7 +275,7 @@ FastGrid(
 
 | Widget | Status | Notes |
 |---|---|---|
-| `Scaffold` | ✅ | The body is laid out as in Flutter: content that does not take the width, such as a `Column` of texts and buttons, sits at the start of the screen, as wide as it is; wrap it in a `Center` to centre it. A list, a `Center`, a `Row` and a `Column` with `crossAxisAlignment: CrossAxisAlignment.stretch` fill the width. With a `floatingActionButton` the body takes the whole width. `backgroundColor` is the route's colour: on iOS 26 a push draws both screens as rounded cards over a backdrop painted with it, so a page colour painted deeper in the body than its root flashes the white default at the corners (a plain colour box at the body's root is read as the page). See [The screen's background belongs on the Scaffold](#the-screens-background-belongs-on-the-scaffold). `brightness` declares the screen's light/dark trait (inherited by the body, bottom bars and keyboards, by the bar's title and items over the screen, by the defaults computed in Dart such as a card's surface or a list item's subtitle, and by a sheet or dialog opened from the screen; `MediaQuery.of(context).platformBrightness` reports it under the scaffold; applies from the first build). Declare it on dark-styled screens: system effects like the iOS 26 scroll-edge fades render in the trait, so a dark-by-colors screen on a light-mode device gets white flashes without it. `bottomAccessory` is an any-widget strip above the bottom bar (iOS 26 tabbed pattern → native `UITabAccessory`, slides inline on minimize; composed elsewhere). See [Bottom accessory](#bottom-accessory-scaffoldbottomaccessory-ios-26). Without a colour the screen is the platform's own page: the system background on iPhone, white in light and black in dark, and the theme's surface on Android. `ios: ScaffoldIOSConfig(scrollEdgeEffectStyle: ScrollEdgeEffectStyle.soft)` sets how the content of the screen's lists and scroll views fades out under its bars on iOS 26 and later: `soft` is the look of iOS 26, `hard` a hard edge with a line, and the default, `automatic`, is the system's choice, which from iOS 27 is the hard edge under a bar with a title. It shows where content runs under a bar: a clear or frosted `AppBar` with `extendBodyBehindAppBar`, and the tab bar with `extendBody`. A screen without an `AppBar` shows no fade under the status bar on iOS 26, whatever the style, as an iOS 26 screen without a bar. On iOS 27, an app built with the iOS 27 SDK gets the system's fade under the status bar on every screen, and the style applies there too; an app built with the iOS 26 SDK gets none there, as any app. Ignored on Android. |
+| `Scaffold` | ✅ | The body is laid out as in Flutter: content that does not take the width, such as a `Column` of texts and buttons, sits at the start of the screen, as wide as it is; wrap it in a `Center` to centre it. A list, a `Center`, a `Row` and a `Column` with `crossAxisAlignment: CrossAxisAlignment.stretch` fill the width. With a `floatingActionButton` the body takes the whole width. `backgroundColor` is the route's colour: on iOS 26 a push draws both screens as rounded cards over a backdrop painted with it, so a page colour painted deeper in the body than its root flashes the white default at the corners (a plain colour box at the body's root is read as the page). See [The screen's background belongs on the Scaffold](#the-screens-background-belongs-on-the-scaffold). `brightness` declares the screen's light/dark trait (inherited by the body, bottom bars and keyboards, by the bar's title and items over the screen, by the defaults computed in Dart such as a card's surface or a list item's subtitle, and by a sheet or dialog opened from the screen; `MediaQuery.of(context).platformBrightness` reports it under the scaffold; applies from the first build). Declare it on dark-styled screens: system effects like the iOS 26 scroll-edge fades render in the trait, so a dark-by-colors screen on a light-mode device gets white flashes without it. `bottomAccessory` is an any-widget strip above the bottom bar (iOS 26 tabbed pattern → native `UITabAccessory`, slides inline on minimize; composed elsewhere). See [Bottom accessory](#bottom-accessory-scaffoldbottomaccessory-ios-26). Without a colour the screen is the platform's own page: the system background on iPhone, white in light and black in dark, and the theme's surface on Android. `ios: ScaffoldIOSConfig(scrollEdgeEffectStyle: ScrollEdgeEffectStyle.soft)` sets how the content of the screen's lists and scroll views fades out under its bars on iOS 26 and later. See [How content fades under the bars](#how-content-fades-under-the-bars-scrolledgeeffectstyle). Ignored on Android. |
 | `AppBar` | ✅ | `automaticallyImplyLeading` (default `true`) auto-shows back button when screen can pop. `leading`, `title`, and `actions` all accept **arbitrary widgets** (`actions` takes several, and each gets its own glass capsule on iOS 26). See [Custom widgets in AppBar.title and AppBar.actions](#custom-widgets-in-appbartitle-and-appbaractions). Title placement and spacing: [`centerTitle`](#appbarcentertitle) and [`titleSpacing`](#appbartitlespacing); trailing-group padding: [`actionsPadding`](#appbaractionspadding). Each has its own section below. `subtitle` renders a secondary line under the title. `largeTitle` renders a large title under the bar that **collapses natively on scroll** into the bar title (`largeTitleSize` picks the Android M3 variant: medium/large flexible). See [Large title & the see-through bar](#large-title--the-see-through-bar-ios-26). iOS 26 bar surfaces: a **translucent `backgroundColor`** (alpha < 1) = frosted glass (content faintly visible behind); **no `backgroundColor`** = a fully clear bar where content stays visible scrolling beneath, kept legible by the system scroll-edge blur ramp. On Android, **no `backgroundColor`** = the bar takes the screen's colour (`Scaffold.backgroundColor`) and a title and back arrow with no colour of their own turn white or black to stay readable against it. `searchBar` makes the bar region the search pill itself (the `SearchBar` row below). When it is set, `title` is skipped because the pill owns the region. `actionsGlassBackground: false` (iOS 26) removes the glass capsule behind a self-designed action widget (an avatar circle keeps just its circle). On iOS 26, a bar using only plain native features is hosted on the **system navigation bar** and its buttons **morph between screens**. See [Morphing bar buttons](#morphing-bar-buttons-ios-26-appbarios). `ios: AppBarIOSConfig(systemBar:)` selects the host explicitly. On Android the bar is Material's 64dp top app bar with a 22sp regular title; `toolbarHeight` still sets your own. `bottom` places a widget under the toolbar, a `TabBar` normally; it shares the bar's surface and the body starts below it. |
 | `BackButton` | ✅ | **Semantic back preset** for `AppBar.leading`. See the details below. `leading` also accepts any other widget (e.g. a `Button`), which replaces the auto back button |
 | `BarButtonItem` | ✅ | Convenience trailing action for `AppBar.actions`: text (`title`), SF Symbol (`icon`, iOS), font glyph (`fontIcon`, both platforms) or a widget of your own (`child`); iOS 26 Liquid Glass capsule via default `actionsGlassBackground`. With `menu: [MenuAction(...)]` the tap shows a **native anchored menu** (capsule→UIMenu morph on iOS 26; M3 popup on Android). See [Native menus on a bar action](#native-menus-on-a-bar-action-barbuttonitemmenu) |
@@ -643,11 +643,23 @@ smaller.
 
 `color:` fills the button and `foregroundColor:` colours its label.
 `iconColor:` colours the image (`imageAsset:`) or the `Icon` child apart
-from the label, as Flutter's `ButtonStyle.iconColor`. Without `iconColor:`
-the image takes `foregroundColor:`, and with neither an image keeps its
-own colours.
+from the label, as Flutter's `ButtonStyle.iconColor`.
+
+A picture in `imageAsset:` keeps its own colours unless you set
+`iconColor:`, so a multicoloured logo stays as it is beside a coloured
+label, as an `Image` does in a Flutter button. `iconColor:` tints the
+picture in one colour, for example a one-colour logo you want white. An
+`Icon` child and an SF Symbol name (iOS) are glyphs: without `iconColor:`
+they take `foregroundColor:`, as Flutter's icons do.
 
 ```dart
+Button(
+  title: 'Continue with Google',
+  imageAsset: 'assets/google.webp',                       // keeps its colours
+  foregroundColor: Theme.of(context).colorScheme.primary, // the label
+  onPressed: () {},
+)
+
 Button(
   title: 'Continue with Apple',
   imageAsset: 'assets/apple.png',
@@ -880,25 +892,28 @@ bar's composed title+subtitle block.
 
 The large title pairs naturally with the **see-through bar**. This is the
 much-requested look where your content stays visible scrolling beneath a
-fully transparent bar, kept readable by iOS 26's progressive blur ramp
-(the *scroll-edge effect*, which the framework attaches for you). The whole
-recipe is three choices, all defaults:
+fully transparent bar, kept readable by iOS 26's progressive blur
+(the *scroll-edge effect*, which the framework attaches for you). The
+recipe is four choices:
 
 ```dart
 Scaffold(
   extendBodyBehindAppBar: true,        // 1. content runs under the bar
+  ios: const ScaffoldIOSConfig(        // 2. the progressive blur on every iOS
+    scrollEdgeEffectStyle: ScrollEdgeEffectStyle.soft,
+  ),
   appBar: AppBar(
     title: Text('Chats'),              //    fades in as the large title collapses
     largeTitle: Text(
       'Chats',
       style: TextStyle(fontSize: 34, fontWeight: FontWeight.bold),
     ),
-    // 2. NO backgroundColor → a fully clear bar surface.
+    // 3. NO backgroundColor → a fully clear bar surface.
     //    (A translucent colour gives the frosted bar instead, with content only
     //    faintly visible. An opaque colour hides it completely.)
   ),
   body: ListView(
-    // 3. clear the bar + large-title band at the top, then scroll under it
+    // 4. clear the bar + large-title band at the top, then scroll under it
     padding: EdgeInsets.only(
       top: MediaQuery.paddingOf(context).top + 108,
     ),
@@ -917,12 +932,55 @@ readable. On iOS < 26 the `largeTitle` renders as a plain header above
 your body and the bar title stays always visible, so the same API falls back
 gracefully.
 
+Choice 2 is what keeps the blur. On iOS 26 the system's own choice is
+already the progressive blur, but from iOS 27, in an app built with the
+iOS 27 SDK, the system puts a hard edge under a bar with a title: a frosted
+band that cuts the content off. `ScrollEdgeEffectStyle.soft` asks for the
+progressive blur on every iOS version from 26. It also applies under the
+bottom bars, so a list running under the tab bar fades out there the same
+way. Android and iOS before 26 ignore it. Every style is explained in
+[How content fades under the bars](#how-content-fades-under-the-bars-scrolledgeeffectstyle)
+below.
+
 The two numbers in the padding: on iOS, `MediaQuery.paddingOf(context).top`
 is the status bar's inset (62 points on an iPhone with the Dynamic Island),
 and 108 is the bar plus the large-title band. Together they put the first
 row where a SwiftUI large-title screen puts it. Text on iOS keeps its point
 size under Dynamic Type, the large title included, so the same clearance
 holds at every text size.
+
+#### How content fades under the bars (`ScrollEdgeEffectStyle`)
+
+Where a list or scroll view runs under a bar on iOS 26 and later, the
+system changes the content at the bar's edge so the bar's title and
+buttons stay readable. `ScaffoldIOSConfig.scrollEdgeEffectStyle` picks how,
+for the whole screen, under the top bar and the bottom bars alike:
+
+```dart
+Scaffold(
+  ios: const ScaffoldIOSConfig(
+    scrollEdgeEffectStyle: ScrollEdgeEffectStyle.soft,
+  ),
+  ...
+)
+```
+
+| Value | What you see |
+|---|---|
+| `ScrollEdgeEffectStyle.automatic` (the default) | The system's choice. On iOS 26 it is the soft fade. From iOS 27, in an app built with the iOS 27 SDK, it is the hard edge under a bar with a title, and no fade under the tab bar. |
+| `ScrollEdgeEffectStyle.soft` | The content blurs and fades out little by little as it reaches the bar: the look of iOS 26, on every iOS version from 26. |
+| `ScrollEdgeEffectStyle.hard` | A frosted band behind the bar cuts the content off at a sharp edge. |
+
+The style shows only where content runs under a bar: under a clear or
+frosted `AppBar` with `extendBodyBehindAppBar: true`, and under the tab bar
+with `extendBody: true`. Without `extendBodyBehindAppBar` the body is laid
+out below the `AppBar`, nothing passes under it, and no style shows there.
+A screen without an `AppBar` has no fade under the status bar on iOS 26,
+whatever the style. On iOS 27, an app built with the iOS 27 SDK gets the
+system's fade under the status bar on every screen, and the style applies
+there too; an app built with the iOS 26 SDK gets none there. A `Scaffold`
+inside another one that sets no style of its own takes the outer one's.
+Android and iOS before 26 ignore the setting.
 
 ### The frosted (opaque glass) bar vs the see-through bar
 
@@ -953,8 +1011,9 @@ Two popular looks come from one setting, `AppBar.backgroundColor`, and they are
 
 - **See-through.** The bar has *no* surface at all: content stays fully
   visible scrolling beneath, and iOS 26's scroll-edge blur ramp provides
-  the legibility. Opt in by setting **no `backgroundColor`**. The full
-  recipe is in [Large title & the see-through bar](#large-title--the-see-through-bar-ios-26)
+  the legibility. Opt in by setting **no `backgroundColor`**, and keep the
+  blur from iOS 27 with `ScrollEdgeEffectStyle.soft`. The full recipe is in
+  [Large title & the see-through bar](#large-title--the-see-through-bar-ios-26)
   above (it pairs naturally with `largeTitle`, but works with any bar).
 
 Don't combine the two expectations: a translucent colour gives you the

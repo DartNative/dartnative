@@ -6,8 +6,9 @@
     <!-- AudioRecorder demo: microphone capture is a runtime permission too. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <!-- The TikTok-style feed keeps playing with the app hidden: the video
-         plugin's playback service posts the media notification. -->
+    <!-- The TikTok-style feed and the music demos keep playing with the
+         app hidden: the video and audio plugins' playback services post
+         the media notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
         <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
@@ -39,6 +40,14 @@
         android:icon="@mipmap/ic_launcher">
         <service
             android:name="com.dartnative.video_player.DNVideoPlaybackService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService"/>
+            </intent-filter>
+        </service>
+        <service
+            android:name="com.dartnative.audio.DNAudioPlaybackService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="true">
             <intent-filter>

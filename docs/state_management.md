@@ -75,7 +75,9 @@ counter.update((c) => c + 1);      // functional update
 
 ### `Computed<T>`
 
-A read-only derived value. Recomputes only when one of its inputs changes.
+A read-only derived value. It runs the first time it is read, and again only
+when it is read after one of its inputs changed, once however many changed. A
+computed value nothing reads costs nothing.
 
 ```dart
 final user            = signal<User?>(null);
@@ -122,6 +124,15 @@ final stop = effect(() {
 });
 // stop() to cancel.
 ```
+
+After a write, an effect runs once, when every value it reads is up to date,
+so it never sees one value updated and another not. Effects and listeners
+that depend on the same value run in the order they started listening, before
+the write returns. If an effect throws when it runs again, the error is
+reported and the other effects and listeners still run.
+
+The signals core follows the push-pull approach of
+[alien_signals](https://pub.dev/packages/alien_signals).
 
 ### Stateful lifecycle parity
 
@@ -692,7 +703,7 @@ a complete runnable app. It goes from `setState` to `signal` + `watch`, then to
 Create a writable reactive value.
 
 ### `Signal<T>.value`
-Read or write the current value. Setting a new value (that differs by `==`) notifies all listeners.
+Read or write the current value. Setting a new value (that differs by `==`) runs the listeners and effects that depend on it, once each, before the setter returns.
 
 ### `Signal<T>.update(T Function(T) fn)`
 Functional update, equivalent to `value = fn(value)`.
@@ -704,13 +715,13 @@ Manual listener management for non-widget code.
 Release all listeners. Call in `dispose()` if the signal is instance-scoped.
 
 ### `computed<T>(T Function() fn) → Computed<T>`
-Create a read-only derived value that recomputes when any signal read in `fn` changes.
+Create a read-only derived value. `fn` runs on the first read, and again only when the value is read after something `fn` reads changed.
 
 ### `Computed<T>.dispose()`
 Release input subscriptions and all listeners.
 
 ### `effect(void Function() fn) → VoidCallback`
-Run `fn` immediately and re-run it on every signal change it reads. Returns a cancel callback.
+Run `fn` now, and again once after each write that changes a value it reads. Returns a cancel callback.
 
 ### `Signal<T>.watch(BuildContext context) → T`
 ### `Computed<T>.watch(BuildContext context) → T`

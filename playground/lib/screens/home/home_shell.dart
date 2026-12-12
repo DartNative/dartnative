@@ -258,6 +258,12 @@ class _PlaygroundHomeState extends State<PlaygroundHome> {
         // their own top/bottom clearance via tabListTopGap/tabListBottomGap.
         // Pre-26 iOS and Android keep the solid bar above the body.
         extendBody: isIOS26,
+        // iOS 26: the lists fade out under the bars with the progressive
+        // blur (the soft scroll edge effect). From iOS 27 the system's own
+        // default under a bar with a title is a hard edge, so ask for it.
+        ios: const ScaffoldIOSConfig(
+          scrollEdgeEffectStyle: ScrollEdgeEffectStyle.soft,
+        ),
         drawer: _drawer(),
         drawerStyle: DrawerStyle.slideOver,
         // Open fires as the slide STARTS (shadow visible from frame one);
@@ -310,9 +316,9 @@ class _PlaygroundHomeState extends State<PlaygroundHome> {
               onPressed: _toggleTheme,
             ),
           ],
-          // iOS 26: glass bar — tab lists scroll behind it, faintly visible
-          // through the frost.
-          backgroundColor: isIOS26 ? t.barBgGlass : t.barBg,
+          // iOS 26: Apple's default bar, clear: the tab lists scroll under
+          // it and the soft scroll edge effect blurs them out beneath it.
+          backgroundColor: isIOS26 ? null : t.barBg,
         ),
         body: IndexedStack(index: _tab, children: tabs),
         bottomNavigationBar: BottomNavigationBar(

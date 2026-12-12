@@ -43,6 +43,65 @@ import 'tiktok_profile.dart';
 /// the band that opens below the tabs.
 const RefreshStyle feedRefreshStyle = RefreshStyle.pullOver;
 
+/// The player for the clip the feed opens on, started while the app
+/// launches by [prepareTikTokFeed]. The demo's first open takes it.
+VideoPlayerController? _launchPlayer;
+
+/// Starts the player for the clip the feed opens on, so the demo's first
+/// open finds its video ready. Call it while the app launches; nothing
+/// needs to wait for it. A video that cannot be opened is dropped, and the
+/// demo makes its own player when it opens.
+void prepareTikTokFeed() {
+  if (_launchPlayer != null) return;
+  final player = _controllerFor(kClips.first);
+  _launchPlayer = player;
+  late final StreamSubscription<VideoEvent> sub;
+  sub = player.events.listen((e) {
+    if (e.type != VideoEventType.initialized &&
+        e.type != VideoEventType.error) {
+      return;
+    }
+    sub.cancel();
+    if (e.type == VideoEventType.error && identical(_launchPlayer, player)) {
+      _launchPlayer = null;
+      player.dispose();
+    }
+  });
+  player.initialize();
+}
+
+/// The player started at launch, handed over once, when it plays [clip].
+VideoPlayerController? _takeLaunchPlayer(TikTokClip clip) {
+  final player = _launchPlayer;
+  if (player == null || clip.url != kClips.first.url) return null;
+  _launchPlayer = null;
+  return player;
+}
+
+/// A configured player for [clip], not yet initialized.
+VideoPlayerController _controllerFor(TikTokClip clip) {
+  final controller = VideoPlayerController(
+    dataSource: VideoDataSource.network(
+      clip.url,
+      cacheConfig: VideoCacheConfig(
+        useCache: true,
+        preCacheSize: FeedTuning.preCacheBytes,
+        maxCacheSize: FeedTuning.maxDiskCacheBytes,
+        key: clip.url,
+      ),
+      videoExtension: 'mp4',
+      bufferingConfig: VideoBufferingConfig.feed,
+    ),
+    autoPlay: false,
+    autoDispose: false,
+    // The audio goes on with the screen locked.
+    allowBackgroundPlayback: true,
+  );
+  controller.setHintAspectRatio(clip.aspectRatio);
+  controller.setFit(BoxFit.cover);
+  return controller;
+}
+
 class TikTokDemo extends StatefulWidget {
   const TikTokDemo({super.key});
 
@@ -510,34 +569,38 @@ class _TikTokDemoState extends State<TikTokDemo> with WidgetsBindingObserver {
   }
 
   void _create(int index) {
-    final controller = _controllerFor(_clipAt(index));
+    final clip = _clipAt(index);
+    // The first open takes the player started while the app launched.
+    final launched = index == 0 ? _takeLaunchPlayer(clip) : null;
+    final controller = launched ?? _controllerFor(clip);
     _attachEvents(index, controller);
     _controllers[index] = controller;
-    controller.initialize();
+    if (launched == null) {
+      controller.initialize();
+    } else if (launched.isInitialized) {
+      // Ready before the screen listened, so its ready event has gone by.
+      Future.microtask(() {
+        if (mounted && identical(_controllers[index], launched)) {
+          _onReady(index, launched);
+        }
+      });
+    }
   }
 
-  /// A configured player for [clip], not yet initialized.
-  VideoPlayerController _controllerFor(TikTokClip clip) {
-    final controller = VideoPlayerController(
-      dataSource: VideoDataSource.network(
-        clip.url,
-        cacheConfig: VideoCacheConfig(
-          useCache: true,
-          preCacheSize: FeedTuning.preCacheBytes,
-          maxCacheSize: FeedTuning.maxDiskCacheBytes,
-          key: clip.url,
-        ),
-        videoExtension: 'mp4',
-        bufferingConfig: VideoBufferingConfig.feed,
-      ),
-      autoPlay: false,
-      autoDispose: false,
-      // The audio goes on with the screen locked.
-      allowBackgroundPlayback: true,
-    );
-    controller.setHintAspectRatio(clip.aspectRatio);
+  /// A player's video is ready: it loops, the page on screen plays, and
+  /// that page's player goes on the lock screen.
+  void _onReady(int index, VideoPlayerController controller) {
+    controller.setLooping(true);
     controller.setFit(BoxFit.cover);
-    return controller;
+    if (index == _activeRow &&
+        !_userPaused.contains(index) &&
+        _tab == 0 &&
+        _outerPage == 0) {
+      controller.play();
+    }
+    setState(() {});
+    if (index == _activeRow) _attachMedia();
+    _syncAutoPip();
   }
 
   void _attachEvents(int index, VideoPlayerController controller) {
@@ -545,17 +608,7 @@ class _TikTokDemoState extends State<TikTokDemo> with WidgetsBindingObserver {
       if (!mounted) return;
       switch (e.type) {
         case VideoEventType.initialized:
-          controller.setLooping(true);
-          controller.setFit(BoxFit.cover);
-          if (index == _activeRow &&
-              !_userPaused.contains(index) &&
-              _tab == 0 &&
-              _outerPage == 0) {
-            controller.play();
-          }
-          setState(() {});
-          if (index == _activeRow) _attachMedia();
-          _syncAutoPip();
+          _onReady(index, controller);
         case VideoEventType.pipStarted:
           setState(() => _pipActive = true);
         case VideoEventType.pipStopped:

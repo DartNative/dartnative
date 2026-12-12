@@ -172,9 +172,6 @@ in a background isolate with no setup.
 
 No native setup required (iOS 13+).
 
-RSA is not available on iOS yet: an RSA call there throws an `UnsupportedError`. AES, PBKDF2
-and the digests work on both platforms.
-
 ### Android
 
 No native setup required (Android API 26+ / Android 8).

@@ -26,10 +26,10 @@ dependencies:
   dartnative_notifications: ^1.2.0
   dartnative_media_picker: ^1.1.2
   # ── Media tab plugins ─────────────────────────────────────────────────────
-  dartnative_video_player: ^1.3.3
+  dartnative_video_player: ^1.4.0
   # The TikTok-style feed's share sheet.
   dartnative_share: ^1.0.4
-  dartnative_audio: ^1.0.3
+  dartnative_audio: ^1.1.0
   dartnative_permissions: ^1.0.2
   dartnative_camera: ^1.1.0
   # Camera example extras: shutter/rec sound cues, photo aspect-crop, video thumb,

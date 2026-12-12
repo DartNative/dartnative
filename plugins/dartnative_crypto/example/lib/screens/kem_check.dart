@@ -275,27 +275,3 @@ List<String> runKemCheck() {
   lines.add('$passed passed, $failed failed');
   return lines;
 }
-
-/// What RSA does on this platform: it works on Android, and on iOS every
-/// call throws an [UnsupportedError] until RSA is written for iOS.
-Future<List<String>> runRsaCheck({required bool isIOS}) async {
-  try {
-    final pair = await RSA.generate(2048);
-    final sealed = await RSA.encryptPKCS1v15('hello', pair.publicKey);
-    final clear = await RSA.decryptPKCS1v15(sealed, pair.privateKey);
-    return [
-      isIOS
-          ? 'FAIL RSA: expected an UnsupportedError on iOS, and it worked'
-          : '${clear == 'hello' ? 'PASS' : 'FAIL'} RSA: a 2048-bit pair '
-              'encrypts and decrypts (PKCS1v15)',
-    ];
-  } on UnsupportedError catch (e) {
-    return [
-      isIOS
-          ? 'PASS RSA: on iOS a call throws UnsupportedError (${e.message})'
-          : 'FAIL RSA: UnsupportedError on Android (${e.message})',
-    ];
-  } on Object catch (e) {
-    return ['FAIL RSA: threw $e'];
-  }
-}

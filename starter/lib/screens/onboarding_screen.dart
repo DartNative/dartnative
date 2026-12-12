@@ -408,11 +408,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       // The provider logo leads the title (the gee look).
-                      // The PNGs are white glyphs; foregroundColor above
-                      // template tints them dark on this white button.
+                      // The PNGs are white glyphs; iconColor tints them
+                      // dark on this white button (a picture keeps its own
+                      // colours otherwise).
                       imageAsset: Platform.isIOS
                           ? 'assets/apple-logo.png'
                           : 'assets/google-logo.png',
+                      iconColor: const Color(0xFF101014),
                       imageSize: 18,
                       // Until Supabase keys exist, the tap shows a
                       // native alert pointing at the setup instead.

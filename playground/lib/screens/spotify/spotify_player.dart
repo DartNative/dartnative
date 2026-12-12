@@ -107,6 +107,7 @@ class SpotifyPlayer {
   AudioPlayer? _audio;
   StreamSubscription<AudioPlayerEventData>? _events;
   StreamSubscription<Duration>? _positions;
+  StreamSubscription<AudioRemoteCommand>? _commands;
   StreamSubscription<VideoEvent>? _canvasEvents;
 
   /// True while a scrub is in progress: the position stream is ignored,
@@ -139,9 +140,23 @@ class SpotifyPlayer {
     _positions = a.positionStream.listen((p) {
       if (!scrubbing) _setPosition(p);
     });
+    // Back and forward on the lock screen start the song again, as the
+    // player's own buttons do.
+    _commands = a.remoteCommands.listen((c) {
+      if (c == AudioRemoteCommand.next || c == AudioRemoteCommand.previous) {
+        restart();
+      }
+    });
     a.setLooping(true);
     a.setAsset(kSpSong);
     a.play();
+    a.setNowPlaying(const AudioNowPlayingInfo(
+      title: kSpTitle,
+      artist: kSpArtists,
+      artworkAsset: kSpCover,
+      hasNext: true,
+      hasPrevious: true,
+    ));
     _audio = a;
     _startCanvas();
   }
@@ -223,9 +238,11 @@ class SpotifyPlayer {
   void release() {
     _events?.cancel();
     _positions?.cancel();
+    _commands?.cancel();
     _canvasEvents?.cancel();
     _events = null;
     _positions = null;
+    _commands = null;
     _canvasEvents = null;
     _audio?.dispose();
     _audio = null;

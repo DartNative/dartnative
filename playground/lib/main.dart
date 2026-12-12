@@ -65,6 +65,9 @@ void main() {
       // Pre-warm SQLite FFI linkage so all panels can open databases
       // immediately without lazy-init overhead.
       Sqlite.ensureInitialized();
+      // The TikTok demo's first video starts loading now, while the app
+      // opens, so the demo finds it ready. Nothing waits for it.
+      prepareTikTokFeed();
       // Firebase loads symbols + initializes the default app from the
       // platform config (GoogleService-Info.plist / google-services.json),
       // then installs the FCM delegate. Done here so the token is ready

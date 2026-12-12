@@ -18,12 +18,15 @@ media3 / AudioTrack / AudioRecord on Android). Write it once; it runs on both.
 - **PcmStreamPlayer** — feed raw PCM chunks for buttery low-latency streaming (great for TTS).
 - **AudioRecorder** — capture the mic to WAV with a live amplitude stream for waveforms.
 - **AudioSession** — take control of the `AVAudioSession` category / mode when you need it.
+- **Lock screen and notification controls** — `setNowPlaying(…)` shows the track on the lock
+  screen, in Control Center and in the media notification, with play, pause, the scrubber, next
+  and previous; every press comes on `remoteCommands`. A few lines of platform setup below.
 
 ## Install
 
 ```yaml
 dependencies:
-  dartnative_audio: ^1.0.0   # from dartpub.dev
+  dartnative_audio: ^1.1.0   # from dartpub.dev
 ```
 
 ```bash
@@ -67,6 +70,29 @@ player.seek(const Duration(seconds: 30)); // jump
 player.isPlaying;                         // real native play state
 ```
 
+Show the track on the lock screen and in the media notification:
+
+```dart
+player.setNowPlaying(const AudioNowPlayingInfo(
+  title: 'Morning Light',
+  artist: 'The Example Band',
+  album: 'First Album',
+  artworkAsset: 'assets/covers/first_album.jpg',
+  hasNext: true,
+  hasPrevious: true,
+));
+
+// Play, pause and the scrubber act on the player by themselves;
+// next and previous are yours.
+player.remoteCommands.listen((command) {
+  if (command == AudioRemoteCommand.next) playNextTrack();
+  if (command == AudioRemoteCommand.previous) playPreviousTrack();
+});
+```
+
+Call `setNowPlaying` again with the new track's info when the track changes, and
+`clearNowPlaying()` to take the player off; disposing it does the same.
+
 Stream raw PCM (e.g. TTS output):
 
 ```dart
@@ -109,7 +135,13 @@ Recording needs a microphone usage string in `ios/Runner/Info.plist`:
 <string>We use the microphone to record audio.</string>
 ```
 
-Playback-only apps need nothing here.
+**The lock screen and playback with the app in the background** need the audio
+background mode: in Xcode, Signing & Capabilities, Background Modes, "Audio, AirPlay,
+and Picture in Picture", which is `UIBackgroundModes` with `audio` in Info.plist.
+`setNowPlaying` moves the audio session to the playback category, unless you chose
+playback or a recording category with `AudioSession.setCategory`.
+
+Playback that stops when the app leaves the screen needs nothing here.
 
 ### Android (minSdk 24)
 
@@ -117,6 +149,29 @@ The plugin already declares `RECORD_AUDIO` (and `INTERNET`, which media3 wants f
 playback), so there's nothing to add to your manifest. For recording you still must request the
 **runtime** `RECORD_AUDIO` permission before calling `AudioRecorder.start()` (Android 6+). Playback
 needs nothing.
+
+**The lock screen and the media notification** come through the plugin's playback
+service, which posts the notification and keeps the app alive while the player set with
+`setNowPlaying` plays. Declare it in `AndroidManifest.xml`, inside `<application>`, with
+the permission beside it:
+
+```xml
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+
+<service
+    android:name="com.dartnative.audio.DNAudioPlaybackService"
+    android:foregroundServiceType="mediaPlayback"
+    android:exported="true">
+    <intent-filter>
+        <action android:name="androidx.media3.session.MediaSessionService"/>
+    </intent-filter>
+</service>
+```
+
+Without the service the audio still plays while the app is hidden, but the lock screen
+and the notification have no player and the system may end the process; the plugin
+prints a warning with the `DNAudioPlayer` tag. The plugin's manifest already declares
+`WAKE_LOCK` and `FOREGROUND_SERVICE`.
 
 ## Example
 
