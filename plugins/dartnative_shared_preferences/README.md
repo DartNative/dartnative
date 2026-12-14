@@ -7,8 +7,7 @@ in a fast memory-mapped store of its own. iOS and Android.
 
 - **Familiar API** — `getInstance()`, then `getString` / `setBool` / …, like `shared_preferences`.
 - **All the common types** — `String`, `int`, `double`, `bool`, `List<String>`.
-- **Works from any isolate** — no platform channel, so reads and writes work outside the main isolate,
-  background tasks included, and a value one of them writes is seen by every other on its next read.
+- **Works from any isolate**, including background tasks.
 - **Fast writes** — a write takes about a microsecond, hundreds of times faster than Flutter's
   ([iPhone](https://github.com/DartNative/dartnative/blob/main/benchmarks/shared_preferences/results/iphone.md), [Android](https://github.com/DartNative/dartnative/blob/main/benchmarks/shared_preferences/results/android.md)), and is
   kept even if the app is killed right after.

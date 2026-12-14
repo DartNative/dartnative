@@ -132,8 +132,7 @@ class _SqlitePanelState extends State<_SqlitePanel> {
         'Database open: $dbPath\n'
         'Table: scores (id, name, value, ts)\n'
         'PRAGMA foreign_keys = ON · singleInstance: true\n'
-        '${Platform.isIOS ? "Folder: NSFileProtectionNone (locked-device safe)\n" : ""}'
-        'No MethodChannel — direct FFI to libsqlite3 via sqflite_common_ffi.',
+        '${Platform.isIOS ? "Folder: NSFileProtectionNone (locked-device safe)\n" : ""}',
       );
     } catch (e, st) {
       _appendLog('[open] ERROR: $e\n$st');

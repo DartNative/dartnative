@@ -1,14 +1,12 @@
 # dartnative_supabase
 
-[Supabase](https://supabase.com) for DartNative — auth, Postgres, storage, and realtime through
-the pure-Dart `supabase` client, with the same `Supabase.initialize(...)` /
-`Supabase.instance.client` API as `supabase_flutter`. No platform channels. iOS and Android.
+[Supabase](https://supabase.com) for DartNative apps on iOS and Android, with auth, database, storage
+and realtime.
 
 ## Why you'll like it
 
 - **The real Supabase client** — auth, database, storage, and realtime, all from Dart.
-- **Familiar API** — `Supabase.initialize(...)` then `Supabase.instance.client`, like `supabase_flutter`.
-- **Pure Dart** — no platform channels, no native code.
+- **Familiar API**, with `Supabase.initialize(...)` and `Supabase.instance.client`.
 
 ## Highlights
 

@@ -1,13 +1,10 @@
 # dartnative_sqlite
 
-SQLite for DartNative — a `sqflite`-style database API (`execute` / `query` / transactions /
-batches) over the device's SQLite through the pure-Dart `sqflite_common_ffi`. No platform
-channels, nothing to configure. iOS and Android.
+SQLite databases for DartNative apps on iOS and Android.
 
 ## Why you'll like it
 
 - **Familiar `sqflite`-style API** — `execute` / `insert` / `query` / `rawQuery` / batches.
-- **Pure Dart** — runs against the device's SQLite via `sqflite_common_ffi`.
 - **Transactions & batches** — group writes efficiently, with `ConflictAlgorithm` for upserts.
 
 ## Highlights

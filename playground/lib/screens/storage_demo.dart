@@ -6,9 +6,8 @@
 ///   3. Hive          — `dartnative_hive` (file-backed key-value box)
 ///   4. SQLite        — `dartnative_sqlite` direct usage
 ///
-/// All four are separate dartnative plugin packages, consuming the C symbols
-/// shipped with `dartnative_ios` / `dartnative_android` via Dart FFI —
-/// no MethodChannel, works under Flutter Zero from any isolate.
+/// All four are separate DartNative plugin packages that call native code
+/// through Dart FFI, and each works from any isolate.
 ///
 /// Navigate here from [StorageMenuScreen] with an [initialTab] value.
 library;
