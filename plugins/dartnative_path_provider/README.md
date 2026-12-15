@@ -17,12 +17,13 @@ and temp paths on iOS and Android, with no `MethodChannel` and no `await`.
 - **`getApplicationSupportDirectory()`** — app-support files the user shouldn't touch.
 - **`getApplicationCacheDirectory()`** — cache files, longer-lived than temp.
 - **`getTemporaryDirectory()`** — transient cache the OS may purge.
+- **`getAppGroupDirectory(group)`** — the folder an iOS app shares with its extensions.
 
 ## Install
 
 ```yaml
 dependencies:
-  dartnative_path_provider: ^1.0.0   # from dartpub.dev
+  dartnative_path_provider: ^1.1.0   # from dartpub.dev
 ```
 
 ```bash
@@ -54,9 +55,32 @@ native code on both platforms: a Swift bridge compiled into the app on iOS
 (`DynamicLibrary.process()`), and its own `libdartnative_path_provider.so` on
 Android.
 
+## A folder shared with an app extension (iOS)
+
+An extension, such as a notification service extension, is a separate program and cannot
+read the app's own folders. Both can use the folder of an App Group:
+
+```dart
+final shared = getAppGroupDirectory('group.com.example.app');
+final db = await Sqlite.open('$shared/messages.db', version: 1);
+```
+
+1. In Xcode, add the **App Groups** capability to the Runner target and to the extension,
+   with the same group in both.
+2. Add `dartnative_path_provider` to the extension's `plugins` in `pubspec.yaml`, as the
+   [push notifications guide](https://dartnative.com/docs/guides/push-notifications) shows.
+
+Without the group, the call throws a `StateError` that names it. On Android the call returns
+the app's support folder: the code that handles a push is part of the app there.
+
+Keep only files that are opened for a moment in that folder: iOS ends an app that goes to the
+background while a file there is locked. `dartnative_sqlite` takes care of this. Hive boxes
+belong in the app's own folders.
+
 ## Platform setup
 
-No config files or manifest entries on either platform. The one requirement:
+Only `getAppGroupDirectory` needs setup on iOS, described above. Otherwise there are no config
+files or manifest entries on either platform. The one requirement:
 Android **minSdk 26** — set it in `android/app/build.gradle.kts`:
 
 ```kotlin

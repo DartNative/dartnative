@@ -233,6 +233,7 @@ Build as your app, in its General tab.
 
 | What you see | Likely cause | What to do |
 |---|---|---|
+| `dn` stops at `pod install` and asks for the extension | The name in `pubspec.yaml` is not a target in Xcode | Do step 1 first, and use the same name |
 | The general alert | A debug build on an iPhone | `dn run --release` |
 | The general alert, in a release build | The extension can't read the key | Compare the Keychain Sharing group in both targets, with All chosen |
 | The general alert, and your function never runs | The push has no `mutable-content`, or it came from `xcrun simctl push` | Send a real push with the JSON of step 6 |
@@ -304,6 +305,112 @@ void main() async {
 One push can serve both platforms: put `data`, `apns` and `android` in the
 same message.
 
+## Save the message for the app
+
+The push can also save the message, so it is already there when the user opens
+the app. On iOS the extension can't write to the app's own folders, so both use
+a folder they share, called an App Group.
+
+**1. Add the App Group in Xcode.** In Signing & Capabilities, with **All**
+chosen, add App Groups to **both targets, Runner and
+NotificationServiceExt**, and select the same group in both, for example
+`group.com.example.app`.
+
+**2. Add the two plugins to the list** in `pubspec.yaml`, and to your
+dependencies:
+
+```yaml
+      plugins:
+        - dartnative_crypto
+        - dartnative_secure_storage
+        - dartnative_path_provider # 1.1.0 or later
+        - dartnative_sqlite
+```
+
+**3. Save the message** in `lib/push_message.dart`:
+
+```dart
+Future<SqliteDatabase> openMessages() => Sqlite.open(
+      '${getAppGroupDirectory('group.com.example.app')}/messages.db',
+      version: 1,
+      singleInstance: false, // closing this one leaves the app's own open
+      onCreate: (db, _) =>
+          db.execute('CREATE TABLE messages (id TEXT PRIMARY KEY, body TEXT)'),
+    );
+
+Future<void> saveMessage(Object? id, String text) async {
+  if (id == null) return;
+  try {
+    final db = await openMessages();
+    try {
+      await db.insert('messages', {'id': '$id', 'body': text},
+          conflictAlgorithm: ConflictAlgorithm.ignore);
+    } finally {
+      await db.close();
+    }
+  } catch (e) {
+    print('message not saved: $e'); // the notification still shows
+  }
+}
+```
+
+**4. Call it** where you decrypt, before you return or show the text. Your
+server sends the message's `id` in `data`, next to `message`:
+
+```dart
+await saveMessage(request.payload['id'], text); // iOS
+if (text != null) await saveMessage(message.data['id'], text); // Android
+```
+
+**5. Read the messages in the app** with `openMessages` too, and close it after
+reading. Nothing tells the app that the extension saved something, so read them
+when the app starts and each time it comes back to the front:
+
+```dart
+class _ChatState extends State<Chat> with WidgetsBindingObserver {
+  List<String> _messages = [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load();
+  }
+
+  Future<void> _load() async {
+    final db = await openMessages();
+    final rows = await db.query('messages');
+    await db.close();
+    if (mounted) setState(() => _messages = [for (final r in rows) '${r['body']}']);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // build() shows _messages
+}
+```
+
+On Android `getAppGroupDirectory` returns the app's own folder, so this is the
+same code on both platforms.
+
+- **The saved copy is a head start, not the only copy.** A push can be late or
+  never arrive, so the app still gets its messages from your server. Save them
+  under the same id there too: a message that arrives twice then changes
+  nothing.
+- **Change the database's version only in a release,** never in a code push fix.
+  The extension keeps the code of the release, and would open the database with
+  the old version.
+- **Keep Hive boxes in the app's own folders,** not in the group.
+
 ## Good to know
 
 - **After a restart,** the key can't be read until the user unlocks the phone
@@ -315,9 +422,5 @@ same message.
 - **The extension has little memory,** so leave large files and pictures to
   the app. Decrypting a message is light: in a chat app on an iPhone 16 Pro
   it took under 70 milliseconds and 10 to 17 MB.
-- **Saving the message for the app** needs a database that both can open, in
-  an App Group. The
-  [`dartnative_sqlite` page](https://dartpub.dev/plugins/dartnative_sqlite)
-  has the rules.
 - **Code push** updates the app and not the extension, which keeps the code
   of the release the user installed.
