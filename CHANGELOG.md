@@ -3,6 +3,92 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## Decrypt push notifications in Dart on iOS, with no second copy of your code in Swift
+
+1.14.0 (2026-12-15)
+
+Your app's own Dart can now open an encrypted push on iOS before its
+notification shows, with the app closed. Until now an app that encrypts its
+notifications had to do this part in Swift: the decryption, the keys and the
+message format, in a second copy that had to agree with the Dart one. From
+this release the iOS notification service extension runs the Dart you already
+have, and the same code works on Android.
+
+The new [push notifications guide](https://dartnative.com/docs/guides/push-notifications) explains
+how it works and takes you through it, from the Xcode setup to the decrypted
+text on the lock screen. In the
+[notifications tutorial](https://dartnative.com/tutorials/notifications) you can encrypt a message,
+send it to your phone and see it decrypted.
+
+On Android, a push, a background task or a widget button now finishes its
+work before the app starts, and screens with many widgets rebuild faster.
+
+**How to update.** Run `dn upgrade`. DartNative 1.14.0 runs on the same
+engine and the same Dart as 1.13.1, so the upgrade is quick; it comes with
+Dart 3.12.2. `dn downgrade` takes you back to 1.13.1, and
+`dn use <release>` switches to any release that `dn releases` lists. For
+the new plugin versions, run `dn pub upgrade`.
+
+**Code push.** After you update, the fixes you send reach only apps
+released with 1.14.0. Make a new release of your app before you send fixes.
+To send a fix to an app you released with 1.13.1, run `dn use 1.13.1`
+first; `dn` tells you when you forget.
+
+### New
+
+- **Your Dart in the iOS notification service extension.** Write one
+  function that receives the push and returns what the notification shows:
+
+  ```dart
+  @pragma('vm:entry-point')
+  void notificationServiceMain() {
+    DartNativePluginRegistrant.registerAll();
+    runNotificationService((request) async {
+      final text = await openMessage(request.payload);
+      return text == null ? null : NotificationContent(body: text);
+    });
+  }
+  ```
+
+  It can read the keychain, decrypt, and save the message to a database the
+  app shares, so the message is already there when the user opens the app.
+  If it cannot answer, the push shows as your server sent it.
+- **Smoother handover between a push and the app, on Android.** When the user
+  opens the app while a push is still being handled, the app now lets that
+  work finish first, for up to 2 seconds. Work that takes longer runs again
+  in the app. The same holds for background tasks and widget buttons, with the
+  plugin versions below.
+
+### Performance
+
+- Screens with many widgets rebuild faster: reading a theme, a media query
+  or a provided value costs the same however deep the widget is.
+
+### Plugins
+
+- **`dartnative_firebase` 1.0.5, `dartnative_background` 1.0.4 and
+  `dartnative_home_widget` 0.2.1.** On Android, their handlers and the app
+  no longer run side by side. A widget button pressed with the app closed
+  also works after a push or a background task was handled.
+- **`dartnative_sqlite` 1.2.0.** On iOS, an app and its notification service
+  extension can share one database. A write that meets another write waits
+  for it, up to 5 seconds, instead of failing with "database is locked".
+- **`dartnative_hive` 2.0.1.** A box now has one opener at a time. Opening it
+  from a second isolate or process throws a `HiveError` that says so.
+
+### What you may notice in an existing app
+
+- An inherited lookup matches the exact type you ask for, so
+  `Provided.of<Base>` does not find a `Provided<Derived>`. Give the widget
+  the type you read.
+- On Android, with the new plugin versions, an app opened while a slow push
+  handler runs can show its first screen up to 2 seconds later.
+- A background isolate that opens a Hive box the app has open now gets an
+  error. Keep what both write in `dartnative_sqlite` or
+  `dartnative_shared_preferences`.
+
+---
+
 ## Hot restart fixes on Android, and fixes in the Firebase, video player and audio plugins
 
 1.13.1 (2026-12-12)
