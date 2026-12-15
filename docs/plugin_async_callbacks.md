@@ -485,6 +485,29 @@ Call `end` from a task of its own on the main thread (a posted runnable, a
 main-queue block), never from inside a call the run's Dart made: the engine
 may be destroyed before `end` returns.
 
+**A run of the app's own code holds the app's start** (Android, DartNative
+1.14.0 and later): a push's handler, a background task or a widget's button
+may write the app's database or preferences. Begin it with
+`beginAlone(onStop)` in place of `begin()`, and end it with
+`endAlone(engine, onStop, onEnd)` in place of `end(engine)`. When the user
+opens the app during such a run, the app's Dart starts once the run has ended
+and its engine is gone, so the two never open the same files at once.
+
+- `beginAlone` returns false while the app's Dart runs or waits to start
+  (`appWaiting()`): start no engine, and hand the work to the app's Dart.
+- A run still alive `APP_WAIT_MS` (2 seconds) after the user opened the app
+  gets `onStop` on the main thread: end it.
+- `onEnd` then says what became of its engine, on the main thread. True: the
+  engine is gone, so hand work that had not finished to the app's Dart, where
+  it runs again. False: the engine was kept, because another run did not end,
+  and the work goes on in it. Wait for this answer before running anything
+  again: while another run is alive, it comes after `endAlone` returns.
+
+`onStop` is an object of the run's own, the same in both calls.
+`dartnative_firebase`, `dartnative_background` and `dartnative_home_widget`
+work this way. A run that touches none of the app's files keeps `begin()` and
+`end(engine)`: the app does not wait for it.
+
 The framework destroys the engine at the end, or keeps it when the app's
 Dart started during the run (the app may already hold the run's pointers).
 To hand work to the app's Dart, the app's isolate hands native an entry from
@@ -522,7 +545,8 @@ and waits a few seconds for it when the work arrives as the app starts.
 - [ ] Errors travel inside the payload string; streams route by token.
 - [ ] Worker isolate? → native port, or keep delivery inside the worker.
 - [ ] Your plugin runs Dart without the app? → `DNRunsWithoutApp`: the app's
-      Dart first, `begin`/`end` around an engine of your own.
+      Dart first, `begin`/`end` around an engine of your own, or
+      `beginAlone`/`endAlone` when the run is the app's own code (Android).
 - [ ] **Test it**: start an operation (play a stream, kick off a download),
       press capital `R` mid-flight (lowercase `r` is hot *reload* and does not
       reproduce the problem), confirm there is no crash and that the plugin

@@ -24,7 +24,7 @@ iOS (`BGTaskScheduler`) and Android (`WorkManager`), all over FFI — no `Method
 
 ```yaml
 dependencies:
-  dartnative_background: ^1.0.3   # from dartpub.dev
+  dartnative_background: ^1.0.4   # from dartpub.dev
 ```
 
 ```bash
@@ -55,6 +55,13 @@ app closed, it runs in Dart started for the task alone, where `main()` has
 not run. Write the dispatcher for both: load there the plugins the task uses
 (loading twice is harmless). Call `initialize` at every start of the app, as
 above: that is what lets a task reach the running app.
+
+On Android, if the user opens the app while a task runs on its own, the app
+starts once the task is done, so the two never write the same files at once
+(DartNative 1.14.0 and later). A task still running 2 seconds after the app
+was opened is stopped and runs again in the app, from its start. Write a task
+that may run long so that a second run is harmless: save its progress in
+small steps, and skip what is already done.
 
 ## Quick look
 

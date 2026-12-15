@@ -737,9 +737,10 @@ Pass `value` down the subtree via `InheritedWidget`.
 Read the nearest `Provided<T>` ancestor. Registers a rebuild dependency.
 
 ### `context.dependOnInheritedWidgetOfExactType<T>() → T?`
-The nearest `InheritedWidget` of type `T`, registering a dependency: this
-context rebuilds when that widget changes and `updateShouldNotify` returns
-true. This is what `Provided.of` uses.
+The nearest `InheritedWidget` whose type is exactly `T` (a subclass does
+not count, as in Flutter), registering a dependency: this context rebuilds
+when that widget changes and `updateShouldNotify` returns true. This is
+what `Provided.of` uses.
 
 ### `context.getInheritedWidgetOfExactType<T>() → T?`
 The same lookup without the dependency: this context does **not** rebuild

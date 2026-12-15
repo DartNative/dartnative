@@ -284,6 +284,7 @@ complete, runnable app.
 - [Localization](localization.md): ARB files, the generated `S` class, switching language at runtime
 - [JSON](json.md): decoding JSON from bytes, faster than `jsonDecode`, in the background
 - [Work in the background](background.md): `compute` and `runInBackground`, for background work at less cost to the UI thread than `Isolate.run`
+- [Push notifications](push_notifications.md): receive a push, and decrypt it in Dart before it shows, on iOS and Android
 - [Playground](../playground/): working demo app to build and explore
 - [Writing your own plugin](plugin_development.md): plugins are ordinary Dart packages with FFI/JNI native sides; if your native code calls Dart back, see [async callbacks](plugin_async_callbacks.md)
 - [Code push](../tutorials/code_push/): send a fix directly to phones, without a release to App Store and Google Play

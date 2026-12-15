@@ -1,3 +1,13 @@
+## 1.0.5
+
+- On Android, when the user opens the app while a message is handled with
+  the app closed, the app starts once the handler is done, so the two never
+  write the same files at once (DartNative 1.14.0 and later). A handler still
+  running 2 seconds after the app was opened is stopped and runs again in the
+  app. The README says how to write a handler for that.
+- On Android, a message that arrives just as the app starts is handled in the
+  app, never in a second isolate beside it.
+
 ## 1.0.4
 
 - A hot restart while Firebase is still working on a request (the token, the

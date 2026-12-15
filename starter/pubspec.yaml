@@ -24,7 +24,7 @@ dependencies:
 
   # Storage: key value preferences and the SQLite database.
   dartnative_shared_preferences: ^1.0.0
-  dartnative_sqlite: ^1.0.0
+  dartnative_sqlite: ^1.2.0
   dartnative_path_provider: ^1.0.0
 
   # Reads the bundled .dnkeys file (your Supabase URL and keys live there).

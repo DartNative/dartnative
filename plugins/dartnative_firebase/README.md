@@ -68,7 +68,7 @@ one stays focused on push + crash.
 
 ```yaml
 dependencies:
-  dartnative_firebase: ^1.0.4   # from dartpub.dev
+  dartnative_firebase: ^1.0.5   # from dartpub.dev
 ```
 
 ```bash
@@ -178,6 +178,23 @@ a push.
 Missing step 2 shows up at launch as
 `FirebaseApp could not initialize: no default options` (and FCM setup failing with
 "Default FirebaseApp is not initialized") — the log names both requirements.
+
+## Messages that arrive while the app is closed (Android)
+
+`FirebaseMessaging.onBackgroundMessage(handler)`, called in `main()`, runs
+`handler` for a message that arrives while the app is closed, in a Dart
+isolate of its own. The handler is a top-level function marked
+`@pragma('vm:entry-point')`, and it registers the plugins it uses itself.
+
+- If the user opens the app while the handler runs, the app starts once the
+  handler is done, so the two never write the same files at once (DartNative
+  1.14.0 and later).
+- A handler still running 2 seconds after the user opened the app is stopped
+  and runs again in the app. Save what a message brings under the message's
+  id, so that a second run changes nothing.
+- Keep what the handler saves in `dartnative_sqlite` or
+  `dartnative_shared_preferences`. A Hive box has one opener at a time, so a
+  box the app also opens is refused to the handler.
 
 ## Example
 

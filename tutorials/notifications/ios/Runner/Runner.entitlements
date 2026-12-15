@@ -6,5 +6,9 @@
 	<string>development</string>
 	<key>com.apple.developer.usernotifications.communication</key>
 	<true/>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.dartnative.tutorials.notifications.shared</string>
+	</array>
 </dict>
 </plist>

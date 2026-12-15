@@ -761,7 +761,9 @@ otherwise calls `begin` before its engine starts and `end` in place of
 destroying it (Android `DNRunsWithoutApp`, iOS `DNRunsWithoutApp*` by
 `dlsym`). The calls and their rules:
 [plugin_async_callbacks.md, "Dart run without the app"](plugin_async_callbacks.md#dart-run-without-the-app).
-`dartnative_background` works this way.
+`dartnative_background` works this way. On Android, a run of the app's own code (a push's
+handler, a background task) uses `beginAlone` and `endAlone` instead, and the
+app's Dart starts only once it has ended.
 
 ---
 
@@ -863,6 +865,37 @@ public func DNPackageInfoGetVersion() -> UnsafePointer<CChar> {
   ([§5](#5-calling-dart-from-native-callback-safety)).
 - For logging use `print("[MyPlugin] \(msg)")`. See
   [§12](#12-debugging-plugins).
+
+### Files shared with an extension (iOS)
+
+iOS ends a suspended app or extension that still holds a lock on a file in a
+shared folder, such as an App Group. With SQLite, an open write ends the app
+about a second after it leaves the screen. An open database with no write
+in progress is fine.
+
+If your plugin writes to such a file, wrap each short operation in the
+framework's suspension guard, looked up the same way:
+
+```c
+void DNSuspensionGuardBegin(void);
+void DNSuspensionGuardEnd(void);
+```
+
+- **Counted, and safe from any thread.** Call `End` in a `finally`.
+- **One request for a burst.** The first `Begin` asks iOS for time to
+  finish. The `End` that closes the last one gives the time back half a
+  second later.
+- **The app and extensions.** In the app it is a background task, which iOS
+  ends after about 30 seconds in the background. In an extension that uses
+  the notification service runner, the same two functions keep the
+  extension running.
+- **When the symbols are missing, there is no guard.** That is the case on
+  Android and on SDKs before 1.14.0: look the symbols up once and do nothing
+  if they are absent.
+- **A lock held as long as a file stays open can't be guarded.** Keep such
+  files out of shared folders.
+
+`dartnative_sqlite` wraps every operation this way.
 
 ---
 

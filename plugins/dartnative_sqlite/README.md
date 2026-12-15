@@ -18,7 +18,7 @@ SQLite databases for DartNative apps on iOS and Android.
 
 ```yaml
 dependencies:
-  dartnative_sqlite: ^1.1.0   # from dartpub.dev
+  dartnative_sqlite: ^1.2.0   # from dartpub.dev
 ```
 
 ```bash
@@ -44,6 +44,31 @@ final rows = await db.rawQuery('SELECT * FROM users'); // List<Map<String, Objec
 
 **None** — just add the dependency to your `pubspec.yaml` (above) and `dn pub get`. No iOS or
 Android configuration is required.
+
+## Sharing a database with an app extension (iOS)
+
+An app and its notification service extension can share one database file in
+an App Group container. iOS ends an app or extension that is suspended while it
+holds a lock on a database there, so:
+
+- **Every operation is guarded.** From DartNative 1.14.0 the plugin keeps the
+  app or extension from being suspended while an operation is in flight:
+  opening, each statement and query, a whole transaction, a batch's commit, and
+  closing. There is nothing to set up. With an earlier DartNative the plugin
+  works the same, without the guard.
+- **Keep the database idle when the app leaves the screen.** The time iOS gives
+  in the background is short: finish quick writes, and start no long
+  transaction once the app is in the background.
+- **A write waits for the other side's write,** up to 5 seconds, instead of
+  failing with "database is locked". The same holds for two isolates of one
+  app, on iOS and Android.
+- **Use `transaction()` for a transaction,** not a raw `BEGIN` statement: the
+  guard covers a transaction as a whole only when it runs through
+  `transaction()`.
+- **In a notification service extension, open the database for each push** and
+  close it before you hand the notification back.
+- **Keep other files that are held locked, such as Hive boxes, out of the App
+  Group container.** The guard covers this plugin's own operations only.
 
 ## Example
 

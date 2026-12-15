@@ -13,7 +13,20 @@ dependencies:
   dartnative_ios: ^1.0.0
   dartnative_android: ^1.0.0
   dartnative_notifications: ^1.2.0
-  dartnative_firebase: ^1.0.4
+  dartnative_firebase: ^1.0.5
+  dartnative_crypto: ^1.2.1
+  dartnative_secure_storage: ^1.1.0
 
 dev_dependencies:
   lints: ^6.0.0
+  googleapis_auth: ^2.4.0 # scripts/send_push.dart
+
+# The iOS notification service extension runs this app's Dart, with these
+# plugins.
+dartnative:
+  ios:
+    notificationService:
+      target: NotificationServiceExt
+      plugins:
+        - dartnative_crypto
+        - dartnative_secure_storage

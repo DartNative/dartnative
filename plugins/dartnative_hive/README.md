@@ -21,7 +21,7 @@ faster than Hive in a Flutter app, and the same API on iOS and Android.
 
 ```yaml
 dependencies:
-  dartnative_hive: ^2.0.0   # from dartpub.dev
+  dartnative_hive: ^2.0.1   # from dartpub.dev
 ```
 
 ```bash
@@ -113,6 +113,21 @@ Hive.initDartNative(documentsPath, mmap: false);
 
 The file format is the same either way, so existing boxes open in both modes. The
 example's Benchmark screen times writes and reads in both modes on your own device.
+
+## One opener per box
+
+A box is opened by one isolate at a time. Each opener keeps its own index of
+the box, so two openers would lose each other's writes. Hive refuses a second
+opener with a `HiveError` instead, whether it is another isolate of the app
+or another process.
+
+- Open your boxes in the app's main isolate. For data that a background
+  isolate also writes, such as a push handled while the app is closed, a
+  background task or a home screen widget's button, use `dartnative_sqlite` or
+  `dartnative_shared_preferences`.
+- On iOS, keep boxes in the app's own folders, never in an App Group
+  container. iOS can end an app that is suspended while a box there is open,
+  and an app extension cannot open a box there.
 
 ## Example
 

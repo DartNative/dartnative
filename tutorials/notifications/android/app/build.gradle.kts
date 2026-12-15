@@ -5,6 +5,12 @@ plugins {
     id("com.dartnative.gradle-plugin")
 }
 
+// Push needs your Firebase project's google-services.json in android/app.
+// Without the file the app builds too, and only push is off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.dartnative.tutorials.notifications"
     compileSdk = dartnative.compileSdkVersion

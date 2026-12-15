@@ -49,7 +49,7 @@ widget is added to the home screen. This is the plugin's example app.
 
 ```yaml
 dependencies:
-  dartnative_home_widget: ^0.2.0   # from dartpub.dev
+  dartnative_home_widget: ^0.2.1   # from dartpub.dev
 ```
 
 ```bash
@@ -320,6 +320,12 @@ plugins, load them at its start, for example with
 `DartNativePluginRegistrant.registerAll()` (loading twice is harmless). The
 system keeps your app running until the handler is done, for up to about 20
 seconds on iOS and 45 on Android; keep the work short.
+
+If the user opens the app on Android while the handler runs on its own, the
+app starts once the handler is done, so the two never write the same files at
+once (DartNative 1.14.0 and later). A handler still running 2 seconds after
+the app was opened is stopped and runs again in the app: save its result as
+the last step, so that a second run changes nothing.
 
 `HomeWidgets.actions` is the stream of presses while your app runs, for a
 screen that shows them.

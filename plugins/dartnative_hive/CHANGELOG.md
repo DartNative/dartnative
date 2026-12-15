@@ -1,3 +1,14 @@
+## 2.0.1
+
+- A box has one opener at a time. Opening a box that another isolate or
+  process has open now throws a `HiveError` that says so, instead of letting
+  both write and lose each other's writes. The README says where to keep data
+  that a background isolate also writes.
+- On iOS, an app extension cannot open a box in an App Group container, and
+  the app is warned once about a box there.
+- An open retried right after a failed one (with the right encryption key,
+  for example) now finds the box free.
+
 ## 2.0.0
 
 - Hive now ships inside this package, and existing boxes open as they are.
