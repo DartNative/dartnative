@@ -268,17 +268,17 @@ fixes in order or worry about one stacking on another.
 - **Only your own Dart code can be fixed**, and only what it does, not its
   shape: change what a function returns, not its name or type.
 - **On Android** a fix is ordinary compiled code and runs at full speed.
-  **On iPhone** only the functions a fix changes run in an interpreter,
-  the way a React Native app runs all of its code, all the time. So a
-  fixed function runs like React Native code, and the rest of your app
-  keeps running compiled, at full speed. A fix usually changes a few small
-  functions, so the app as a whole stays fast. Your next store release
+  **On iPhone** every function of the file a fix changes runs in an
+  interpreter, the way a React Native app runs all of its code, all the
+  time. So those functions run like React Native code, and the rest of your
+  app keeps running compiled, at full speed. Keep the file you fix small, as
+  `fix_me.dart` is, and the app as a whole stays fast. Your next store release
   compiles the fixed code in, and it runs at full speed too.
 
 ## What a fix cannot do
 
-Each of these was tried on this app, and `dn patch ios` refused it before
-anything was sent:
+These are the limits of an iPhone fix today. Each was tried on this app, and
+`dn patch ios` refused it before anything was sent:
 
 - **Change a function's type.** Making `priceWithTax` return a `double` is
   refused with "it changes the shape of the released code".
