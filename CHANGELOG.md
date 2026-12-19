@@ -3,6 +3,94 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## Code push: a callback to tell your user when a fix is ready. Also, you can use silent push notification to deliver a fix sooner.
+
+1.15.1 (2026-12-19)
+
+Your app can now know when a fix is waiting for its next start, and ask
+people to close it and open it again. You decide what to show: a screen of
+your own, an alert, or nothing at all. The
+[code push tutorial](https://dartnative.com/tutorials/code-push) comes with an example screen that
+plays the gesture that closes the app.
+
+<video src="/media/video/code-push-update-ready.mp4" autoplay loop muted playsinline width="300"></video>
+
+A silent push notification from your own Firebase project can now start the
+download of a fix, on Android and on iPhone, so it is ready before the person
+opens the app again. And an Android fix now stays in place after the app was
+woken in the background.
+
+**How to update.** Run `dn upgrade`. DartNative 1.15.1 comes with a new
+engine and a new `dn`, and one `dn upgrade` installs both. If your `dn` is
+older than 1.6.0, it prints the install command instead: run it, then
+`dn upgrade` again. The Dart version stays 3.12.2. `dn downgrade` takes you
+back to the release you used before.
+
+**Code push.** After you update, the fixes you send reach only apps released
+with 1.15.1. Make a new release of your app before you send fixes. To send a
+fix to an app you released with an earlier version, run `dn use` with that
+version first, for example `dn use 1.14.0`. The Android fix and the iPhone
+push below are part of the app itself, so an app gets them with its next
+store release built with 1.15.1.
+
+### New
+
+- **Know when a fix is waiting.** `CodePush.nextStart` and
+  `CodePush.nextStartChanges` tell your app when a check has downloaded a fix
+  for the next start, or found that the running fix was withdrawn:
+
+  ```dart
+  CodePush.nextStartChanges.listen((next) {
+    if (next != null) {
+      // Show your own screen or alert: close the app and open it again.
+    }
+  });
+  ```
+
+  Nothing shows unless you write it. If you don't listen, the fix still runs
+  the next time the app starts.
+- **Get a fix to phones sooner.** After `dn patch`, send a silent push
+  notification from your own Firebase project. `CodePush.checkFromPush()`
+  downloads the fix in the background, and the next time the person opens the
+  app, the fix runs. The tutorial shows the setup and the push iPhones need.
+- **More iPhone fixes work.** A fix can now use text, numbers and dates with
+  their methods, everyday Dart such as loops and `switch`, and everything
+  public in your app's other files. This needs a store release made with the
+  current `dn`; `dn patch ios` tells you when an app was released with an
+  older one.
+- **`Switch.inactiveTrackColor` works on iPhone.** It fills the switch's off
+  track, so a switch stays visible on a light panel in a dark app.
+
+### Fixed
+
+- **An Android fix stays after the app wakes in the background.** A push, a
+  background task, a widget button or a Firebase job could make the next open
+  go back to the app as released.
+- **An app never stops because it cannot reach our licence server,** for
+  example when it is used offline or behind a company firewall.
+- **Some iPhone fixes closed the app.** They passed every check and then
+  closed the app while it applied them. Now they work, or `dn patch ios`
+  refuses them and says why.
+- **`dn pub add` warns about a package that needs Flutter**, such as
+  `provider`, instead of letting your app fail later.
+- **A panel that opens with `AnimatedSize` shows all of its content.** Its
+  last line could stay cut off once open, and on Android go missing.
+- **An app without a license says how to get one.** The message now gives
+  the steps to the free Community license instead of reading as an error.
+
+### What you may notice
+
+- **Taps, flings and list updates do less work on iPhone.** On Android, a
+  text that changes redraws only itself and uses less memory.
+
+### Plugins
+
+- **dartnative_firebase 1.1.0.** On iPhone, `onBackgroundMessage` now runs
+  for a silent push while the app is in the background or closed, as on
+  Android.
+
+---
+
 ## Decrypt push notifications in Dart on iOS, with no second copy of your code in Swift
 
 1.14.0 (2026-12-15)
@@ -73,6 +161,11 @@ first; `dn` tells you when you forget.
 - **`dartnative_sqlite` 1.2.0.** On iOS, an app and its notification service
   extension can share one database. A write that meets another write waits
   for it, up to 5 seconds, instead of failing with "database is locked".
+- **`dartnative_path_provider` 1.1.0.** `getAppGroupDirectory` gives the
+  folder an iOS app shares with its extensions, so a push can save its message
+  where the app finds it. The
+  [guide](https://dartnative.com/docs/guides/push-notifications#save-the-message-for-the-app) shows
+  how.
 - **`dartnative_hive` 2.0.1.** A box now has one opener at a time. Opening it
   from a second isolate or process throws a `HiveError` that says so.
 
