@@ -1,3 +1,10 @@
+## 1.1.0
+
+- On iOS, `onBackgroundMessage` runs its handler for a silent push while the
+  app is in the background or closed, as on Android (DartNative 1.15.1 and
+  later). Your `AppDelegate` needs no code for it. The README shows the push
+  format iOS needs.
+
 ## 1.0.5
 
 - On Android, when the user opens the app while a message is handled with

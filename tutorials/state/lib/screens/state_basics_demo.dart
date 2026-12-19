@@ -238,7 +238,13 @@ class _Section2DarkMode extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Switch(value: dark, onChanged: (v) => _darkMode.value = v),
+                  Switch(
+                    value: dark,
+                    onChanged: (v) => _darkMode.value = v,
+                    // A light panel in a dark app: a darker off track keeps
+                    // the switch visible on it.
+                    inactiveTrackColor: dark ? null : const Color(0xFFAEAEB2),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),

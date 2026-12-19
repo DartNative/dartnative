@@ -68,7 +68,7 @@ one stays focused on push + crash.
 
 ```yaml
 dependencies:
-  dartnative_firebase: ^1.0.5   # from dartpub.dev
+  dartnative_firebase: ^1.1.0   # from dartpub.dev
 ```
 
 ```bash
@@ -135,6 +135,10 @@ target) if your app targets lower.
    build setting. Without it APNs registration silently never completes and the FCM token
    request **times out**.
 4. For background message delivery, also enable **Background Modes → Remote notifications**.
+   Silent pushes reach the plugin through `DartNativeAppDelegate` (DartNative 1.15.1 and
+   later), so your `AppDelegate` needs no code for them. If it overrides
+   `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)` or
+   `responds(to:)`, it calls `super`.
 5. Upload an APNs auth key in the Firebase console (Project settings → Cloud Messaging), and
    test on a physical device — APNs doesn't reach simulators.
 
@@ -179,12 +183,43 @@ Missing step 2 shows up at launch as
 `FirebaseApp could not initialize: no default options` (and FCM setup failing with
 "Default FirebaseApp is not initialized") — the log names both requirements.
 
-## Messages that arrive while the app is closed (Android)
+## Messages that arrive while the app is closed
 
-`FirebaseMessaging.onBackgroundMessage(handler)`, called in `main()`, runs
-`handler` for a message that arrives while the app is closed, in a Dart
-isolate of its own. The handler is a top-level function marked
-`@pragma('vm:entry-point')`, and it registers the plugins it uses itself.
+`FirebaseMessaging.onBackgroundMessage(handler)`, called in `main()` after
+`Firebase.initializeApp()`, runs `handler` for a message that arrives while
+the app is in the background or closed. The handler is a top-level function
+marked `@pragma('vm:entry-point')`, and it registers the plugins it uses
+itself. When the app's Dart is running, the handler runs there; when it is
+not, it runs in a Dart isolate of its own. A message that arrives while the
+app is on screen goes to `onMessage` instead.
+
+On iOS (DartNative 1.15.1 and later), the handler runs when your server sends
+a silent push: a push with `"content-available": 1` and nothing to show.
+Apple asks for the background push type and priority 5 on such a push. With
+Firebase's HTTP v1 API:
+
+```json
+{
+  "message": {
+    "token": "<the device's FCM token>",
+    "data": {"kind": "refresh"},
+    "apns": {
+      "headers": {"apns-push-type": "background", "apns-priority": "5"},
+      "payload": {"aps": {"content-available": 1}}
+    }
+  }
+}
+```
+
+Sent with the alert type instead, it never reaches the app. iOS decides when a
+silent push arrives: sometimes minutes after it was sent, and it may hold some
+back, for example in Low Power Mode. When the app is closed, iOS starts it in
+the background for the push, so `main()` can run without the app being opened.
+An app the person closed from the app switcher is not woken until they open it
+again. The system is told the push is done when the handler is, or after about
+25 seconds.
+
+On Android:
 
 - If the user opens the app while the handler runs, the app starts once the
   handler is done, so the two never write the same files at once (DartNative
@@ -192,9 +227,10 @@ isolate of its own. The handler is a top-level function marked
 - A handler still running 2 seconds after the user opened the app is stopped
   and runs again in the app. Save what a message brings under the message's
   id, so that a second run changes nothing.
-- Keep what the handler saves in `dartnative_sqlite` or
-  `dartnative_shared_preferences`. A Hive box has one opener at a time, so a
-  box the app also opens is refused to the handler.
+
+On both platforms, keep what the handler saves in `dartnative_sqlite` or
+`dartnative_shared_preferences`. A Hive box has one opener at a time, so a
+box the app also opens is refused to the handler.
 
 ## Example
 

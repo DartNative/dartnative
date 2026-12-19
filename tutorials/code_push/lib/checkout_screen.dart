@@ -6,9 +6,12 @@
 // fixed function, so a screen that never changed still shows the corrected
 // values once the fix is applied.
 
+import 'dart:async';
+
 import 'package:dartnative/dartnative.dart';
 
 import 'fix_me.dart';
+import 'reopen_screen.dart';
 
 const Color _ink = Color(0xFF111111);
 const Color _grey = Color(0xFF6B6B70);
@@ -54,10 +57,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _checking = false;
   String? _checkOutcome;
   String? _automaticOutcome;
+  StreamSubscription<CodePushNextStart?>? _nextStartChanges;
+  CodePushNextStart? _reopenShownFor;
 
   @override
   void initState() {
     super.initState();
+    // When a check downloads a fix (the app's own, or the button's), or finds
+    // that the running one was withdrawn, the next start runs something
+    // else. The app hears it here and asks the person to close it and open
+    // it again, once for each change.
+    _nextStartChanges = CodePush.nextStartChanges.listen(_onNextStart);
     // Right after this screen comes up, the app asks by itself whether a fix
     // is waiting, and downloads it for the next launch. That is how phones
     // get fixes: nobody has to tap anything. Show what that check ended with.
@@ -66,6 +76,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         setState(() => _automaticOutcome = outcome);
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _nextStartChanges?.cancel();
+    super.dispose();
+  }
+
+  void _onNextStart(CodePushNextStart? next) {
+    if (!mounted || next == null || next == _reopenShownFor) {
+      return;
+    }
+    _reopenShownFor = next;
+    Navigator.push(
+      context,
+      PageRoute(
+        builder: (_) => const ReopenScreen(),
+        fullscreenDialog: true,
+      ),
+    );
   }
 
   /// Asks the update service whether a fix is waiting and, if so, downloads

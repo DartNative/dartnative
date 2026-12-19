@@ -205,6 +205,16 @@ fix 1 was downloaded over https and verified; restart the app to apply it
 Nothing else changes: the total is still 100. A fix is never applied to an
 app that is already running.
 
+The app also opens an "Update ready" screen that asks to reopen the app to
+apply the update. This callback is opt-in, and the screen is only an example
+that you should adapt to your own app (see "Telling people a fix is waiting"
+below). Tap the close button at the top to go back.
+
+<p>
+  <img src="https://github.com/user-attachments/assets/0aaa28d6-c77d-4029-bb30-0e55e638ab8a" width="260" alt="The update ready screen, playing the gesture that closes the app, on iPhone">
+  <img src="https://github.com/user-attachments/assets/51a59f0c-b0ef-4ff9-9629-3adf67c1d1cc" width="260" alt="The update ready screen, playing the gesture that closes the app, on Android">
+</p>
+
 To watch a check happen, tap **Check for a fix**: it asks again and shows
 the answer under the button. Once the app's own check has downloaded the
 fix, the button's answer is
@@ -275,31 +285,207 @@ fixes in order or worry about one stacking on another.
   `fix_me.dart` is, and the app as a whole stays fast. Your next store release
   compiles the fixed code in, and it runs at full speed too.
 
+## Telling people a fix is waiting
+
+A fix never changes the app while someone uses it. It takes effect the next
+time the app starts from scratch, after the person closes it and opens it
+again. For most fixes that is soon enough. For an urgent one, your app can
+ask people to reopen it.
+
+`CodePush.nextStart` says what the next start will run instead of what runs
+now, or `null` when nothing is waiting. It changes when the app's check
+downloads a newer fix, or finds that the fix running now was withdrawn
+(`withdrawsRunningFix`). `CodePush.nextStartChanges` tells you when it
+changes. This tutorial's app listens to it in the state of its screen, and
+opens a screen of its own once for each change (`lib/checkout_screen.dart`):
+
+```dart
+class _CheckoutScreenState extends State<CheckoutScreen> {
+  StreamSubscription<CodePushNextStart?>? _nextStartChanges;
+  CodePushNextStart? _reopenShownFor;
+
+  @override
+  void initState() {
+    super.initState();
+    _nextStartChanges = CodePush.nextStartChanges.listen(_onNextStart);
+  }
+
+  @override
+  void dispose() {
+    _nextStartChanges?.cancel();
+    super.dispose();
+  }
+
+  void _onNextStart(CodePushNextStart? next) {
+    if (!mounted || next == null || next == _reopenShownFor) {
+      return;
+    }
+    _reopenShownFor = next;
+    Navigator.push(
+      context,
+      PageRoute(
+        builder: (_) => const ReopenScreen(),
+        fullscreenDialog: true,
+      ),
+    );
+  }
+
+  // build() as before
+}
+```
+
+`ReopenScreen` is only an example, in `lib/reopen_screen.dart`, and your app
+shows a screen of its own instead. An app cannot close itself, so this one
+asks the person to close the app and open it again, and plays the gesture
+that does it in a loop. Build yours in your app's style, or show something
+lighter: a native alert with
+`showAlert(context: context, title: 'Update ready', message: 'Close the app and open it again to finish the update.')`,
+or a line on a screen while `CodePush.nextStart` is not `null`. Keep it for
+the fixes that matter.
+
+DartNative does not show this screen for you. If you want one, write it, as
+above. If you don't, skip all of this: the fix is applied the next time the
+app starts anyway.
+
+## Getting a fix to phones sooner
+
+A phone asks for a fix each time the app starts, and runs it at the start
+after. An app that people open rarely therefore runs the old code once more,
+and that may be the start that matters. After `dn patch` you can send a push
+without a notification, through your own Firebase project. It wakes
+the app, the app downloads the fix, and the next time the person opens the
+app, the fix runs.
+
+DartNative sends nothing itself, and an app that does not set this up works
+as before. It needs the `dartnative_firebase` plugin, set up as its page
+explains.
+
+In the app:
+
+```dart
+Future<void> handleFixPush(RemoteMessage message) async {
+  if (message.data['code_push'] == 'fix') {
+    await CodePush.checkFromPush();
+  }
+}
+
+@pragma('vm:entry-point')
+Future<void> onBackgroundPush(RemoteMessage message) async {
+  DartNativePluginRegistrant.registerAll();
+  await handleFixPush(message);
+}
+
+void main() {
+  DartNativePluginRegistrant.registerAll();
+  Firebase.initializeApp();
+  FirebaseMessaging.onBackgroundMessage(onBackgroundPush);
+  FirebaseMessaging.subscribeToTopic('code_push');
+  runApp(const MyApp());
+}
+```
+
+If your app listens to `FirebaseMessaging.onMessage`, a push that arrives
+while it is open goes there instead: call `handleFixPush` from there too.
+
+After `dn patch`, send one push to the topic, as data only, for example with
+Firebase's Admin SDK for Node.js and a service account key of your project.
+The `android` part asks for high priority. The `apns` part makes it a silent
+push on iPhones: `contentAvailable` is sent as `"content-available": 1`, with
+the background push type and priority 5 that Apple asks for.
+
+```js
+const admin = require('firebase-admin');
+admin.initializeApp({ credential: admin.credential.cert(require('./service-account.json')) });
+admin.messaging().send({
+  topic: 'code_push',
+  data: { code_push: 'fix' },
+  android: { priority: 'high' },
+  apns: {
+    headers: { 'apns-push-type': 'background', 'apns-priority': '5' },
+    payload: { aps: { contentAvailable: true } },
+  },
+}).then((id) => console.log('sent', id));
+```
+
+What happens on the phone:
+
+- **The app is closed, on Android.** The push starts it in the background,
+  without a screen, and the fix downloads. The app then closes itself, so
+  that the next time the person opens it, it starts fresh with the fix. If
+  the person opens it while the fix is still downloading, that open runs the
+  old code, and the one after runs the fix.
+- **The app is closed, on iPhone.** iOS starts the app in the background for
+  the push, and the fix downloads. The app is not closed: the fix runs at the
+  next start, and if the app is still in memory when the person opens it,
+  `CodePush.nextStart` tells it that a fix waits.
+- **The app is open, on screen or behind another app.** The fix downloads
+  and waits for the next start. The app is never closed while someone uses
+  it; `CodePush.nextStart` tells it that a fix waits (see above).
+- **You withdrew a fix** with `dn withdraw`. The same push takes the
+  withdrawal to phones sooner.
+
+Good to know:
+
+- It is best effort. Android delivers nothing to an app the person stopped
+  with "Force stop" in the settings, and a phone that is off or offline gets
+  the push later, or the fix at the app's next start as before.
+- Every phone that gets the push downloads the fix, including the phones of
+  people who would not have opened the app again soon. Those downloads count
+  toward your plan's fix installs.
+- Send one push for each fix. `CodePush.checkFromPush` waits a random few
+  seconds before it asks, so that the phones do not all ask in the same
+  second.
+- iOS decides when a push without a notification arrives: sometimes minutes
+  after you sent it, and it may hold some back, for example in Low Power Mode.
+  It does not wake an app the person closed from the app switcher: that app
+  gets the fix at its next start.
+
+## What a fix can use
+
+On iPhone a fix changes what the plain functions of a file do. Inside them you
+can use:
+
+- **Text, numbers and dates**, with their methods: `trim()`, `toUpperCase()`,
+  `price * 1.5`, `toStringAsFixed(2)`, `Duration`, `DateTime`.
+- **Everyday Dart**: `if`, `switch`, `for … in` over a list or a set your app
+  hands over, records, closures, `try` and `catch`.
+- **Everything public in your app's other files**: classes, fields, methods,
+  enums, extensions, and your own widgets.
+- **A new function** in the file you change, called from a fixed function in
+  that same file.
+
+**This needs a release made with the current `dn`.** An app released with an
+earlier `dn` kept less, so `dn patch ios` refuses even `price * 1.5` for it and
+tells you why. Run `dn upgrade`, then ship one store release, and the fixes
+after it get the full set.
+
 ## What a fix cannot do
 
-These are the limits of an iPhone fix today. Each was tried on this app, and
-`dn patch ios` refused it before anything was sent:
+These are the limits of an iPhone fix today. `dn patch ios` refuses each of
+these before anything is sent, and says what to do instead:
 
 - **Change a function's type.** Making `priceWithTax` return a `double` is
   refused with "it changes the shape of the released code".
-- **Change a file that declares a class.** A fix can change a file of
-  plain functions, like `fix_me.dart`. A file that declares a class, and
-  so every screen's file, cannot be fixed: one comment changed in
-  `checkout_screen.dart` is refused. Keep the code you may want to fix in
-  files of plain functions, as this app does.
-- **Add a class.** A new class needs a store release, whether it is in the
-  file you changed or in a new file (a file added since the release is
-  refused). A fix can use a class the release already has, from a file
-  the fix does not change.
-- **Build widgets outside the small allowed set.** A `TextStyle` or an
-  `Icon` in the changed file is refused ("Cannot use class 'TextStyle' in a
-  dynamic module"). That is why the screen, not `fix_me.dart`, turns the
-  icon's name into an icon.
-- **Use lists, maps, `async` code, dates or durations.** In a fix, `bool`,
-  `int`, `double`, `num` and `String` work. A list's members (`add`,
-  `length`), a `Map`, a `Future` (so an `async` function), a `Duration` or
-  a `DateTime` are refused. Return plain values, as `fix_me.dart` does, and
-  let the released code do the rest.
+- **Change a file that declares a class**, a mixin, an enum or an extension
+  type. So every screen's file is refused: a widget is a class. Keep the code
+  you may want to fix in files of plain functions, as this app does.
+- **Add a class or a file.** Both need a store release, and so does a new
+  method on a class the app was released with.
+- **Use a variable of the changed file.** Keep variables in another file. A
+  constant, or a `final` with a plain value, is fine to use.
+- **Change a value, a getter or an extension of the changed file.** Put the new
+  value inside the function that needs it.
+- **Hand over a function of the changed file by its name**, as in
+  `onPressed: save` or `list.map(format)`. Write `() => save()` or
+  `(item) => format(item)` instead.
+- **Use a list's or a map's own members**: `length`, `list[0]`, `add`,
+  `contains`, `keys`. Going through a list with `for … in` works.
+- **Use `Future`**, so most `async` code.
+- **Use patterns that look inside a list, a map or an object**, or compare, such
+  as `case > 5`.
+- **Build widgets outside the small allowed set.** `Text`, `Row` and `Column`
+  are in it; `TextStyle` and `Icon` are not. That is why the screen, not
+  `fix_me.dart`, turns the icon's name into an icon.
 - **Bring a new picture, font or sound file.** A fix carries Dart code
   only. Files are packed into the app by the store build, so a fix can
   choose among the files the app already has, or show one differently, but
@@ -312,13 +498,6 @@ trims the rest of each icon font, which keeps the app small. A fix brings
 code, not fonts, so an icon that first appears in a fix shows as a blank
 space. Use an icon the release already shows, or ship the new one in a
 store release.
-
-And one thing a fix may do: **add a new function**. A new top-level
-function or static method in the file you change travels inside the fix,
-and a fixed function in that same file can call it; the phone keeps it
-as it came, since the installed app has no function by that name to
-replace. Adding a method to a class the app was released with is refused,
-like adding a class.
 
 ## If something does not look right
 

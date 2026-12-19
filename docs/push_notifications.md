@@ -424,3 +424,8 @@ same code on both platforms.
   it took under 70 milliseconds and 10 to 17 MB.
 - **Code push** updates the app and not the extension, which keeps the code
   of the release the user installed.
+- **A push with nothing to show** (a silent push) runs your Dart through
+  `FirebaseMessaging.onBackgroundMessage` on both platforms, on iOS from
+  DartNative 1.15.1. The format iOS needs for it is on the
+  [`dartnative_firebase` page](https://dartpub.dev/plugins/dartnative_firebase),
+  under "Messages that arrive while the app is closed".

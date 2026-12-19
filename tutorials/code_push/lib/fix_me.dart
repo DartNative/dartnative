@@ -18,9 +18,8 @@
 //   * Change what the functions return. Do not change their names or types,
 //     and do not add a class or an enum to this file: such a fix is refused
 //     when it is built.
-//   * Keep the fix to these four functions. A brand-new function added here
-//     shows up in the iPhone's launch report as "not found" (the installed
-//     app has no function by that name); the fix still applies.
+//   * You may add a new function here, as long as one of these four calls it.
+//     It travels inside the fix.
 
 /// The total for something that costs [cents], with 8% tax added.
 ///

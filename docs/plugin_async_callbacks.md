@@ -480,10 +480,18 @@ what it left:
 | The app's Dart runs: hand it the work instead of starting an engine | `appRunning()` | `DNRunsWithoutAppIsAppRunning()` returns 1 |
 | Before the engine starts Dart | `begin()`, main thread | `DNRunsWithoutAppBegin()` |
 | The run's Dart is done: in place of destroying the engine | `end(engine)`, main thread | `DNRunsWithoutAppEnd(Unmanaged.passRetained(engine).toOpaque())` |
+| A plugin pod that does not link the engine: begin, create the engine and start a callback handle's entry point | none | `DNRunsWithoutAppStartCallback(handle, label)` returns the engine for `DNRunsWithoutAppEnd`, or nil (DartNative 1.15.1 and later) |
 
 Call `end` from a task of its own on the main thread (a posted runnable, a
 main-queue block), never from inside a call the run's Dart made: the engine
 may be destroyed before `end` returns.
+
+**A done that Dart reports later names the work it ends.** When native gives
+the work a time limit and moves on to the next piece once it passes, the
+late Dart still reports done for the first piece; a done without a name
+would end the second one early. `dartnative_firebase` sends each silent push
+to Dart with an id and takes it back with the done
+(`DNFCMBackgroundMessageDoneFor`).
 
 **A run of the app's own code holds the app's start** (Android, DartNative
 1.14.0 and later): a push's handler, a background task or a widget's button
@@ -507,6 +515,14 @@ and its engine is gone, so the two never open the same files at once.
 `dartnative_firebase`, `dartnative_background` and `dartnative_home_widget`
 work this way. A run that touches none of the app's files keeps `begin()` and
 `end(engine)`: the app does not wait for it.
+
+**A run starts a named entry point, never the app's `main`** (Android):
+`executeDartCallback` with the handle the app registered, or a
+`DartEntrypoint` that names a function. Only `DartNativeActivity` starts the
+default entry point. Code push takes a start of `main` for the app's own
+start and watches it for a crash until the first screen: a run that started
+`main` and was ended before a screen would have the app's fix undone as a
+crash. The three plugins above start named callbacks.
 
 The framework destroys the engine at the end, or keeps it when the app's
 Dart started during the run (the app may already hold the run's pointers).
@@ -546,7 +562,8 @@ and waits a few seconds for it when the work arrives as the app starts.
 - [ ] Worker isolate? → native port, or keep delivery inside the worker.
 - [ ] Your plugin runs Dart without the app? → `DNRunsWithoutApp`: the app's
       Dart first, `begin`/`end` around an engine of your own, or
-      `beginAlone`/`endAlone` when the run is the app's own code (Android).
+      `beginAlone`/`endAlone` when the run is the app's own code (Android),
+      and a named entry point, never the default `main` (Android).
 - [ ] **Test it**: start an operation (play a stream, kick off a download),
       press capital `R` mid-flight (lowercase `r` is hot *reload* and does not
       reproduce the problem), confirm there is no crash and that the plugin

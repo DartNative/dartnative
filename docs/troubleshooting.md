@@ -144,6 +144,49 @@ update Xcode (which ships the Simulator runtimes).
 
 ---
 
+## A new emoji shows as an empty box (older Android phones)
+
+### Symptom
+
+On a phone with Android 11 or older, or without Google Play, a recent
+emoji shows as an empty box, in a `Text` and in a `TextField`.
+
+### Root cause
+
+DartNative draws emoji with the phone's own emoji font, as it draws all
+text. Android 12 and later with Google Play keep that font up to date;
+older phones keep the font they shipped with, which has no picture for
+emoji added since. A Flutter app shows the same box on those phones.
+
+DartNative apps do not load Android's emoji compatibility library at
+start: it costs every app about a megabyte of memory, and it only ever
+reached text fields, Material buttons and dialogs.
+
+### Fix
+
+Nothing is needed for most apps. An app that wants newer emoji in its
+text fields and buttons on older phones can turn the library back on in
+`android/app/src/main/AndroidManifest.xml`, inside `<application>` (the
+`tools` namespace, `xmlns:tools="http://schemas.android.com/tools"`, goes
+on the `<manifest>` tag):
+
+```xml
+<provider
+    android:name="androidx.startup.InitializationProvider"
+    android:authorities="${applicationId}.androidx-startup"
+    android:exported="false"
+    tools:node="merge">
+    <meta-data
+        android:name="androidx.emoji2.text.EmojiCompatInitializer"
+        android:value="androidx.startup"
+        tools:node="replace" />
+</provider>
+```
+
+Text shown with `Text` keeps the phone's font either way.
+
+---
+
 ## Build or launch problems after porting a Flutter project in place
 
 ### Symptom
