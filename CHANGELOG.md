@@ -3,6 +3,95 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## Dart 3.14.4, and receive photos and files shared from other iPhone apps in your Dart code
+
+1.16.0 (2026-12-20)
+
+DartNative now comes with Dart 3.14.4, so your code can use primary
+constructors and everything else Dart added since 3.12.
+
+Sharing files to your app on iPhone gets a new feature too. Say someone is
+looking at a photo, taps Share and picks your app. iOS then starts a small
+separate program, called your app's share extension, and until now you had to
+write its work in Swift. Now it can run your app's Dart, so the code you
+already have for uploading or encrypting a photo works there too. The small
+screen people see while sharing is still written in Swift.
+
+**Android doesn't need this,** because it has no separate program for sharing.
+When someone shares a photo to your app on Android, your app itself opens, so
+your Dart code can already do the work. Passing the shared file to it still
+takes a few lines of Kotlin.
+
+The new [share extension guide](https://dartnative.com/docs/guides/share-extension) takes you through
+it, from the Xcode setup to a working example that uploads a photo.
+
+**How to update.** Run `dn upgrade`, then `dn pub upgrade` for the new plugin
+versions. DartNative 1.16.0 comes with a new engine and a new `dn`, and one
+`dn upgrade` installs both. If your `dn` is older than 1.6.0, it prints the
+install command instead: run it, then `dn upgrade` again. `dn downgrade` takes
+you back to the release you used before.
+
+**Code push.** After you update, the fixes you send reach only apps released
+with 1.16.0. Make a new release of your app before you send fixes. To send a
+fix to an app you released with an earlier version, run `dn use` with that
+version first, for example `dn use 1.15.1`.
+
+### New
+
+- **Dart 3.14.4.** To use primary constructors in your app, set `sdk: ^3.13.0`
+  or higher in its `pubspec.yaml`. (#130)
+
+  ```dart
+  class Photo(final String path, final int size);
+  ```
+- **Handle what people share to your app in Dart, on iPhone.** Your Swift code
+  shows the screen and passes the photo, video or file on. One Dart function
+  does the work, reports its progress and answers:
+
+  ```dart
+  @pragma('vm:entry-point')
+  void shareExtensionMain() {
+    DartNativePluginRegistrant.registerAll();
+    final client = NativeHttpClient();
+    runExtension((request) async {
+      final response = await client.putFile(
+        Uri.https('example.com', '/photos'),
+        request.payload['path'] as String,
+        onUploadProgress: (sent, total) =>
+            request.report({'progress': sent / total}),
+      );
+      return {'sent': response.statusCode == 200};
+    });
+  }
+  ```
+
+### Plugins
+
+- **`dartnative_http` 1.3.0.** `putFile` uploads a file, or a part of one,
+  straight from its path, so a large video takes no more memory than a small
+  photo.
+- **`dartnative_crypto` 1.3.0.** `AES.encryptFileRange` and
+  `AES.decryptFileRange` encrypt and decrypt a file of any size while the
+  screen stays smooth.
+- **`dartnative_svg` 1.0.2.** `fit` now works: a picture keeps its shape and
+  sits in the centre of its box, instead of being stretched on iPhone or
+  shrunk into a corner on Android. On iPhone, an icon whose `viewBox` does not
+  start at 0 is no longer drawn out of place. (#131)
+- **`dartnative_intl` 1.0.4, `dartnative_social_sign_in` 1.1.1 and
+  `dartnative_splash` 1.0.4.** Their tools run on Dart 3.14.4.
+
+### What you may notice in an existing app
+
+- With `dartnative_svg` 1.0.2, an SVG in a box of another shape is no longer
+  stretched on iPhone. To keep the old look, set `fit: SvgFit.fill`.
+- If your app uses `dartnative_intl`, `dartnative_social_sign_in` or
+  `dartnative_splash`, run `dn pub upgrade` before you use their tools with
+  `dn run-tool`.
+- On Android, if an app that uses `dartnative_http` stops at its first request
+  after the update, run `dn clean` once, then build again.
+
+---
+
 ## Code push: a callback to tell your user when a fix is ready. Also, you can use silent push notification to deliver a fix sooner.
 
 1.15.1 (2026-12-19)
@@ -13,7 +102,7 @@ your own, an alert, or nothing at all. The
 [code push tutorial](https://dartnative.com/tutorials/code-push) comes with an example screen that
 plays the gesture that closes the app.
 
-<video src="/media/video/code-push-update-ready.mp4" autoplay loop muted playsinline width="300"></video>
+[Watch the video](https://assets.dartnative.com/media/video/code-push-update-ready.mp4)
 
 A silent push notification from your own Firebase project can now start the
 download of a fix, on Android and on iPhone, so it is ready before the person
