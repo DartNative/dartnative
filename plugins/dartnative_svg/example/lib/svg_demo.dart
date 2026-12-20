@@ -60,22 +60,26 @@ class SvgDemo extends StatelessWidget {
             ),
           ),
 
-          // 3. Different fit modes (asset).
+          // 3. Different fit modes (asset), in boxes wider than the star.
           _DemoTile(
-            label: 'SvgFit.cover · contain · fill',
+            label: 'SvgFit.contain · cover · fill · none',
             child: Row(
               children: [
                 _Box(child: SvgPicture.asset(
                     'assets/svg/star.svg',
-                    fit: SvgFit.cover)),
-                SizedBox(width: 12),
+                    fit: SvgFit.contain)),
+                SizedBox(width: 8),
                 _Box(child: SvgPicture.asset(
                     'assets/svg/star.svg',
-                    fit: SvgFit.contain)),
-                SizedBox(width: 12),
+                    fit: SvgFit.cover)),
+                SizedBox(width: 8),
                 _Box(child: SvgPicture.asset(
                     'assets/svg/star.svg',
                     fit: SvgFit.fill)),
+                SizedBox(width: 8),
+                _Box(child: SvgPicture.asset(
+                    'assets/svg/star.svg',
+                    fit: SvgFit.none)),
               ],
             ),
           ),
@@ -151,8 +155,8 @@ class _Box extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Container(
-        width: 72,
-        height: 72,
+        width: 64,
+        height: 44,
         color: const Color(0xFF263238),
         child: child,
       );

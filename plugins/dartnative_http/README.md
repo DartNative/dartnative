@@ -58,6 +58,10 @@ iOS and Android.
   `patch`, `delete` or `send`. It is called with the bytes sent so far and
   the body's size, as the phone sends them, so a progress bar shows what
   has really gone out.
+- **To upload a file**, pass its path to `putFile`. The phone reads the file
+  as it sends it, so its bytes never reach your Dart code and a file of any
+  size takes the same little memory. `offset` and `length` send a part of
+  it.
 - **To follow a download**, pass `onDownloadProgress` to `get`, `post`,
   `put`, `patch`, `delete` or `send`. It is called with the bytes received
   so far and the body's size. The size is null when it is not known.
@@ -85,7 +89,7 @@ iOS and Android.
 
 ```yaml
 dependencies:
-  dartnative_http: ^1.2.0   # from dartpub.dev
+  dartnative_http: ^1.3.0   # from dartpub.dev
 ```
 
 ```bash
@@ -191,6 +195,63 @@ arrived. A request without a body does not call it. If the phone has to
 send the body again (after a 307 or 308 redirect, or when the connection
 was lost), `sent` starts again from the beginning. To cancel such an upload
 too, pass the callback to `send` with an `AbortableRequest`.
+
+A file, sent from its path:
+
+```dart
+import 'dart:async';
+
+final cancel = Completer<void>();
+final response = await client.putFile(
+  Uri.https('example.com', '/videos/1'),
+  file.path,
+  headers: {'content-type': 'video/mp4'},
+  onUploadProgress: (sent, total) {
+    // update a progress bar: sent / total
+  },
+  abortTrigger: cancel.future, // cancel.complete() stops the upload
+);
+```
+
+The phone reads the file a small piece at a time as it sends it. The bytes
+never reach your Dart code, so a large video takes no more memory than a
+small photo. That also makes it a good fit for an app extension, where
+memory is limited.
+
+To send a large file in parts, give each request its part. `length` left
+out means up to the end of the file:
+
+```dart
+await client.putFile(url, file.path, offset: 5 * 1024 * 1024, length: 5 * 1024 * 1024);
+```
+
+For another method, or to read the answer as it arrives, send a
+`FileRequest`:
+
+```dart
+final request = FileRequest('POST', url, file.path)
+  ..headers['content-type'] = 'video/mp4';
+final response = await client.send(request);
+```
+
+Leave the file as it is until the request has ended. If something is wrong
+with the file, the request fails with a `RequestFileException`, and its
+`problem` says what: `unreadable` (there is no such file, or your app may
+not read it), `outOfRange` (the part reaches past the end of the file) or
+`shortened` (the file got shorter while it was being sent). Trying again
+does not help then, as it can after a network failure:
+
+```dart
+import 'package:http/http.dart' as http;
+
+try {
+  await client.putFile(url, file.path);
+} on RequestFileException catch (e) {
+  // something is wrong with the file: e.problem
+} on http.ClientException {
+  // the network failed: try again later
+}
+```
 
 A download with its progress:
 

@@ -18,6 +18,8 @@ sign/verify, and agree on a secret. iOS and Android, one API.
 - **`RSA.encryptOAEP` / `decryptOAEP`** — OAEP encryption (with `…Bytes` variants).
 - **`RSA.signPSS` / `verifyPSS`** (and `signPKCS1v15` / `verifyPKCS1v15`) — signatures.
 - **`AES.encrypt(data, key)` / `AES.decrypt(data, key)`** — AES-GCM.
+- **`AES.encryptFileRange(…)` / `AES.decryptFileRange(…)`**: AES-GCM from one file to another,
+  for files of any size.
 - **`AES.pbkdf2(…)`** — PBKDF2 key derivation; **`AES.digest(data, algorithm)`** — SHA-256/384/512.
 - **RSA key tooling** — convert between PKCS#1 / PKCS#8 / PKIX / JWK, derive the public key, PEM-encrypt.
 - **`XWing.generateKeyPair()` / `encapsulate` / `decapsulate`** — key exchange with ML-KEM-768 and
@@ -29,7 +31,7 @@ sign/verify, and agree on a secret. iOS and Android, one API.
 
 ```yaml
 dependencies:
-  dartnative_crypto: ^1.2.0   # from dartpub.dev
+  dartnative_crypto: ^1.3.0   # from dartpub.dev
 ```
 
 ```bash
@@ -76,12 +78,63 @@ The key has 16, 24 or 32 bytes. The result is a 12-byte nonce, the ciphertext an
 tag, in that order, on both platforms, so other AES-GCM code can open it. `decrypt` throws
 when the key is wrong or a byte was changed.
 
-A call works on the thread that makes it. For large data, call from a background isolate;
-it needs no setup there:
+These two work on the thread that makes the call. For large data, call them from a background
+isolate, which needs no setup; for a file, see [Large files](#large-files):
 
 ```dart
 final encrypted = await runInBackground(() => AES.encrypt(data, key));
 ```
+
+## Large files
+
+`AES.encryptFileRange` encrypts a part of one file and appends the result to another. The bytes
+never pass through Dart, so a video of any size takes the memory of one part at a time:
+
+```dart
+import 'dart:io';
+import 'dart:math';
+
+const piece = 8 * 1024 * 1024; // 8 MiB
+
+final size = await File(video).length();
+for (var at = 0; at < size; at += piece) {
+  await AES.encryptFileRange(
+      from: video, offset: at, length: min(piece, size - at), key: key, to: sealed);
+}
+```
+
+And back. Each piece has grown by 28 bytes, its nonce and its tag:
+
+```dart
+final sealedSize = await File(sealed).length();
+for (var at = 0; at < sealedSize; at += piece + 28) {
+  await AES.decryptFileRange(
+      from: sealed, offset: at, length: min(piece + 28, sealedSize - at), key: key, to: opened);
+}
+```
+
+- **The result** is the number of bytes appended. The file to write is made if it is not there, and
+  what it already holds stays, so you can start it with a header of your own.
+- **The format** is that of `AES.encrypt`: nonce, ciphertext, tag. Either call opens what the other
+  made.
+- **The screen stays smooth.** The work runs on a thread of the plugin's own, with no background
+  isolate to set up. It runs one part at a time, in the order of the calls, so parts started
+  together for one file land in order.
+- **Memory** is about twice the length of a part, freed when the call ends. On Android 11 and
+  earlier the system's cipher keeps copies of its own, and it is up to four times.
+- **Order is yours to protect.** A part says nothing about its place in the file. To notice parts
+  that were moved, repeated or cut off, give each one a key of its own, made with `HKDF.expand`
+  from its number and whether it is the last.
+
+When something is wrong, the file being written is as it was before the call:
+
+| What happened | What the call throws |
+|---|---|
+| The key is another, or a byte was changed | what `AES.decrypt` throws; nothing is written |
+| The file to read is missing or cannot be read | `CryptoFileException`, `CryptoFileError.cannotRead` |
+| The file to read ends before the part does | `CryptoFileException`, `CryptoFileError.tooShort` |
+| The file to write cannot be made or written | `CryptoFileException`, `CryptoFileError.cannotWrite` |
+| The disk is full | `CryptoFileException`, `CryptoFileError.diskFull` |
 
 ## Key exchange
 
@@ -170,7 +223,7 @@ in a background isolate with no setup.
 
 ### iOS
 
-No native setup required (iOS 13+).
+No native setup required (iOS 15+).
 
 ### Android
 

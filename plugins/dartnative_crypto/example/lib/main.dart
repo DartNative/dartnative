@@ -2,6 +2,7 @@ import 'package:dartnative/dartnative.dart';
 
 import 'dartnative_plugin_registrant.dart';
 import 'screens/aes_check.dart';
+import 'screens/aes_file_check.dart';
 import 'screens/crypto_demo.dart';
 import 'screens/kdf_check.dart';
 import 'screens/kem_check.dart';
@@ -23,6 +24,10 @@ const _aesCheck = bool.fromEnvironment('CRYPTO_AES_CHECK');
 /// launch and prints the lines.
 const _kdfCheck = bool.fromEnvironment('CRYPTO_KDF_CHECK');
 
+/// `--dart-define=CRYPTO_FILE_CHECK=true` runs the check of AES on files at
+/// launch and prints the lines.
+const _fileCheck = bool.fromEnvironment('CRYPTO_FILE_CHECK');
+
 Future<void> main() async {
   DartNativePluginRegistrant.registerAll();
   if (_kemCheck) {
@@ -43,6 +48,11 @@ Future<void> main() async {
   if (_kdfCheck) {
     for (final line in await runKdfCheck()) {
       debugPrint('[CryptoKdfCheck] $line');
+    }
+  }
+  if (_fileCheck) {
+    for (final line in await runAesFileCheck()) {
+      debugPrint('[CryptoFileCheck] $line');
     }
   }
   runApp(const CryptoDemo());

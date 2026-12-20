@@ -14,13 +14,15 @@ URL. Crisp at any size, drawn by the platform's own SVG engine. iOS and Android.
 
 - **`SvgPicture.asset(path)`** — render a bundled SVG (declared under `flutter.assets:`).
 - **`SvgPicture.string(xml)` / `.file(path)` / `.network(url)` / `.memory(bytes)`** — other sources.
-- **`fit`** (`SvgFit`) and **`colorTint`** — control scaling and recoloring.
+- **`fit`** (`SvgFit`): `contain` shows the whole picture (the default), `cover` fills the box and cuts
+  what does not fit, `fill` stretches it, `none` keeps its own size. The picture is centred.
+- **`colorTint`**: draws the picture in one colour.
 
 ## Install
 
 ```yaml
 dependencies:
-  dartnative_svg: ^1.0.0   # from dartpub.dev
+  dartnative_svg: ^1.0.2   # from dartpub.dev
 ```
 
 ```bash

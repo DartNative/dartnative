@@ -9,18 +9,23 @@
 // server does, and one path with a 307 redirect, after which the platform
 // sends the body again. The other reads a body at a set pace and keeps
 // almost nothing unread, to show that the progress follows what goes out.
+// The files the last part sends (upload_file_check.dart) are written to the
+// app's temporary folder and deleted at the end.
 //
 // On Android a debug build may talk plain HTTP to that address:
 // android/app/src/debug/res/xml/network_security_config.xml.
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:dartnative_http/http.dart';
 import 'package:http/http.dart' as http;
+
+part 'upload_file_check.dart';
 
 /// Whether this run was asked for the check.
 const bool uploadCheckRequested = bool.fromEnvironment('HTTP_UPLOAD_CHECK');
@@ -31,6 +36,22 @@ class _Seen {
   final String method;
   final String path;
   int length = 0;
+
+  /// The length its head announced (-1: none), whether the body came in
+  /// chunks instead, and its type.
+  int announced = -1;
+  bool chunked = false;
+  String? type;
+
+  /// A number that another order of the bytes, or another byte, changes.
+  int sum = 0;
+
+  _Seen _add(List<int> piece) {
+    for (var i = 0; i < piece.length; i++) {
+      sum = (sum * 31 + piece[i]) & 0xFFFFFFFFFFFF;
+    }
+    return this;
+  }
 }
 
 /// The server inside the app. It answers every request with 200 and the
@@ -42,6 +63,9 @@ class _Server {
 
   /// How fast a request's body is read, in bytes a second; 0 for no limit.
   int readRate = 0;
+
+  /// Whether each body is summed ([_Seen.sum]): not while requests are timed.
+  bool sums = false;
 
   Uri url(String path) => Uri.parse('http://127.0.0.1:${_server.port}$path');
 
@@ -56,8 +80,13 @@ class _Server {
     try {
       final seen = _Seen(request.method, request.uri.path);
       requests.add(seen);
+      seen
+        ..announced = request.headers.contentLength
+        ..chunked = request.headers.chunkedTransferEncoding
+        ..type = request.headers.value(HttpHeaders.contentTypeHeader);
       await for (final piece in request) {
         seen.length += piece.length;
+        if (sums) seen._add(piece);
         if (readRate > 0) {
           await Future<void>.delayed(
               Duration(microseconds: piece.length * 1000000 ~/ readRate));
@@ -467,6 +496,8 @@ Future<List<String>> runUploadCheck() async {
           result[3] == 300 * kb;
     });
 
+    // ── A body that is a file ──────────────────────────────────────────────
+    await _checkFiles(lines, check, server, slow, client);
   } finally {
     client.close();
     await server.stop();

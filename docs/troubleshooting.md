@@ -325,10 +325,10 @@ Remove the offending package and replace its functionality:
 ### Symptom
 
 ```
-The current Dart SDK version is 3.12.2.
+The current Dart SDK version is 3.14.4.
 
 Because <app> depends on some_package 2.0.0 which requires SDK version
->=3.13.0 <4.0.0, version solving failed.
+>=3.15.0 <4.0.0, version solving failed.
 ```
 
 ### Root cause

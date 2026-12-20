@@ -182,6 +182,28 @@ Future<List<String>> runAesCheck() async {
                 'password', 'salt', length, rounds, hash)) ==
             expected);
   }
+  // Text goes to the platform as UTF-8, whatever it holds. The keys were
+  // computed with Python's hashlib.pbkdf2_hmac.
+  for (final (what, password, salt, key) in const [
+    (
+      'accents',
+      'perché',
+      'säl',
+      '6bd39d1d2c7319572801fa1f2bac79f67b165e72ba7c2f64d51f767c7964612e'
+    ),
+    (
+      'emoji',
+      'pass\u{1F600}word\u{1F1EE}\u{1F1F9}',
+      'salt\u{1F600}',
+      '37f9398b50de0fefe2b4cdb93cea831d442069fb1e08197eb68ff7a22556410d'
+    ),
+  ]) {
+    await check(
+        'PBKDF2-SHA256: a password and a salt with $what',
+        () async =>
+            _toHex(await AES.pbkdf2(password, salt, 32, 1000, 'sha256')) ==
+            key);
+  }
 
   // Digests of "abc".
   const digests = [

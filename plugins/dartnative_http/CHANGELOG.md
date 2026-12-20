@@ -1,3 +1,23 @@
+## 1.3.0
+
+- You can now upload a file straight from its path: `putFile(url, path)`.
+  The phone reads the file as it sends it, so its bytes never reach your
+  Dart code, and a file of any size takes the same little memory.
+- `offset` and `length` send a part of the file, for an upload in parts.
+- `onUploadProgress` follows the upload, and completing `abortTrigger`
+  cancels it.
+- `FileRequest` is the same as a request for `send`, with any method that
+  carries a body.
+- A file that cannot be read, a part past its end, and a file that gets
+  shorter while it is sent fail with a `RequestFileException`, so your code
+  can tell them from a network failure.
+- On iOS, many requests in a row from a background isolate use less memory.
+- On Android, a request whose body does not fit in memory fails with a
+  `ClientException` that says so.
+- On Android, if the app stops at its first request with
+  `Failed to lookup symbol` after the update, run `dn clean` once, then
+  build again.
+
 ## 1.2.0
 
 - You can now follow an upload and a download.

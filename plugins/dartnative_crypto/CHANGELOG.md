@@ -1,3 +1,15 @@
+## 1.3.0
+
+- AES-GCM from one file to another: `AES.encryptFileRange` and
+  `AES.decryptFileRange` work on a part of a file and append the result to
+  another file. A file of any size takes the memory of one part at a time,
+  its bytes do not pass through Dart, and the screen stays smooth meanwhile.
+- `AES.encrypt` and `AES.decrypt` and the two file calls open each other's
+  results.
+- A file that cannot be read or written throws a `CryptoFileException`, which
+  says whether the disk is full, the file is too short, or it could not be
+  read or written. The file being written is then as it was before the call.
+
 ## 1.2.1
 
 - RSA is available on iOS, on devices and simulators.

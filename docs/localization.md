@@ -16,7 +16,7 @@ Every snippet here comes from a working app, [`tutorials/localization`](../tutor
 
 ```yaml
 dependencies:
-  dartnative_intl: ^1.0.3                 # the generator, and what its class imports
+  dartnative_intl: ^1.0.4                 # the generator, and what its class imports
   dartnative_shared_preferences: ^1.0.0   # to remember the chosen language
   intl: ^0.20.2                           # formatting, and the message catalogue
 
