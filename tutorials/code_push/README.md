@@ -12,7 +12,9 @@ reinstall. The screen labels each mistake as it goes from AS SHIPPED to
 FIXED, and shows what the app reported when it started, so you can see
 exactly what happened.
 
-It takes about 20 minutes, most of it build time.
+It takes about 20 minutes, most of it build time. How a fix travels, and why
+Android and iPhone do it differently, is in
+[How code push works](../../docs/code_push.md).
 
 ## Before you start
 
@@ -55,16 +57,13 @@ It takes about 20 minutes, most of it build time.
   draws and never changes. A fix reaches every caller of a fixed function,
   so a screen that never changed still shows the corrected values.
 - `lib/main.dart`: only `main()`. It registers the platform bindings and
-  starts the app. Code push needs no line of its own: `runApp` applies a
-  fix the previous run downloaded before the first screen, and checks for
-  a newer one once the screen is up.
+  starts the app. Code push needs no line of its own. A fix the previous
+  run downloaded is there from the first screen, and `runApp` checks for a
+  newer one once the screen is up.
 
-Why the mistakes are plain values and not widgets: today a fix may build
-only a handful of framework widgets (`Text`, `Column`, `Row`, `SizedBox`,
-`Padding`, `Center`, `Container`, `EdgeInsets.all` and `Color`), and the
-file it changes may declare no class.
-Numbers, text and true/false keep every fix inside those rules; the screen
-turns them into widgets. The comments in `fix_me.dart` say more.
+The mistakes sit in one small file so that you have one place to edit. In
+an app of your own, a fix can change any Dart code, in any file.
+[What a fix cannot bring](#what-a-fix-cannot-bring) lists the few limits.
 
 ## Step 1: See the mistakes (optional)
 
@@ -98,7 +97,6 @@ needs. It ends with:
 ```
 ✓ Released 1.0.0+1
   ...
-Ship this build. When you need to fix something in it:
   dn patch ios
 ```
 
@@ -109,7 +107,10 @@ the file itself says; the second is machine-local and already listed in
 - `dn_code_push.yaml`: the app's own id, the release version (`1.0.0+1`,
   so a fix built for another release is left alone) and the address where
   this release asks about fixes. `dn release` also adds it to the app's
-  assets in `pubspec.yaml`, so the installed app carries it.
+  assets in `pubspec.yaml`, so the installed app carries it. For iPhone it
+  also notes which build you released, so commit it after each release:
+  `dn` then knows on every computer, and on CI, whether the app it builds is
+  that one.
 - `.dn_code_push/`: the recorded release, and on Android the release app
   itself. Every fix is the difference from exactly this. It stays on this
   machine: `dn release` also sends the update service what a later fix
@@ -127,19 +128,19 @@ adb install -r .dn_code_push/apps/android/1.0.0+1/app-release.apk
 
 Open it from the launcher.
 
-**iPhone.** `dn release ios` builds without signing, so install with
-`dn run`, and hand it the same list of fixable functions the release used:
+**iPhone.** `dn release ios` builds without signing, so install the app with
+`dn run`:
 
 ```sh
-dn run -d <your iPhone> --release \
-  --extra-front-end-options=--dynamic-interface=$PWD/.dn_code_push/blocks/ios/1.0.0+1/build_iface.yaml
+dn run -d <your iPhone> --release
 ```
 
-(`dn devices` lists the ids.) The long option matters: it marks every
-function as fixable, exactly as the release build did. A plain
-`dn run --release` installs an app that looks the same but ignores fixes.
-The tool does not yet do this for you. Once the app is up you can stop
-`dn run`; if that closes the app, open it again from the home screen.
+(`dn devices` lists the ids.) Do this before you edit any code. An iPhone
+takes a fix only when its app is the one `dn release` recorded, and `dn`
+warns you when the app it builds is not. The same goes for the app you send
+to the App Store, whether you make it with `dn build ipa` or archive it in
+Xcode. Once the app is up you can stop `dn run`; if that closes the app, open
+it again from the home screen.
 
 **What you should see**, on either platform: the same screen as in step 1,
 "Running as shipped" at the top, and under "What the app reported when it
@@ -172,20 +173,12 @@ Then:
 dn patch ios          # or:  dn patch android
 ```
 
-On iPhone it prints, in well under a minute:
-
-```
-✓ Fix 1 is live for 1.0.0+1
-  4 functions to swap over, each in its own module
-  module_1.bytecode: priceWithTax, 615 bytes ...
-  ...
-Phones pick it up at their next check and apply it at the launch after.
-```
-
-Four functions, not one: a fix carries every function of a file it
-changes, the three you did not touch included. They behave exactly as
-before. On Android the fix is a small binary difference instead, one per
-processor type, and the message names those.
+On iPhone it first says how many of the app's functions the phone will carry
+out step by step, more slowly, because the fix changed them or what they
+call. Everything else runs as fast as the release. Then it prints
+`✓ Fix 1 is live for 1.0.0+1` and the size of the download, which is small
+because it holds only the difference between the released app and the fixed
+one. On Android `dn` prints one size for each processor type.
 
 ## Step 5: Let the phone pick it up
 
@@ -236,9 +229,9 @@ it in the background is not enough), then open it again.
 
 **What you should see:** "Running fix 1" at the top, the total now 108 in
 green with a FIXED tag, and the other three rows still AS SHIPPED. Under
-"What the app reported when it started", on iPhone, a line counting the
-functions attached (4 attached, 0 failed) and one saying the first screen
-is up and fix 1 is confirmed good; on Android, "fix 1 applied at launch
+"What the app reported when it started", on iPhone, one line saying this
+app runs with fix 1 and one saying the first screen is up and fix 1 is
+confirmed good; on Android, "fix 1 applied at launch
 (android updater)". The app's own check now says fix 1 is already
 running.
 
@@ -275,15 +268,13 @@ fixes in order or worry about one stacking on another.
 - **Release builds only.** A debug run does not take part.
 - **A fix reaches every caller.** The screen that shows the values never
   changed and never knew about the fix.
-- **Only your own Dart code can be fixed**, and only what it does, not its
-  shape: change what a function returns, not its name or type.
+- **Any Dart code can be fixed**, your app's and its packages'.
 - **On Android** a fix is ordinary compiled code and runs at full speed.
-  **On iPhone** every function of the file a fix changes runs in an
-  interpreter, the way a React Native app runs all of its code, all the
-  time. So those functions run like React Native code, and the rest of your
-  app keeps running compiled, at full speed. Keep the file you fix small, as
-  `fix_me.dart` is, and the app as a whole stays fast. Your next store release
-  compiles the fixed code in, and it runs at full speed too.
+  **On iPhone** the code a fix changes runs more slowly, about six times
+  slower in a loop that only calculates. Everything else runs at full
+  speed, as released. Most fixes change a small part of an app, and
+  `dn patch ios` tells you how much. Your next store release compiles the
+  fixed code in, and all of it runs at full speed again.
 
 ## Telling people a fix is waiting
 
@@ -440,63 +431,34 @@ Good to know:
   It does not wake an app the person closed from the app switcher: that app
   gets the fix at its next start.
 
-## What a fix can use
+## What a fix can change
 
-On iPhone a fix changes what the plain functions of a file do. Inside them you
-can use:
+Any Dart code, your app's and its packages', on Android and iPhone alike:
+new classes, widgets and files, other fields and types, `async` code.
 
-- **Text, numbers and dates**, with their methods: `trim()`, `toUpperCase()`,
-  `price * 1.5`, `toStringAsFixed(2)`, `Duration`, `DateTime`.
-- **Everyday Dart**: `if`, `switch`, `for … in` over a list or a set your app
-  hands over, records, closures, `try` and `catch`.
-- **Everything public in your app's other files**: classes, fields, methods,
-  enums, extensions, and your own widgets.
-- **A new function** in the file you change, called from a fixed function in
-  that same file.
+On iPhone this needs an app released with DartNative 1.17.0 or later. To
+send a fix to an iPhone app you released with an earlier version, run
+`dn use` with that version first. Its fixes keep the limits that version
+had, and `dn patch ios` tells you when a fix is outside them.
 
-**This needs a release made with the current `dn`.** An app released with an
-earlier `dn` kept less, so `dn patch ios` refuses even `price * 1.5` for it and
-tells you why. Run `dn upgrade`, then ship one store release, and the fixes
-after it get the full set.
+## What a fix cannot bring
 
-## What a fix cannot do
+- **A new picture, font or sound file.** Files are packed into the app by
+  the store build, so a fix can choose among the files the app already has,
+  or show one differently, but cannot add one.
+- **The native code of a plugin.** A fix carries only a plugin's Dart, so a
+  new plugin, or a version with other native code, needs a store release.
+- **Another version of DartNative.**
 
-These are the limits of an iPhone fix today. `dn patch ios` refuses each of
-these before anything is sent, and says what to do instead:
+Before it sends a fix, `dn patch` lists the files and plugins that are no
+longer the ones of the release. It still sends the fix, because your Dart
+change may not need them.
 
-- **Change a function's type.** Making `priceWithTax` return a `double` is
-  refused with "it changes the shape of the released code".
-- **Change a file that declares a class**, a mixin, an enum or an extension
-  type. So every screen's file is refused: a widget is a class. Keep the code
-  you may want to fix in files of plain functions, as this app does.
-- **Add a class or a file.** Both need a store release, and so does a new
-  method on a class the app was released with.
-- **Use a variable of the changed file.** Keep variables in another file. A
-  constant, or a `final` with a plain value, is fine to use.
-- **Change a value, a getter or an extension of the changed file.** Put the new
-  value inside the function that needs it.
-- **Hand over a function of the changed file by its name**, as in
-  `onPressed: save` or `list.map(format)`. Write `() => save()` or
-  `(item) => format(item)` instead.
-- **Use a list's or a map's own members**: `length`, `list[0]`, `add`,
-  `contains`, `keys`. Going through a list with `for … in` works.
-- **Use `Future`**, so most `async` code.
-- **Use patterns that look inside a list, a map or an object**, or compare, such
-  as `case > 5`.
-- **Build widgets outside the small allowed set.** `Text`, `Row` and `Column`
-  are in it; `TextStyle` and `Icon` are not. That is why the screen, not
-  `fix_me.dart`, turns the icon's name into an icon.
-- **Bring a new picture, font or sound file.** A fix carries Dart code
-  only. Files are packed into the app by the store build, so a fix can
-  choose among the files the app already has, or show one differently, but
-  cannot add one. The same goes for a plugin's native code and for the
-  framework itself.
-
-One limit no refusal catches: **a fix cannot show an icon the store release
-does not draw.** A store build keeps only the icons your code uses and
-trims the rest of each icon font, which keeps the app small. A fix brings
-code, not fonts, so an icon that first appears in a fix shows as a blank
-space. Use an icon the release already shows, or ship the new one in a
+**A fix cannot show an icon the store release does not draw.** A store build
+keeps only the icons your code uses and trims the rest of each icon font,
+which keeps the app small. A fix brings code, not fonts, so an icon that
+first appears in a fix shows as a blank space, and `dn patch` lists its font
+as changed. Use an icon the release already shows, or ship the new one in a
 store release.
 
 ## If something does not look right
@@ -513,9 +475,11 @@ store release.
   The app keeps running, but gets no fixes. Set an id of your own on both
   platforms (see Before you start), make a new release from step 2 and
   install it again.
-- **The phone never changes after a restart (iPhone)**: you probably
-  installed with a plain `dn run --release`. Delete the app from the phone
-  and install again with the command in step 3.
+- **The phone never changes after a restart (iPhone)**: the app on the phone
+  may not be the one `dn release` recorded, for example because you
+  installed it after you edited the code. `dn run --release` warns you when
+  it builds such an app. Undo your edits, install again as in step 3, and
+  restart.
 - **"fix N was built for another framework revision"** in the line under
   the button: the app on the phone and the tool that built the fix come
   from different DartNative builds. Update the SDK, make a new release, and

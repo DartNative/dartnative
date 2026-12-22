@@ -101,16 +101,28 @@ dn config --license-key dnk_...
 dn run -d <device-id>
 ```
 
-### "This build did not carry a DartNative license key"
+### "This app was built without a DartNative license key"
 
-This one means the build that made the app had no license key in it, even
-though your license may be fine. Check three things: that
-`dn config --list` shows a `license-key`; that `main()` calls
-`DartNativePluginRegistrant.registerAll()` before `runApp`; and that your
-command line or IDE does not pass an empty `--dart-define=DN_LICENSE_KEY=`
-(a `$KEY` variable that is not set, for example). `dn run -v` prints the
-build's defines: a build that carries the key shows `DN_LICENSE_KEY=dnk_…`
-among them.
+Older versions of DartNative say "This build did not carry a DartNative
+license key". Both mean the build that made the app had no license key in
+it, even though your license may be fine. Look at what `dn` printed while
+it built the app:
+
+- If it printed "This build carries no DartNative licence", no key was set
+  where `dn` looked. Set it with `dn config --license-key` in the terminal you
+  build from. `dn config --list` then shows a `license-key`, with most of it
+  hidden.
+- If it printed no such warning, the key was in the build, but `main()` did
+  not hand it over. Call `DartNativePluginRegistrant.registerAll()` before
+  `runApp()`.
+
+From DartNative 1.17.0, `dn release`, `dn build ipa`, `dn build appbundle` and
+an archive in Xcode stop with a message when no key is set. This screen can
+still show in an app built another way, for example with `dn build apk`, or
+when `registerAll()` is missing.
+
+Don't use verbose output (`dn run -v`) to check this. It prints your whole
+key, so it should never end up in an issue or a chat.
 
 Or pass the key per build without storing it:
 

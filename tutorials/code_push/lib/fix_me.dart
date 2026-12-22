@@ -2,24 +2,13 @@
 //
 // This is the only file you edit in the tutorial. Every function here
 // returns a plain value that the screen (checkout_screen.dart) reads while it
-// draws. A fix swaps the code of a function, so when you correct one of these
-// and run `dn patch`, phones that already have the app start getting the
-// corrected value from this same call, everywhere it is made, the next time
-// the app starts.
+// draws. Correct one of these and run `dn patch`, and phones that already have
+// the app get the corrected value from this same call, everywhere it is made,
+// the next time the app starts.
 //
-// Why plain values and not widgets: today a fix may build only a handful of
-// framework widgets (Text, Column, Row, SizedBox, Padding, Center, Container,
-// EdgeInsets.all and Color), and it may not create an instance of any class
-// declared in the file it changes. Keeping the changed file to numbers, text
-// and true/false keeps every fix inside those rules. The screen turns the
-// values into widgets, and the screen never changes.
-//
-// Two things to keep in mind while you fix:
-//   * Change what the functions return. Do not change their names or types,
-//     and do not add a class or an enum to this file: such a fix is refused
-//     when it is built.
-//   * You may add a new function here, as long as one of these four calls it.
-//     It travels inside the fix.
+// The four mistakes are in one small file only to keep the tutorial short. In
+// your own app a fix can change any Dart code: screens, classes, types, new
+// files.
 
 /// The total for something that costs [cents], with 8% tax added.
 ///
@@ -51,8 +40,9 @@ double totalFontSize() {
 /// Which icon sits next to the word "Paid": 'check' or 'cart'.
 ///
 /// Shipped wrong: a shopping cart, as if the order were still open. The
-/// screen turns this word into an icon (iconNamed in checkout_screen.dart),
-/// because a fix may not build an Icon itself.
+/// screen turns this word into an icon (iconNamed in checkout_screen.dart).
+/// That function names both icons, so the released app has both: a fix cannot
+/// add an icon that the release does not use.
 /// The fix:
 ///   return 'check';
 String paidIcon() {

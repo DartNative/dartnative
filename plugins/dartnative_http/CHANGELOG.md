@@ -1,3 +1,31 @@
+## 1.4.0
+
+- You can now add interceptors to a client: code of yours that runs for
+  every request, before it is sent, when its response arrives and when it
+  fails. Use them to add an authorization header, to renew a token, to log
+  requests, or to answer a request yourself.
+- They work as in the `dio` package: `client.interceptors.add(...)` takes
+  an `Interceptor`, an `InterceptorsWrapper`, a `QueuedInterceptor` or a
+  `LogInterceptor`, and each one answers through a handler with `next`,
+  `resolve` and `reject`. What they receive is package:http's: the request,
+  the response and the `ClientException`.
+- Every way to send a request goes through them: `get`, `post`, `put`,
+  `patch`, `delete`, `head`, `putFile`, `send` and `getJson`.
+- A status such as 401 or 500 is a response, as everywhere in package:http,
+  so it arrives in `onResponse`. `onError` is for a request that got no
+  response.
+- `handler.sendAgain()` sends a request again from `onResponse` or
+  `onError`, for example after a token was renewed or when the server was
+  busy. It copies the request for you, whether its body is bytes, a
+  multipart form or a file, and `handler.timesSentAgain` says how often
+  this interceptor has done that already.
+- A client without interceptors sends its requests exactly as before. Three
+  interceptors add about 2 millionths of a second to a request; in dio
+  5.11.1 the same three add about 15.
+- `JsonResponse` is now a package:http `BaseResponse`, so an interceptor
+  receives the result of a `getJson` like any other response, and you can
+  create one yourself, for an interceptor or a test.
+
 ## 1.3.0
 
 - You can now upload a file straight from its path: `putFile(url, path)`.

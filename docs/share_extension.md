@@ -204,8 +204,11 @@ Build as your app, in its General tab.
 - **To share keys or files with your app,** give both targets the same
   Keychain Sharing group or App Group in Signing & Capabilities, with All
   chosen above the list.
-- **A code push fix reaches your app, not its extension.** The extension runs
-  the code of the release you sent to the App Store.
+- **A code push fix can reach the extension too.** Give the app and the
+  extension the same App Group, as above. The extension then runs a fix once
+  your app has started with it. If the fix stops the extension twice in a
+  row, the extension goes back to the code of the release. Without a shared
+  group it always runs the code of the release you sent to the App Store.
 
 ## If it does not work
 

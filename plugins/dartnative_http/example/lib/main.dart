@@ -3,6 +3,7 @@ import 'package:dartnative/dartnative.dart';
 import 'dartnative_plugin_registrant.dart';
 import 'download_check.dart';
 import 'http_demo.dart';
+import 'interceptor_check.dart';
 import 'upload_check.dart';
 
 void main() {
@@ -24,6 +25,16 @@ void main() {
       for (final line in lines) {
         // ignore: avoid_print
         print('[HttpDownloadCheck] $line');
+      }
+    });
+  }
+  // Only with --dart-define=HTTP_INTERCEPTOR_CHECK=true: see
+  // interceptor_check.dart.
+  if (interceptorCheckRequested) {
+    runInterceptorCheck().then((lines) {
+      for (final line in lines) {
+        // ignore: avoid_print
+        print('[HttpInterceptorCheck] $line');
       }
     });
   }

@@ -15,6 +15,8 @@
 // Plugins loaded:
 //   • dartnative_http
 
+// ignore_for_file: type=lint
+
 import 'dart:io' show Platform;
 
 import 'package:dartnative/dartnative.dart';

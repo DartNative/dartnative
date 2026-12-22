@@ -65,6 +65,12 @@ iOS and Android.
 - **To follow a download**, pass `onDownloadProgress` to `get`, `post`,
   `put`, `patch`, `delete` or `send`. It is called with the bytes received
   so far and the body's size. The size is null when it is not known.
+- **Interceptors** run code of yours for every request: before it is sent,
+  when its response arrives and when it fails. Add an authorization header,
+  renew a token and send the request again, log what is sent, or answer a
+  request yourself. They work as in the `dio` package (`Interceptor`,
+  `InterceptorsWrapper`, `QueuedInterceptor`, `LogInterceptor`). A client
+  without interceptors sends its requests exactly as before.
 - **Options**: `timeout` is how long a request may wait for data before it
   fails; when you do not set it, the platform's own default applies. `cache`
   turns HTTP caching on or off and `cookies` turns cookies on or off; both
@@ -89,7 +95,7 @@ iOS and Android.
 
 ```yaml
 dependencies:
-  dartnative_http: ^1.3.0   # from dartpub.dev
+  dartnative_http: ^1.4.0   # from dartpub.dev
 ```
 
 ```bash
@@ -316,6 +322,233 @@ final client = NativeHttpClient(
 );
 ```
 
+### Interceptors
+
+An interceptor is code of yours that the client runs for every request:
+before it is sent, when its response arrives, and when it fails. Use one to
+add an authorization header, to renew a token, to log what is sent, or to
+answer a request yourself.
+
+They work as in the `dio` package: the same classes, handlers and order of
+calls. What an interceptor receives is package:http's: the request, the
+response and the `ClientException`.
+
+```dart
+import 'package:dartnative_http/http.dart';
+
+final client = NativeHttpClient();
+
+client.interceptors.add(
+  InterceptorsWrapper(
+    onRequest: (request, handler) {
+      request.headers['authorization'] = 'Bearer $token';
+      handler.next(request); // go on with the request
+    },
+    onResponse: (response, handler) {
+      handler.next(response); // hand the response to the caller
+    },
+    onError: (error, handler) {
+      handler.next(error); // let the request fail with it
+    },
+  ),
+);
+```
+
+Every way to send a request goes through the interceptors: `get`, `post`,
+`put`, `patch`, `delete`, `head`, `putFile`, `send` and `getJson`. A
+WebSocket connection does not. They are called in the order you added
+them: every `onRequest`, then the request is sent, then every `onResponse`,
+or every `onError` if it failed. Leave out the functions you do not need.
+
+Each function ends by calling its handler once. Call it on every path,
+also before an early return: a request whose handler is never called never
+ends.
+
+- **`handler.next(...)`** passes the request, the response or the failure
+  on to the next interceptor.
+- **`handler.resolve(response)`** ends the request with that response. From
+  `onRequest`, the request is then never sent; from `onError`, the caller
+  gets the response in place of the failure.
+- **`handler.reject(error)`** fails the request with that
+  `ClientException`. The `onError` of the interceptors is not called for
+  it, unless you pass `true` as a second argument.
+
+The functions may be `async`. To keep the code in a class of its own,
+extend `Interceptor`:
+
+```dart
+import 'package:http/http.dart' as http;
+
+class AuthInterceptor extends Interceptor {
+  @override
+  void onRequest(http.BaseRequest request, RequestInterceptorHandler handler) {
+    request.headers['authorization'] = 'Bearer $token';
+    handler.next(request);
+  }
+}
+
+client.interceptors.add(AuthInterceptor());
+```
+
+A status such as 401 or 500 is a response, not a failure, as everywhere
+in package:http, so look for it in `onResponse`. `onError` is called when
+the request got no response: the network failed, the request timed out or
+was aborted, or an interceptor threw a `ClientException`.
+
+An error of another kind that an interceptor throws goes straight to the
+caller of the request. So to give your callers an error type of your own,
+throw it from `onError`:
+
+```dart
+client.interceptors.add(
+  InterceptorsWrapper(onError: (error, handler) => throw MyNetworkError(error)),
+);
+```
+
+To send a request again, call `handler.sendAgain()` in `onResponse` or
+`onError`. This one tries a GET once more when the server was busy:
+
+```dart
+client.interceptors.add(
+  InterceptorsWrapper(
+    onResponse: (response, handler) async {
+      final busy = const {502, 503, 504}.contains(response.statusCode);
+      if (!busy || handler.request.method != 'GET' || handler.timesSentAgain > 0) {
+        return handler.next(response);
+      }
+      handler.resolve(await handler.sendAgain());
+    },
+  ),
+);
+```
+
+`sendAgain` sends a copy of the request: the same method, URL, headers
+and body, whether the body is text, bytes, a multipart form or a file. The
+copy is sent by the same call, so a `getJson` is still decoded in the
+background, and the caller's progress callbacks and abort trigger work for
+it too. It goes through every interceptor again.
+
+`handler.timesSentAgain` says how many times this interceptor has sent
+the request again, so it is 1 for the copy. Check it before you send
+again, as above. Without the check, a request the server keeps turning
+down would be sent again and again, until `sendAgain` refuses after 20
+times. Each interceptor has its own count, so this one works together
+with the next example: a request sent again because the server was busy
+still gets its token renewed.
+
+To renew a token once and send the request again:
+
+```dart
+final tokenClient = NativeHttpClient(); // sends the renewal's own request
+
+String? token;
+Future<String>? renewing;
+
+String? authorization() => token == null ? null : 'Bearer $token';
+
+client.interceptors.add(
+  InterceptorsWrapper(
+    onRequest: (request, handler) {
+      if (token != null) request.headers['authorization'] = authorization()!;
+      handler.next(request);
+    },
+    onResponse: (response, handler) async {
+      // Pass on a 401 for a request that was already sent again: the new
+      // token did not help, and trying once more would never end.
+      if (response.statusCode != 401 || handler.timesSentAgain > 0) {
+        return handler.next(response);
+      }
+      // Renew the token, unless another request has renewed it since this
+      // one was sent. Requests answered with 401 at the same time share
+      // one renewal.
+      if (renewing != null || handler.request.headers['authorization'] == authorization()) {
+        token = await (renewing ??= renewToken(tokenClient).whenComplete(() => renewing = null));
+      }
+      handler.resolve(await handler.sendAgain());
+    },
+  ),
+);
+```
+
+`handler.request` is the request the response answers. The request sent
+again passes through `onRequest`, which gives it the new token. If the
+server answers 401 to the new token as well, the caller gets that 401.
+After `sendAgain`, do not pass the first response on: it was given up.
+
+`renewToken` is your own function that asks your server for a new token.
+Give it a client of its own, as here. Sent through `client`, the renewal
+would pass through this interceptor too, and a 401 to the renewal itself
+would wait for the renewal to end, which it never would. If `renewToken`
+fails, the request fails with its error.
+
+`onRequest` may wait as well: `await` there what must be ready before the
+request goes out, such as a renewal that is under way.
+
+`onResponse` gets the kind of response the method returns: a `Response`
+from `get`, a `StreamedResponse` from `send`, a `JsonResponse` from
+`getJson`. When the body a `getJson` received is not JSON, as often with a
+401 or a 502, `onResponse` gets a `Response` with the status and the
+bytes, and the caller gets the `FormatException` afterwards. An
+interceptor may end a request with any of the three kinds: the caller gets
+the kind its method returns. If you replace the response of a `send`
+yourself, nobody reads the first one, so end it with
+`response.stream.listen(null).cancel()`.
+
+To see what your app sends and receives, add a `LogInterceptor`. Add it
+last, so that it logs what the interceptors before it changed. It prints in
+debug builds only, unless you give it a `logPrint` of your own:
+
+```dart
+client.interceptors.add(LogInterceptor(requestBody: true, responseBody: true));
+```
+
+A `QueuedInterceptor` (or `QueuedInterceptorsWrapper`, from functions)
+handles one request at a time: while its `onRequest` works on a request,
+the requests after it wait. Use it when something must be ready before any
+request goes out, for example a token fetched once:
+
+```dart
+final tokenClient = NativeHttpClient(); // sends the token's own request
+
+client.interceptors.add(
+  QueuedInterceptorsWrapper(
+    onRequest: (request, handler) async {
+      token ??= await fetchToken(tokenClient);
+      request.headers['authorization'] = 'Bearer $token';
+      handler.next(request);
+    },
+  ),
+);
+```
+
+A request that a queued interceptor sends through its own client would wait
+behind the request it is working on, and neither would ever go on. Send it
+with another client, as above. That is also why the renewal further up
+uses a plain interceptor: there, the request sent again passes through
+`onResponse` while the first one is still in it. In a queued interceptor,
+`handler.sendAgain()` fails with a `StateError` for that reason.
+
+A client without interceptors sends its requests exactly as before. Three
+interceptors add about 2 millionths of a second to a request; in dio 5.11.1
+the same three add about 15.
+
+If you already use dio, this table shows what to write here for each
+thing you write there. Most rows are only a new name. Two rows work
+differently: a status such as 401 arrives in `onResponse`, and an error
+that an interceptor throws is not wrapped.
+
+| dio | dartnative_http |
+|---|---|
+| `dio.interceptors.add(...)` | `client.interceptors.add(...)` |
+| `RequestOptions options` | `BaseRequest request`: `request.headers`, `request.url`, `request.method` |
+| `Response response` | `BaseResponse response`: a `Response`, a `StreamedResponse` or a `JsonResponse` |
+| `DioException err` | `ClientException error` |
+| `err.requestOptions`, `response.requestOptions` | `handler.request` |
+| a 401 or a 500 arrives in `onError`, as `err.response` | it arrives in `onResponse`, as `response.statusCode` |
+| `dio.fetch(err.requestOptions)` | `handler.sendAgain()` |
+| `CancelToken` | the request's `abortTrigger` |
+| an error an interceptor throws arrives in `onError`, wrapped in a `DioException` | a `ClientException` arrives in `onError`; any other error goes to the caller as it is |
+
 ### WebSockets
 
 A WebSocket is a connection that stays open, so your app and the server can
@@ -459,6 +692,9 @@ pub.dev's packages as you type, and every request goes through one
   and [`ok_http`](https://github.com/dart-lang/http/tree/master/pkgs/ok_http)
   by the Dart project authors (BSD-3-Clause), with the platform calls
   rewritten over FFI.
+- The interceptors are **adapted from** [`dio`](https://github.com/cfug/dio)
+  by Wen Du and the CFUG team (MIT): its interceptor classes, handlers and
+  `LogInterceptor`, on package:http's requests and responses.
 - On Android it runs on [OkHttp](https://square.github.io/okhttp/)
   (Apache-2.0).
 

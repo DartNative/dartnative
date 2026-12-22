@@ -407,8 +407,8 @@ same code on both platforms.
   under the same id there too: a message that arrives twice then changes
   nothing.
 - **Change the database's version only in a release,** never in a code push fix.
-  The extension keeps the code of the release, and would open the database with
-  the old version.
+  The extension starts with a fix later than the app does, or never, and would
+  open the database with the old version.
 - **Keep Hive boxes in the app's own folders,** not in the group.
 
 ## Good to know
@@ -422,8 +422,12 @@ same code on both platforms.
 - **The extension has little memory,** so leave large files and pictures to
   the app. Decrypting a message is light: in a chat app on an iPhone 16 Pro
   it took under 70 milliseconds and 10 to 17 MB.
-- **Code push** updates the app and not the extension, which keeps the code
-  of the release the user installed.
+- **A code push fix can reach the extension too.** Give the app and the
+  extension the same App Group in Signing & Capabilities, with All chosen
+  above the list. The extension then runs a fix once your app has started
+  with it. If the fix stops the extension twice in a row, the extension goes
+  back to the code of the release. Without a shared group it always runs the
+  code of the release the user installed.
 - **A push with nothing to show** (a silent push) runs your Dart through
   `FirebaseMessaging.onBackgroundMessage` on both platforms, on iOS from
   DartNative 1.15.1. The format iOS needs for it is on the
