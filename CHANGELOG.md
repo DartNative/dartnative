@@ -3,6 +3,96 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## Code push on iPhone can now fix any of your Dart code
+
+1.17.0 (2026-12-22)
+
+A fix you send to iPhones can now change any Dart code in your app, as a fix
+for Android already could. You can correct a screen, add a class or a file, or
+change a widget or an `async` function. Until now an iPhone fix could change
+only plain functions, so many corrections had to wait for a store release.
+
+The [code push tutorial](https://dartnative.com/tutorials/code-push) takes you through it with the new,
+shorter steps for iPhone.
+
+**How to update.** Run `dn upgrade`, then `dn pub upgrade` for the new plugin
+version. DartNative 1.17.0 comes with a new engine and a new `dn`, and one
+`dn upgrade` installs both. If your `dn` is older than 1.6.0, it prints the
+install command instead: run it, then `dn upgrade` again. The Dart version
+stays 3.14.4. `dn downgrade` takes you back to the release you used before.
+
+**Code push.** After you update, the fixes you send reach only apps released
+with 1.17.0. Make a new release of your app before you send fixes. To send a
+fix to an app you released with an earlier version, run `dn use` with that
+version first, for example `dn use 1.16.0`. Its iPhone fixes keep the limits
+that version had.
+
+### New
+
+- **Fix any Dart code on iPhone.** A fix can bring new classes, widgets and
+  files, change fields and types, and use `async` code, in your app and in its
+  packages. It still can't bring a new picture or font, or the native code of
+  a plugin. `dn patch` now lists the ones that changed since your release.
+- **Fixes reach your iPhone extensions too.** Give your app and its share
+  extension or notification service extension the same App Group. The extension
+  then runs a fix once your app has started with it.
+- **A plain `dn run --release` installs an iPhone app that takes fixes.** You
+  no longer need the long option from the tutorial. `dn` also warns you when
+  the app it builds is not the one you released, because that app would get no
+  fixes.
+- **An iPhone fix that breaks a screen takes itself back.** If the fix's own
+  code fails while a screen is drawn, the next start goes back to the last fix
+  that worked, or to the app as released.
+
+### Fixed
+
+- **Fixes arrive again after an App Store update.** An iPhone that updated your
+  app from the store could refuse the new version's fixes. Phones that have
+  the problem recover with your first release made with 1.17.0.
+- **The license screen says what is missing.** When an app was built without a
+  license key, the screen now tells you so and how to set the key.
+- **Comments in your app's `Info.plist` stay.** Building an iPhone app with a
+  home widget or a live activity used to remove them.
+
+### Plugins
+
+- **`dartnative_http` 1.4.0.** You can now add interceptors to a client. They
+  are code of yours that runs for every request: before it is sent, when its
+  response arrives and when it fails. Use them to add an authorization header,
+  renew a token or log requests. They work as in the `dio` package, and
+  `handler.sendAgain()` sends a request once more for you. (#132)
+
+  ```dart
+  client.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (request, handler) {
+        request.headers['authorization'] = 'Bearer $token';
+        handler.next(request);
+      },
+    ),
+  );
+  ```
+
+  Three interceptors add about 2 millionths of a second to a request. In dio
+  5.11.1 the same three add about 15. We measured both on a Mac, without the
+  network.
+
+### What you may notice in an existing app
+
+- On iPhone, the code a fix changes runs more slowly, about six times slower in
+  a loop that only calculates. The rest of your app runs at full speed, and
+  `dn patch ios` tells you how much of it the fix changed. Your next store
+  release brings all of it back to full speed.
+- A build for a store now stops when it has no license key. This covers
+  `dn release`, `dn build ipa`, `dn build appbundle` and an archive in Xcode.
+  Set the key once with `dn config --license-key`, or pass it on CI with
+  `--dart-define=DN_LICENSE_KEY=<your key>`. The free Community license is
+  enough, and a team's app needs nothing new.
+- Commit `dn_code_push.yaml` after each `dn release ios`. Builds on other
+  computers and on CI use it to check that they make the app you released.
+
+---
+
 ## Dart 3.14.4, and receive photos and files shared from other iPhone apps in your Dart code
 
 1.16.0 (2026-12-20)
