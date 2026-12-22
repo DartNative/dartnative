@@ -12,8 +12,9 @@ for Android already could. You can correct a screen, add a class or a file, or
 change a widget or an `async` function. Until now an iPhone fix could change
 only plain functions, so many corrections had to wait for a store release.
 
-The [code push tutorial](https://dartnative.com/tutorials/code-push) takes you through it with the new,
-shorter steps for iPhone.
+[How code push works](https://dartnative.com/docs/guides/code-push) explains how a fix reaches a
+phone, and how Android and iPhone run it. The [code push tutorial](https://dartnative.com/tutorials/code-push)
+takes you through it with the new, shorter steps for iPhone.
 
 **How to update.** Run `dn upgrade`, then `dn pub upgrade` for the new plugin
 version. DartNative 1.17.0 comes with a new engine and a new `dn`, and one
@@ -51,8 +52,8 @@ that version had.
   the problem recover with your first release made with 1.17.0.
 - **The license screen says what is missing.** When an app was built without a
   license key, the screen now tells you so and how to set the key.
-- **Comments in your app's `Info.plist` stay.** Building an iPhone app with a
-  home widget or a live activity used to remove them.
+- **Your comments in `Info.plist` are no longer deleted.** Building an iPhone
+  app with a home widget or a live activity used to remove them.
 
 ### Plugins
 
