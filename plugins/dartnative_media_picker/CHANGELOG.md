@@ -1,3 +1,8 @@
+## 1.2.0
+
+- `showMediaPicker(source: MediaSource.camera)` takes a photo or a video with the camera, as `image_picker`'s `ImageSource.camera`.
+- `MediaPickerCamera.front` opens the front camera, where the device has one.
+
 ## 1.1.2
 
 - On Android, photo library results that arrive during a hot restart no
