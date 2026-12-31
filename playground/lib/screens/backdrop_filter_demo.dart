@@ -13,15 +13,9 @@
 ///     sharp, and the photo OUTSIDE the circle stays sharp. Use this
 ///     when you want frosted-glass overlays revealing blurred backdrop.
 ///
-/// Per platform (current status):
-///   - iOS BackdropFilter — works (UIVisualEffectView).
-///   - iOS ImageFiltered  — works (DNImageFilteredView: snapshot via
-///     UIGraphicsImageRenderer + layer.render(in:), CIGaussianBlur on
-///     the snapshot, presented on a UIImageView overlay).
-///   - Android API 31+ — both work (BackdropFilter via DNBackdropFilterView
-///     two-pass RenderNode pipeline; ImageFiltered via setRenderEffect
-///     on the view).
-///   - Android < 31 — both degrade to passthrough (no RenderEffect).
+/// Both are live: what moves or changes under the filter, or in it, is
+/// blurred as it is now. On Android they need Android 12 or later; before it
+/// the photo and the text stay sharp.
 library;
 
 import 'package:dartnative/dartnative.dart';
@@ -33,7 +27,7 @@ import 'home/demo_ui.dart';
 // "thumb stuck at 0 even when value isn't" rendering glitch in the
 // underlying SeekBar binding — slider value defaults to 0, so thumb starts
 // at the left visually and matches the displayed sigma (= 0).
-const double _maxSigma = 30.0;
+const double _maxSigma = 8.0;
 
 class BackdropFilterDemo extends StatelessWidget {
   const BackdropFilterDemo({super.key});
@@ -64,8 +58,8 @@ class BackdropFilterDemo extends StatelessWidget {
                 // keep only a small gap.
                 height: isIOS26 ? 8 : 12),
 
-            // Each example owns its own State so dragging one slider never
-            // rebuilds or re-snapshots the other filter on the main thread.
+            // Each example has its own State, so dragging one slider builds
+            // nothing of the other.
             const _ImageFilteredSection(),
             const SizedBox(height: 32),
             const _BackdropFilterSection(),
@@ -74,10 +68,8 @@ class BackdropFilterDemo extends StatelessWidget {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'No Skia involved. iOS BackdropFilter uses UIVisualEffectView; '
-                'iOS ImageFiltered uses CIGaussianBlur on a cached snapshot. '
-                'Android (API 31+) uses a two-pass RenderNode pipeline for '
-                'BackdropFilter and direct setRenderEffect for ImageFiltered.',
+                'The system draws both blurs, so they follow whatever moves '
+                'under them. On Android they need Android 12 or later.',
                 style: TextStyle(
                   color: kTextSecondary,
                   fontSize: 11,

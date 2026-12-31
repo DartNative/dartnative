@@ -83,7 +83,7 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           DemoRow(
-            icon: Icons.notifications,
+            icon: MaterialIcons.notifications,
             tint: const Color(0xFFFF3B30),
             title: 'Local and push',
             tagline: 'Permission, alerts, chat banners and the push token',
@@ -92,7 +92,7 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           DemoRow(
-            icon: Icons.lock,
+            icon: MaterialIcons.lock,
             tint: const Color(0xFF34C759),
             title: 'Encrypted push',
             tagline: 'Decrypted in Dart before the notification shows',

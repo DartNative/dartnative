@@ -124,8 +124,8 @@ class LiquidGlassMenuScreen extends StatelessWidget {
           DemoRow(
             icon: CupertinoIcons.textformat_size,
             tint: kAccentPurple,
-            title: 'Large Title & See-Through Bar',
-            tagline: 'Native scroll-driven collapse + edge blur ramp',
+            title: 'Large Title & Search Field',
+            tagline: 'Both fold into the see-through bar as you scroll',
             onTap: (ctx) => Navigator.push(
               ctx,
               PageRoute(
@@ -151,7 +151,7 @@ class LiquidGlassMenuScreen extends StatelessWidget {
             icon: CupertinoIcons.search,
             tint: kAccentOrange,
             title: 'Search in the Bar',
-            tagline: 'AppBar.searchBar — UISearchController from the bar',
+            tagline: 'AppBar.searchBar — the native field inside the bar',
             onTap: (ctx) => Navigator.push(
               ctx,
               PageRoute(

@@ -4,7 +4,9 @@ Code push sends a fix straight to the phones that already have your app,
 without a new version on the App Store or Google Play. This page shows what
 happens between `dn patch` and the fixed app, and why Android and iPhone do
 it differently. To try it yourself, follow the
-[code push tutorial](../tutorials/code_push/).
+[code push tutorial](../tutorials/code_push/). It also shows how to release
+and send fixes
+[from CI or a remote machine](../tutorials/code_push/#from-ci-or-a-remote-machine).
 
 ## What happens to a fix
 

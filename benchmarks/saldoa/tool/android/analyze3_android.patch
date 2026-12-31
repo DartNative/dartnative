@@ -1,0 +1,67 @@
+diff --git a/tools/v3/analyze3_android.py b/tools/v3/analyze3_android.py
+index d07fb0c..e127287 100644
+--- a/tools/v3/analyze3_android.py
++++ b/tools/v3/analyze3_android.py
+@@ -39,6 +39,13 @@ def read_trace(path, pkg):
+     pp = {(r.l, r.n): r.t for r in q(f"select layer_name l, frame_number n, min(to_monotonic(ts)) t from frame_slice where name='PresentFenceSignaled' and {lay} group by 1, 2")}
+     queue_present = sorted((int(r.q), (pp[(r.l, r.n)] - r.q) / 1e6) for r in qp if (r.l, r.n) in pp)
+     present_source = "layer"
++    if presents:
++        # A frame that was latched and has no present record (on some phones the last ones before the screen goes still)
++        # was shown the usual time from latch to present later.
++        rows = q(f"select name n, frame_number f, layer_name l, to_monotonic(ts) t from frame_slice where name in ('Latch','PresentFenceSignaled') and {lay}")
++        la = {(r.l, r.f): int(r.t) for r in rows if r.n == "Latch"}; pr = {(r.l, r.f): int(r.t) for r in rows if r.n == "PresentFenceSignaled"}
++        d = sorted(pr[k] - la[k] for k in la if k in pr)
++        if d: presents = sorted(set(presents) | {la[k] + d[len(d) // 2] for k in la if k not in pr})
+     if not presents:
+         # The iQOO's SurfaceFlinger writes no per-layer frame data (android.surfaceflinger.frame is registered but
+         # empty). Fall back to FrameTimeline's display frames: one per screen update, ending when it is presented.
+@@ -129,6 +136,7 @@ def analyze_timed(log, tr):
+         gs = merge_split(gs, [40] * (2 * g["taps"] + 2) + [f["ms"] for f in g["flings"]] + [d["ms"] for d in g["drags"]])
+     origin = tr["startup"][0] if tr["startup"] else None
+     out["startup_origin"] = "perfetto" if origin else "launch_cmd"
++    out["displayed_ms"] = tr["startup_dur_ms"][0] if tr.get("startup_dur_ms") else None
+     origin = origin or log.get("launch_cmd_ns")
+     if "welcome_ready" in mk:
+         # As pre-registered: first frame at or after welcome_ready. React Native and NSH (TS) log the marker from JS
+@@ -297,8 +305,14 @@ def welcome_from_video(rows, t_lc, t_login, app):
+         opac.append(float(np.median(np.clip((x[ink] - bg) / (ref[ink] - bg), 0, 1.2))))
+         near.append(float((np.abs(x - ref)[ink] <= 30).mean()))
+     out = {"welcome_ink_px": int(ink.sum()), "welcome_settled_ink_share": near[-1]}
+-    first = next((i for i in range(len(th)) if nonbg[i] <= nonbg[-1] + 0.05 and opac[i] >= 0.1), None)
++    shows = [nonbg[i] <= nonbg[-1] + 0.05 and opac[i] >= 0.1 for i in range(len(th))]
++    first = next((i for i, x in enumerate(shows) if x), None)
+     if first is not None: out["cold_start_video_ms"] = (th[first]["t"] - t_lc) * 1000
++    # The same rule, from the first frame after which it holds without a break: the content is there and stays.
++    last_off = max((i for i, x in enumerate(shows) if not x), default=-1)
++    if last_off + 1 < len(th): out["cold_start_stays_video_ms"] = (th[last_off + 1]["t"] - t_lc) * 1000
++    # Each filmed frame of the launch: ms from the launch command, then the three shares above.
++    out["welcome_series"] = [[round((r["t"] - t_lc) * 1000, 1), round(nonbg[i], 3), round(opac[i], 3), round(near[i], 3)] for i, r in enumerate(th) if r["t"] - t_lc < 2.5]
+     last_bad = max((i for i, x in enumerate(near) if x < 0.98), default=-1)
+     if last_bad + 1 < len(th): out["welcome_complete_video_ms"] = (th[last_bad + 1]["t"] - t_lc) * 1000
+     return out
+@@ -390,7 +404,7 @@ def analyze_recorded(log, tr, video):
+         out[f"{name}_settled_ms"] = [x for x in b if x is not None]
+     # Run 5 on: did each chip tap end on complete content? Blank list lines (sentinel) on the last video frame before
+     # the next gesture (DartNative's list draws some rows only after scrolling on a return to "All"; see docs/drafts).
+-    nxt = [e["down"] for e in chips[1:]] + [moves[0]["down"] if moves else chips[-1]["up"] + 9e8]
++    nxt = [e["down"] for e in chips[1:]] + [moves[0]["down"] if moves else chips[-1]["up"] + 9e8] if chips else []
+     out["chip_end_blank_lines"] = [next((r["blank_lines"] for r in reversed(rows) if r["t"] < (t - off) / 1e9), None)
+                                    for t in nxt] if chips else []
+     pres = np.array(tr["presents"])
+@@ -405,9 +419,14 @@ def analyze_recorded(log, tr, video):
+             near = [min(abs(vt[min(k, len(vt) - 1)] - p), abs(vt[max(k - 1, 0)] - p)) for k, p in zip(idx, inw)]
+             per[s["kind"]][-1] = (per[s["kind"]][-1] or {}) | {"presents_missing_in_video": int(sum(n > 4e6 for n in near)), "presents": len(inw)}
+     out["scenarios"] = per
+-    if tr.get("present_source") == "display_frames" and log.get("launch_cmd_ns"):  # run 4: cold start from video
++    if log.get("launch_cmd_ns"):  # run 4: cold start from video, on every phone
+         out |= welcome_from_video(rows, (log["launch_cmd_ns"] - off) / 1e9, (gs[0]["down"] - off) / 1e9, log["app"])
+         out["cold_start_displayed_ms"] = tr["startup_dur_ms"][0] if tr.get("startup_dur_ms") else None
++        if tr["startup"]:  # from Android's startup start, as the report counts: the content, and the content that stays
++            start = (tr["startup"][0] - log["launch_cmd_ns"]) / 1e6
++            if out.get("cold_start_video_ms"): out["content_ms"] = out["cold_start_video_ms"] - start
++            if out.get("cold_start_stays_video_ms"): out["content_stays_ms"] = out["cold_start_stays_video_ms"] - start
++            if out.get("welcome_complete_video_ms"): out["complete_ms"] = out["welcome_complete_video_ms"] - start
+     # Cold-start cross-check: first app frame in the trace vs the first large change in the video (synced).
+     lc = (log.get("markers") or {}).get("launch_cmd")
+     t_lc = (lc - off) / 1e9 if lc else 0

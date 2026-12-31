@@ -99,6 +99,10 @@ pubspec.yaml, as in Flutter, and use them by family name
 loads them itself, on iOS when it starts and on Android when a family is
 first used.
 
+**Icons:** write `MaterialIcons.x` (Google's) or `CupertinoIcons.x` (Apple's).
+Both work on iPhone and Android. Never write `Icons.x` in DartNative code: it is
+Flutter's name for `MaterialIcons`, kept only so that ported files compile.
+
 ## The catalog, by porting relevance
 
 Statuses from `docs/widgets.md` (the authoritative per-widget reference —
@@ -232,9 +236,11 @@ Flutter. Multiline growth via `minLines`/`maxLines` works.
 `iconColor`/`selectedIconColor`, label styles, `indicatorColor`,
 `backgroundColor` (ignored on iOS 26 — the glass pill IS the background),
 `scrollBehavior` (minimize/hide on scroll — lowers to a real
-`UITabBarController` on iOS 26), `onSearchQueryChanged`; items support
-`subtitle`, `enabled`, `activeIcon`, and `BottomNavigationBarItem.search()`
-(the iOS 26 separated search pill).
+`UITabBarController` on iOS 26), `onSearchQueryChanged`; an item's `icon`
+is an `Icon`, or an `Image` for a picture such as the user's photo, either
+in a `Badge` if needed; items also support `subtitle`, `enabled`,
+`activeIcon`, and `BottomNavigationBarItem.search()` (the iOS 26 separated
+search pill).
 
 **Navigation** — `Navigator.push(context, PageRoute(builder: (_) =>
 Screen()))` (push always takes a Route) / `Navigator.pushNamed` (+

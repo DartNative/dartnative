@@ -1,12 +1,13 @@
-/// Liquid Glass — the BARS, part 2: `AppBar.largeTitle` with the iOS 26
-/// see-through bar: clear bar surface + the native large-title band collapse
-/// + the system scroll-edge blur ramp. Deliberately LIGHT-themed — the edge
-/// ramp needs a light surface to read.
+/// Liquid Glass — the BARS, part 2: `AppBar.largeTitle` and
+/// `AppBar.searchBar` on the iOS 26 see-through bar. The title, the search
+/// field under it, the way both fold into the bar and the blur at its edge
+/// are the system's own. Deliberately LIGHT-themed: the blur needs a light
+/// surface to read.
 ///
-/// The native large-title collapse is UIKit behavior that only runs when
-/// the scrolling CONTENT is native too. Here the list is an ordinary Dart
-/// ListView, yet the collapse, the tracking, and the edge ramp are the
-/// system's own — because the "Dart" list IS a native scroll view.
+/// UIKit only folds a large title over a native scroll view. The list here
+/// is an ordinary Dart ListView, and that is one.
+import 'dart:io' show Platform;
+
 import 'package:dartnative/dartnative.dart';
 
 class LargeTitleDemo extends StatefulWidget {
@@ -18,6 +19,7 @@ class LargeTitleDemo extends StatefulWidget {
 
 class _LargeTitleDemoState extends State<LargeTitleDemo> {
   bool _showSubtitle = false;
+  String _query = '';
 
   @override
   void initState() {
@@ -58,6 +60,8 @@ class _LargeTitleDemoState extends State<LargeTitleDemo> {
   @override
   Widget build(BuildContext context) {
     final padTop = MediaQuery.paddingOf(context).top;
+    final query = _query.trim().toLowerCase();
+    final searching = query.isNotEmpty;
     return Scaffold(
       // Body extends under the bar so the scroll-edge ramp has content to
       // act on (a body that starts below the bar clips at its own edge).
@@ -99,6 +103,14 @@ class _LargeTitleDemoState extends State<LargeTitleDemo> {
             fontWeight: FontWeight.bold,
           ),
         ),
+        // Under the large title, where the system puts it. Android's search
+        // bar takes the title's place instead, so this screen leaves it out.
+        searchBar: isIOS26
+            ? SearchBar(
+                hintText: 'Search',
+                onChanged: (text) => setState(() => _query = text),
+              )
+            : null,
         // NO backgroundColor → the fully CLEAR iOS 26 bar: glass lives on
         // the controls, the surface stays see-through, and the system
         // scroll-edge ramp (not a frost sheet) keeps the region legible.
@@ -107,24 +119,39 @@ class _LargeTitleDemoState extends State<LargeTitleDemo> {
       body: ListView(
         // Clearance handoff: with the body extended, content starts at the
         // screen top — clear the status inset + bar strip + large-title
-        // band on iOS 26 (bar + composed header pre-26).
+        // band on iOS 26 (bar + composed header pre-26). The search field
+        // and the subtitle need no more: the list moves down for them.
+        // Android: the height of Material's open title bar under this large
+        // a title, and one line more with a subtitle.
         padding: EdgeInsets.only(
-          top: padTop + (isIOS26 ? 108 : 56),
+          top: padTop +
+              (isIOS26
+                  ? 108
+                  : Platform.isAndroid
+                      ? (_showSubtitle ? 144 : 120)
+                      : 56),
           bottom: 40,
         ),
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(
-              'Scroll: the large title slides under the bar and fades while '
-              'the small title fades in — reversing tracks your finger. '
-              'Rows passing beneath the bar stay visible through the '
-              'system\'s progressive blur ramp. Tap ⓘ to toggle a live bar '
-              'subtitle (the chat count, straight from Dart state).',
-              style: TextStyle(color: Color(0xFF6B6B70), fontSize: 13),
+          if (!searching)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text(
+                isIOS26
+                    ? 'Scroll: the search field folds away, then the large '
+                        'title slides under the bar and the small one fades '
+                        'in. Going back follows your finger. Rows stay '
+                        'visible under the bar through the system\'s blur. '
+                        'Tap the search field to filter the chats, and ⓘ for '
+                        'a line with the chat count.'
+                    : 'Scroll: the large title slides under the bar and the '
+                        'small one fades in. Going back follows your finger. '
+                        'Tap ⓘ for a line with the chat count.',
+                style: const TextStyle(color: Color(0xFF6B6B70), fontSize: 13),
+              ),
             ),
-          ),
-          for (final (name, preview, time) in _chats)
+          for (final (name, preview, time) in _chats.where((chat) =>
+              '${chat.$1} ${chat.$2}'.toLowerCase().contains(query)))
             Padding(
               padding: const EdgeInsets.only(left: 16, right: 16, bottom: 10),
               child: Container(
@@ -190,24 +217,24 @@ class _LargeTitleDemoState extends State<LargeTitleDemo> {
                 ),
               ),
             ),
-          const Padding(
-            padding: EdgeInsets.only(left: 28, right: 28, top: 16),
-            child: Text(
-              'WHY NATIVE MATTERS — this collapse is the system\'s own '
-              'large-title behavior, and it\'s driven by an ordinary Dart '
-              'ListView. The system only runs it when the scrolling '
-              'content is a native scroll view — and here it is, so the '
-              'bar and the content coordinate the way UIKit always has.',
-              style: TextStyle(color: Color(0xFF9A9AA0), fontSize: 12),
+          if (!searching)
+            const Padding(
+              padding: EdgeInsets.only(left: 28, right: 28, top: 16),
+              child: Text(
+                'WHY NATIVE MATTERS — this collapse is the system\'s own '
+                'large-title behavior, and it\'s driven by an ordinary Dart '
+                'ListView. The system only runs it when the scrolling '
+                'content is a native scroll view — and here it is, so the '
+                'bar and the content coordinate the way UIKit always has.',
+                style: TextStyle(color: Color(0xFF9A9AA0), fontSize: 12),
+              ),
             ),
-          ),
           if (!isIOS26)
             const Padding(
               padding: EdgeInsets.only(left: 28, right: 28, top: 12),
               child: Text(
-                'On this device the large title renders as a body header '
-                '(the pre-26/Android fallback) — run on iOS 26 for the '
-                'native collapse and the see-through bar.',
+                'On iOS 26 and later this screen has Apple\'s large title '
+                'with a search field under it, on a see-through bar.',
                 style: TextStyle(color: Color(0xFF9A9AA0), fontSize: 12),
               ),
             ),

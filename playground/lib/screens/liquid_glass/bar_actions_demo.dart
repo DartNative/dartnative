@@ -39,7 +39,7 @@ class _BarActionsDemoState extends State<BarActionsDemo> {
         ),
         backgroundColor: isIOS26 ? kBarBgGlass : kBarBg,
         actions: [
-          // The ⋯ morph button — a menu action must be the bar's ONLY action.
+          // The ⋯ button, which grows into its menu.
           BarButtonItem(
             icon: 'ellipsis',
             menu: [

@@ -21,7 +21,7 @@ dependencies:
   dartnative_path_provider: ^1.1.0
   dartnative_system: ^1.0.1
   dartnative_connectivity: ^1.0.1
-  dartnative_social_sign_in: ^1.1.1
+  dartnative_social_sign_in: ^1.2.0
   dartnative_firebase: ^1.1.0
   dartnative_notifications: ^1.2.0
   dartnative_media_picker: ^1.1.2
@@ -30,11 +30,11 @@ dependencies:
   # The TikTok-style feed's share sheet.
   dartnative_share: ^1.0.4
   dartnative_audio: ^1.1.1
-  dartnative_permissions: ^1.0.2
+  dartnative_permissions: ^1.0.3
   dartnative_camera: ^1.1.0
   # Camera example extras: shutter/rec sound cues, photo aspect-crop, video thumb,
   # opening a scanned link.
-  dartnative_image_crop: ^1.0.1
+  dartnative_image_crop: ^1.1.0
   dartnative_compressor: ^1.1.0
   dartnative_url_launcher: ^1.0.1
   # SuperTonic on-device TTS. Its ONNX Runtime plugin is listed too, so the
@@ -42,7 +42,7 @@ dependencies:
   dartnative_supertonic_tts: ^1.0.4
   dartnative_onnxruntime: ^1.6.7
   # Lottie via Skottie (requires the skia `full` or `lottie` variant — see above).
-  dartnative_lottie: ^1.3.5
+  dartnative_lottie: ^1.3.6
   dartnative_splash: ^1.0.4
 
 dev_dependencies:
@@ -98,6 +98,8 @@ dartnative:
     # lyrics and the cards' artwork.
     - assets/spotify/
     - assets/spotify/images/
+    # WhatsApp demo (Showcase tab): photos, wallpaper and tab icons.
+    - assets/whatsapp/
 
   # Spotify demo: Figtree (SIL Open Font License, assets/spotify/fonts/OFL.txt),
   # one family per weight, named after each file's PostScript name so the same
@@ -118,6 +120,10 @@ dartnative:
     - family: Figtree-ExtraBold
       fonts:
         - asset: assets/spotify/fonts/Figtree-ExtraBold.ttf
+    # WhatsApp demo: its icons (tool/generate_whatsapp_art.py).
+    - family: WhatsAppDemoIcons
+      fonts:
+        - asset: assets/whatsapp/WhatsAppDemoIcons.ttf
 
 # ── dartnative_splash ─────────────────────────────────────────────────────────
 # Build-time splash screen generator.

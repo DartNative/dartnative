@@ -1,0 +1,246 @@
+{
+ "apps": {
+  "dartnative": "DartNative",
+  "flutter": "Flutter",
+  "nshrust": "NativeShell",
+  "reactnative": "React Native",
+  "swiftui": "SwiftUI"
+ },
+ "fling_seconds": {
+  "dartnative": 2.861735229164362,
+  "flutter": 3.060992291688919,
+  "nshrust": 2.8637267083525657,
+  "reactnative": 2.8469167083501814,
+  "swiftui": 2.8538922500014303
+ },
+ "panels": [
+  [
+   "Launch time",
+   0,
+   {
+    "dartnative": 136.586729,
+    "flutter": 160.001292,
+    "nshrust": 160.60200000000003,
+    "reactnative": 152.760625,
+    "swiftui": 167.30050000000003
+   },
+   "Until the app draws its first frame"
+  ],
+  [
+   "Cold start to content",
+   0,
+   {
+    "dartnative": {
+     "v": 170.19959407574368,
+     "struck": 403.10116648176097,
+     "mark": "1"
+    },
+    "flutter": {
+     "v": 332.72624969774057,
+     "struck": 372.2419586874886,
+     "mark": "1"
+    },
+    "nshrust": {
+     "v": 196.04768751478196,
+     "struck": 412.18935416555405,
+     "mark": "1"
+    },
+    "reactnative": {
+     "v": 191.66606248664857,
+     "struck": 425.6071663148956,
+     "mark": "1"
+    },
+    "swiftui": {
+     "v": 167.30050000000006,
+     "struck": 357.22810383468436,
+     "mark": "1"
+    }
+   },
+   "Until you see the first screen\u2019s content"
+  ],
+  [
+   "Cold start to a working tap",
+   0,
+   {
+    "dartnative": 223.99384407550525,
+    "flutter": 432.01416665697093,
+    "nshrust": 276.3489586777134,
+    "reactnative": 516.0489375090599,
+    "swiftui": 246.41504135304262
+   },
+   "Until the first screen answers a tap"
+  ],
+  [
+   "Log in to the dashboard",
+   0,
+   {
+    "dartnative": 46.88551042973995,
+    "flutter": 49.84327082335949,
+    "nshrust": 62.10715624690056,
+    "reactnative": 75.07389582693577,
+    "swiftui": 70.01686458289623
+   }
+  ],
+  [
+   "Opening the Activity tab",
+   0,
+   {
+    "dartnative": 47.95261459052563,
+    "flutter": 57.31037499010563,
+    "nshrust": 52.25102084875107,
+    "reactnative": 89.30512501299381,
+    "swiftui": 61.76028124988079
+   }
+  ],
+  [
+   "Filter tap",
+   0,
+   {
+    "dartnative": 26.401052087545395,
+    "flutter": 32.51178126037121,
+    "nshrust": 32.696927055716515,
+    "reactnative": 46.21518748998642,
+    "swiftui": 35.79741667211056
+   }
+  ],
+  [
+   "Slowest number taps (P95)",
+   0,
+   {
+    "dartnative": 23.10822186470032,
+    "flutter": 29.819709378480912,
+    "nshrust": 30.072962518036366,
+    "reactnative": 30.766904178261758,
+    "swiftui": 28.030236451327802
+   }
+  ],
+  [
+   "Slowest filter taps (P95)",
+   0,
+   {
+    "dartnative": 32.31410418152809,
+    "flutter": 36.00023958683014,
+    "nshrust": 37.65640521943569,
+    "reactnative": 71.54739061594009,
+    "swiftui": 39.993135419487956
+   }
+  ],
+  [
+   "Behind the finger, slow drag",
+   0,
+   {
+    "dartnative": 47.30199382386533,
+    "flutter": {
+     "v": 112.15098728718523,
+     "struck": 41.449078059418554,
+     "mark": "2"
+    },
+    "nshrust": 47.675730724908014,
+    "reactnative": 48.507394099449,
+    "swiftui": 47.62480990559052
+   }
+  ],
+  [
+   "Late frames in flings, %",
+   1,
+   {
+    "dartnative": 0.0,
+    "flutter": 0.0,
+    "nshrust": 0.0,
+    "reactnative": 0.07087172218284904,
+    "swiftui": 0.14094432699083861
+   }
+  ],
+  [
+   "Empty rows, hardest flings, %",
+   1,
+   {
+    "dartnative": 0.0,
+    "flutter": 0.0,
+    "nshrust": 0.8198212097135307,
+    "reactnative": 4.282744844634986,
+    "swiftui": 0.0
+   }
+  ],
+  [
+   "Memory after scrolling, MB",
+   0,
+   {
+    "dartnative": 31.950628000000002,
+    "flutter": 125.91288,
+    "nshrust": 21.612264,
+    "reactnative": 57.837288,
+    "swiftui": 26.4128
+   }
+  ],
+  [
+   "CPU per number tap, ms",
+   0,
+   {
+    "dartnative": 13.56993749999998,
+    "flutter": 11.8652083333333,
+    "nshrust": 9.781312500000027,
+    "reactnative": 17.733062500000074,
+    "swiftui": 21.79591666666667
+   }
+  ],
+  [
+   "CPU per filter tap, ms",
+   0,
+   {
+    "dartnative": 25.87754166666673,
+    "flutter": 17.434604166666617,
+    "nshrust": 25.764937500000016,
+    "reactnative": 67.48441666666665,
+    "swiftui": 36.95139583333339
+   }
+  ],
+  [
+   "CPU per second of fling, ms|3",
+   0,
+   {
+    "dartnative": 149.9888569211449,
+    "flutter": 271.8704031345882,
+    "nshrust": 82.65938755360823,
+    "reactnative": 209.82305110927186,
+    "swiftui": 200.92531086263418
+   }
+  ],
+  [
+   "Late frames while rows load, %|4",
+   1,
+   {
+    "dartnative": 0.0,
+    "flutter": 0.0,
+    "nshrust": 0.07518796992481203,
+    "reactnative": 0.15060240963855423,
+    "swiftui": 1.713859910581222
+   },
+   "Pages of 600 rows arrive during a fling"
+  ],
+  [
+   "CPU per page of new rows, ms|4",
+   0,
+   {
+    "dartnative": 13.462589285714282,
+    "flutter": 19.40106845238095,
+    "nshrust": 6.880241071428571,
+    "reactnative": 28.93528869047619,
+    "swiftui": 12.525074404761906
+   },
+   "To fetch a page, read it and add its rows"
+  ],
+  [
+   "App size on the phone, MB|5",
+   1,
+   {
+    "dartnative": 14.622958,
+    "flutter": 15.31773,
+    "nshrust": 16.860636,
+    "reactnative": 15.902632,
+    "swiftui": 2.215698
+   },
+   "The app alone, without its data"
+  ]
+ ]
+}

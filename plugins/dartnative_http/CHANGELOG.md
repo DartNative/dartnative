@@ -1,3 +1,10 @@
+## 1.4.1
+
+- On iPhone, an answer that could never be reused is no longer saved to the
+  phone's storage. A request takes about half the processor time, and the
+  app's cache stays small. Answers that the server allows to be reused are
+  kept as before.
+
 ## 1.4.0
 
 - You can now add interceptors to a client: code of yours that runs for

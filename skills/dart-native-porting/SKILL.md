@@ -133,6 +133,7 @@ Then apply the known diffs proactively — don't wait for the analyzer:
 | `Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => X()))` | `Navigator.push(ctx, PageRoute(builder: (_) => X()))` |
 | `PageRouteBuilder` + `transitionsBuilder` | `PageRoute(builder:, transition: RouteTransition.x, duration:)` — custom transition curves have no equivalent |
 | `showDialog` + `AlertDialog` | `await showAlert(context: context, title:, message:, actions: [...])` → index of tapped action |
+| `Icons.x` | `MaterialIcons.x`: the same icons under a name that says which set they are. `Icons` still compiles, but do not leave it in, and never write it in new code |
 | `showModalBottomSheet` | Unchanged; `showModalSheet` for a native detent sheet, `showActionSheet` for action lists |
 | `ScaffoldMessenger.showSnackBar` | Unchanged (routes to a native toast) |
 | `Material(child: InkWell(...))` with no colour of its own, `Material(type: MaterialType.transparency, child: X)`, or a transparent `color` | Drop the `Material`: `InkWell(...)` / `X`. An `InkWell` needs no `Material` around it |
@@ -141,7 +142,7 @@ Then apply the known diffs proactively — don't wait for the analyzer:
 | `Material(color:, elevation:, borderRadius: or shape:, clipBehavior:, child:)` as a surface | `Container(decoration: BoxDecoration(color:, borderRadius:, border: Border.all(...) for a side, shape: BoxShape.circle for a circle, boxShadow: [BoxShadow(color: Color(0x1F000000), blurRadius: 3 * elevation, offset: Offset(0, elevation))]), clipBehavior:, child:)`; `Card` for the platform's card |
 | `Ink(color: or decoration:, width:, height:, padding:, child:)` | `Container(...)` with the same fields |
 | `Ink.image(...)` | Not offered: the `Image` as the `InkWell`'s child (on iPhone the press highlight sits behind an opaque image) |
-| `InputDecoration(filled:, border: OutlineInputBorder(...))` | Unchanged: the field draws its own border and fill (side colour and width, one radius; `focusedBorder` / `enabledBorder` / `disabledBorder`) |
+| `InputDecoration(filled:, border: OutlineInputBorder(...))` | Unchanged: the field draws its own border and fill (side colour and width, one radius; `focusedBorder` / `enabledBorder` / `disabledBorder`). On Android `filled` alone is Material's filled box, with a line along the bottom |
 | `AnimationController..duration = d` (mutation) | The field is final: set it in the constructor, or pass `duration:` to `animateTo()` / `animateBack()` |
 | `await controller.reverse(); teardown();` and other awaited runs | Works as in Flutter, with one difference: a run that is stopped, or whose value is set, completes its future at once (Flutter's never completes), so guard what follows with `if (!mounted) return;` or a state check. A run replaced by another completes when the new one arrives |
 | `animateTo(lowerBound)` / `animateBack(upperBound)` status listeners | DartNative reports the bound's own status (`dismissed` / `completed`); Flutter reports `completed` / `dismissed` by the method |
@@ -151,9 +152,9 @@ Then apply the known diffs proactively — don't wait for the analyzer:
 | `ColorFiltered(colorFilter: ...)`, `Image(color:, colorBlendMode:)` | Unchanged around images: every `BlendMode` and `ColorFilter.matrix` work, and the filter reaches each `Image` below it. Text, boxes and other widgets below a `ColorFiltered` are drawn unfiltered: to grey out a whole card, filter its image and give its text a grey colour |
 | `BoxDecoration(image: DecorationImage(image: ..., fit: BoxFit.cover))` | Not offered: a `Stack` with `Positioned.fill(child: Image(..., fit: BoxFit.cover))` first and the content after it; `ClipRRect(borderRadius: ...)` around the `Stack` for rounded corners, `ClipOval` for a circle |
 | `WidgetSpan(child: ...)` in `Text.rich` / `RichText` | Keep it when the child is an `Icon` or an `Image`: they sit in the line as in Flutter. Any other widget is left out: put it beside the text in a `Row` (one line) or a `Wrap` |
-| `InputDecoration(prefixText: ..., suffixText: ...)` | Not offered: a currency or unit as `prefixIcon` / `suffixIcon` (`Icon(Icons.attach_money)`), or a `Text` beside the field in a `Row` |
-| `color.a`, `color.r`, `color.g`, `color.b` | Whole numbers 0 to 255 in DartNative (Flutter's are 0.0 to 1.0): divide by 255 where the code expects Flutter's; `color.opacity` is the alpha as 0.0 to 1.0. `color.withValues(alpha: x)` works as in Flutter |
-| `color.withValues(red: ..., green: ..., blue: ...)` | `Color.fromARGB(color.alpha, r, g, b)` with whole numbers 0 to 255 |
+| `InputDecoration(prefixText: ..., suffixText: ...)` | Not offered: a currency or unit as `prefixIcon` / `suffixIcon` (`Icon(MaterialIcons.attach_money)`), or a `Text` beside the field in a `Row` |
+| `color.a`, `color.r`, `color.g`, `color.b` | Whole numbers 0 to 255 in DartNative (Flutter's are 0.0 to 1.0): divide by 255 where the code expects Flutter's; `color.opacity` is the alpha as 0.0 to 1.0 |
+| `color.colorSpace`, `Color.from(..., colorSpace: ...)` | Not offered: every color is sRGB, so drop the argument. `withValues`, `toARGB32`, `computeLuminance` and the rest of `Color` work as in Flutter |
 | `context.watch<T>()` / `ref.watch(p)` | `store.field.watch(context)` (see the dart-native skill, State) |
 | `ExcludeSemantics` | Remove — native accessibility applies |
 | `rootBundle.load(...)` | `loadAssetBytes('assets/...')` — sync, returns `Uint8List?` |

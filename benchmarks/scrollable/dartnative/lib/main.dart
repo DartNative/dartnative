@@ -130,7 +130,7 @@ class _CardsScreenState extends State<CardsScreen> {
           title: const Text('Cards (DN)'),
           actions: [
             IconButton(
-              icon: const Icon(Icons.arrow_downward),
+              icon: const Icon(MaterialIcons.arrow_downward),
               tooltip: 'Scroll',
               onPressed: _scroll,
             ),

@@ -59,10 +59,10 @@ Reach for the canvas only when there's no native equivalent:
 **full**. Choose the smallest tier that covers your use case. You can always
 upgrade later.
 
-| Tier | iOS, added to the app | Android (`libdartnative_android.so` arm64-v8a) | What you get |
-|------|----------------------|-------------------------------------------------|--------------|
+| Tier | iOS, added to the app | Android, added to the app | What you get |
+|------|----------------------|---------------------------|--------------|
 | **bare**   | ~4 MB   | 4.2 MB  | **Canvas** + SkSL runtime shaders + Graphite (Metal/Vulkan); basic Latin text |
-| **full**   | 9.1 MB  | 17.6 MB | Everything in **bare** + **rich shaped text** (HarfBuzz, SkParagraph, BiDi, Arabic/CJK/RTL, full ICU) |
+| **full**   | 9.1 MB  | 17.2 MB, a download of 7 MB | Everything in **bare** + **rich shaped text** (HarfBuzz, SkParagraph, BiDi, Arabic/CJK/RTL, full ICU) |
 
 **Not sure which to pick?** Take **bare**. It covers canvas drawing, shaders
 and Latin text at less than half the size. Move to **full** only when text
@@ -80,18 +80,14 @@ dartnative_skia:
 ```
 
 **What you get today:** the published package carries the **full** tier and
-the `variant` key does not yet switch between them, so an iPhone app gets
-the 9.1 MB framework either way. Tier selection is coming; until it lands,
-budget for **full**. The iOS figure is the embedded framework in a release
-build for a device, measured; the bare estimate is from the source tree's
-own tier and is not yet shipped.
+the `variant` key does not yet switch between them, so an app gets the
+full library either way. Tier selection is coming; until it lands, budget
+for **full**. Its figures are measured in release builds for a device; the
+bare ones are estimates, and that tier is not yet shipped.
 
-**Android carries Skia either way.** On Android the library is compiled into
-the platform binding, so an app pays for it whether or not it depends on
-`dartnative_skia`; the shipped binding carries the **full** tier, so the
-Android column above is what each tier would cost, not a choice you make
-today. Adding the dependency there buys you the `CanvasSurface`
-widget, not extra bytes. Skipping it saves app size on iOS only.
+**An app that doesn't list `dartnative_skia` carries no Skia**, on iPhone and
+on Android. Add the package and the build puts the library in; remove it and
+the library is gone from the next build.
 
 ---
 
@@ -99,8 +95,8 @@ widget, not extra bytes. Skipping it saves app size on iOS only.
 
 A new app does not depend on Skia. Adding it is two steps, and both are
 needed: the dependency alone gives you the package, the call is what makes
-`CanvasSurface` build. Skia adds about 9 MB to an iPhone app, so add it when
-you want a canvas, not before.
+`CanvasSurface` build. Skia adds about 9 MB to an iPhone app and 7 MB to the
+download of an Android app, so add it when you want a canvas, not before.
 
 ### 1. Add the dependency
 
@@ -326,9 +322,9 @@ Include this snapshot when reporting a canvas problem.
 | `kCanvasDriverWatchdog` | Off by default. Set true to have the framework watch for a frame loop that is armed but delivering nothing, and restart it |
 | `CanvasSkipReason` | Why a surface skipped a frame: `none`, `routeCovered`, `noPainter`, `surfaceNotRegistered`, `zeroSize`, `measuring`, `surfaceNotReady` |
 | `CustomPainter` | Base class: implement `paint(Canvas, Size)` |
-| `Canvas` | Drawing surface. `drawRect`, `drawCircle`, `drawPath`, `drawImage`, `drawParagraph`, `drawPaint`, `save`/`restore`, `clipRect`, `scale`, `translate`, `rotate` |
+| `Canvas` | Drawing surface, with the same methods as `CustomPaint`'s canvas: `drawRect`, `drawOval`, `drawPath`, `drawImage`, `drawParagraph`, `drawPaint`, `save`/`restore`, `clipRect`, `scale`, `translate`, `rotate`, `transform` and the rest. Three things work on `CustomPaint` only: a `Gradient` as the paint's shader (use a `RuntimeEffect` here), `maskFilter`, and `PathFillType.evenOdd` |
 | `Paint` | Stroke/fill style. `color`, `strokeWidth`, `style`, `shader`, `blendMode`, `imageFilter` |
-| `Path` | Vector path. `moveTo`, `lineTo`, `cubicTo`, `arcTo`, `close` |
+| `Path` | Vector path. `moveTo`, `lineTo`, `quadraticBezierTo`, `cubicTo`, `arcTo`, `close`, `computeMetrics` and the rest of Flutter's `Path`, except `combine` |
 | `RuntimeEffect` | Compiled SkSL shader. `make(sksl)`, `makeShader(uniforms)`, `makeShaderWithChildren(uniforms, children)` |
 | `Shader` | Result of `RuntimeEffect.makeShader()`. Attach to `Paint.shader` |
 | `SkiaImage` | GPU-resident image. Create via `SkiaImage.fromBytes()` or `SkiaPictureRecorder` |

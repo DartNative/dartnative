@@ -431,6 +431,30 @@ Good to know:
   It does not wake an app the person closed from the app switcher: that app
   gets the fix at its next start.
 
+## From CI or a remote machine
+
+A machine without a browser can make releases and send fixes too. The iPhone
+commands, `dn release ios` and `dn patch ios`, need a Mac with Xcode. The
+Android commands also run on Windows and on Linux with an Intel or AMD
+processor.
+
+1. In [Settings → API](https://dartpub.dev/settings/api), create a token for
+   **Apps (builds and CodePush)**. Keep it in your CI's secrets and set it as
+   `DN_PUBLISH_TOKEN`. `dn` then uses it and opens no browser.
+2. Set your licence key once on the machine with
+   `dn config --license-key dnk_...`. An app that belongs to a
+   [team](../../docs/teams.md) (`team:` in `pubspec.yaml`) needs no key.
+3. Run `dn release` and `dn patch` as usual.
+
+Commit `dn_code_push.yaml` after each release. On a machine that starts clean
+every time, `dn patch` reads it to find the release, and then downloads the
+release by itself.
+
+A fix must be built with the DartNative release its app was released with. If
+your CI installs the newest `dn` every time, switch first with
+`dn use <release>`. When the two differ, `dn patch` stops and names the
+release to use.
+
 ## What a fix can change
 
 Any Dart code, your app's and its packages', on Android and iPhone alike:

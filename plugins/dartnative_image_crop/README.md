@@ -13,7 +13,8 @@ programmatic cropping that stays fast and memory-friendly on large photos. iOS a
 
 ## Highlights
 
-- **`Crop`** — an interactive crop widget (pan / zoom to frame the crop).
+- **`Crop`** — an interactive crop widget (pan / zoom to frame the crop), as a rectangle or
+  as a circle for profile pictures.
 - **`DartNativeImageCrop.cropImage({file, area, scale})`** — crop to a normalized `Rect`.
 - **`getImageOptions({file})`** — read the image's dimensions; **`sampleImage(...)`** — downsample.
 
@@ -21,7 +22,7 @@ programmatic cropping that stays fast and memory-friendly on large photos. iOS a
 
 ```yaml
 dependencies:
-  dartnative_image_crop: ^1.0.0   # from dartpub.dev
+  dartnative_image_crop: ^1.1.0   # from dartpub.dev
 ```
 
 ```bash
@@ -60,6 +61,20 @@ Or let the user frame it with the interactive widget:
 
 ```dart
 Crop(/* … */); // pan & zoom to choose the crop
+```
+
+For a profile picture, frame it in a circle. The cropped file is the square around it:
+
+```dart
+final cropKey = GlobalKey<CropState>();
+
+Crop(key: cropKey, file: file, shape: BoxShape.circle);
+
+// When the user is done:
+final cropped = await DartNativeImageCrop.cropImage(
+  file: file,
+  area: cropKey.currentState!.area!,
+);
 ```
 
 ## Platform setup

@@ -442,10 +442,9 @@ class _AlbumPlaceholder extends StatelessWidget {
           color: const Color(0xFF2C2C2E),
           borderRadius: BorderRadius.circular(16),
         ),
-        // The framework's Shimmer paints its gradient OVER the child, so
-        // one shimmer around a Text is a shimmering block, not shimmering
-        // letters. One small shimmer per glyph reads as a word instead —
-        // and they sweep in unison, the view phase-locks them.
+        // One small shimmer per letter reads as a word, and they sweep in
+        // unison. A Shimmer paints its child's shape, so each square has a
+        // color.
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -456,7 +455,8 @@ class _AlbumPlaceholder extends StatelessWidget {
                   baseColor: const Color(0xFF3A3A3C),
                   highlightColor: const Color(0xFF5A5A5C),
                   period: const Duration(seconds: 2),
-                  child: const SizedBox(width: 9, height: 9),
+                  child: Container(
+                      width: 9, height: 9, color: const Color(0xFF3A3A3C)),
                 ),
               ),
           ],

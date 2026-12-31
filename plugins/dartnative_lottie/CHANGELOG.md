@@ -1,3 +1,8 @@
+## 1.3.6
+
+- On Android, a screen full of stickers with `RenderCache.raster` no longer
+  stops the app when it is scrolled fast the first time it is opened.
+
 ## 1.3.5
 
 - On iPhone, a `Lottie` widget given another animation now always shows it.

@@ -1,0 +1,122 @@
+--- a/apps/swift/Info.plist
++++ b/apps/swift/Info.plist
+@@ -4,6 +4,11 @@
+ <dict>
+ 	<key>CADisableMinimumFrameDurationOnPhone</key>
+ 	<true/>
++	<key>NSAppTransportSecurity</key>
++	<dict>
++		<key>NSAllowsLocalNetworking</key>
++		<true/>
++	</dict>
+ 	<key>UIAppFonts</key>
+ 	<array>
+ 		<string>Geist-Regular.ttf</string>
+--- a/apps/swift/Saldoa/Activity.swift
++++ b/apps/swift/Saldoa/Activity.swift
+@@ -3,7 +3,7 @@
+ struct Activity: View {
+   @State private var filter = Filter.all
+   @State private var query = ""
+-  @State private var items = buildItems(.all, "")
++  @State private var items: [Item] = []
+   /// A new list for each filter: it starts at the top, and SwiftUI does not
+   /// compare its 10,000 items with the last one's.
+   @State private var version = 0
+@@ -30,6 +30,15 @@
+       ActivityList(items: items).id(version)
+     }
+     .onAppear { mark("activity_ready") }
++    .task {
++      // The loading test: sixteen pages, one after the other.
++      for p in 0..<pageCount {
++        guard let page = try? await load(p) else { return }
++        transactions += page.transactions
++        items += page.items
++        mark("page_\(p)")
++      }
++    }
+   }
+ 
+   private func show(_ f: Filter, _ q: String) {
+--- a/apps/swift/Saldoa/Data.swift
++++ b/apps/swift/Saldoa/Data.swift
+@@ -27,16 +27,14 @@
+   let merchant: String, category: String, initials: String, meta: String, amount: String
+   let value: Int
+ 
+-  init(_ i: Int) {
+-    income = i % 9 == 4
+-    review = i % 13 == 6
+-    merchant = income ? "Salary credit" : merchants[(i * 7) % 20]
+-    category = income ? "Income" : categories[(i * 5) % 8]
+-    value = income ? 20_000 + (i * 7919) % 60_000 : -(40 + (i * 7919) % 4960)
++  init(_ t: Page.Transaction) {
++    income = t.income
++    review = t.needsReview
++    merchant = t.merchant
++    category = t.category
++    value = t.amount
+     initials = merchant.prefix(2).uppercased()
+-    let minute = (i * 17) % 60
+-    let time = "\(1 + (i * 5) % 12):\(minute < 10 ? "0" : "")\(minute) \(i % 2 == 0 ? "pm" : "am")"
+-    meta = (review ? "Needs a category" : category) + " · " + time
++    meta = (review ? "Needs a category" : category) + " · " + t.time
+     amount = signed(value)
+   }
+ 
+@@ -45,8 +43,40 @@
+   }
+ }
+ 
+-let transactions = (0..<transactionCount).map(Tx.init)
++/// A page as the API gives it.
++struct Page: Decodable {
++  struct Transaction: Decodable { let merchant: String, category: String, time: String, amount: Int, income: Bool, needsReview: Bool }
++  let transactions: [Transaction]
++}
+ 
++/// The loading test: filled by Activity, page after page, on the main thread.
++nonisolated(unsafe) var transactions: [Tx] = []
++let pageCount = 16, pageSize = 600
++
++/// The API's answers say nothing about being kept, so they never come from
++/// the cache; without one, iOS does not write each to disk either.
++nonisolated let api: URLSession = {
++  let c = URLSessionConfiguration.default
++  c.urlCache = nil
++  return URLSession(configuration: c)
++}()
++
++/// Asks for a page, decodes it and makes its part of the list, all off the main thread.
++nonisolated func load(_ p: Int) async throws -> (transactions: [Tx], items: [Item]) {
++  let (data, _) = try await api.data(from: URL(string: "http://127.0.0.1:8787/transactions?page=\(p)")!)
++  let tx = try JSONDecoder().decode(Page.self, from: data).transactions.map(Tx.init)
++  var items: [Item] = []
++  items.reserveCapacity(pageSize + pageSize / 6 + 8)
++  if p == 0 { items += [.top, .summary, .header("To review", total: "2", review: true), .row(6, review: true, first: true, last: false), .row(19, review: true, first: false, last: true)] }
++  for start in stride(from: 0, to: tx.count, by: 6) {
++    let id = p * pageSize + start
++    items.append(.header(dayLabel(id / 6), total: signed(tx[start..<start + 6].reduce(0) { $0 + $1.value }), review: false))
++    for j in 0..<6 { items.append(.row(id + j, review: false, first: j == 0, last: j == 5)) }
++  }
++  if p == pageCount - 1 { items.append(.bottom) }
++  return (tx, items)
++}
++
+ func dayLabel(_ g: Int) -> String {
+   switch g {
+   case 0: return "Today"
+@@ -88,10 +118,10 @@
+     card([6, 19], review: true)
+   }
+   var ids: [Int] = []
+-  for start in stride(from: 0, to: transactionCount, by: 6) {
++  for start in stride(from: 0, to: transactions.count, by: 6) {
+     ids.removeAll(keepingCapacity: true)
+     var total = 0
+-    for i in start..<min(start + 6, transactionCount) {
++    for i in start..<min(start + 6, transactions.count) {
+       let t = transactions[i]
+       guard filter.passes(t), q.isEmpty || t.matches(q) else { continue }
+       ids.append(i)

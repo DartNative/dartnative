@@ -1,0 +1,155 @@
+diff --git a/apps/kotlin/settings.gradle.kts b/apps/kotlin/settings.gradle.kts
+index 804e8a6..e1d1e91 100644
+--- a/apps/kotlin/settings.gradle.kts
++++ b/apps/kotlin/settings.gradle.kts
+@@ -2,6 +2,7 @@ pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal()
+ plugins {
+     id("com.android.application") version "9.2.1" apply false
+     id("org.jetbrains.kotlin.plugin.compose") version "2.2.20" apply false
++    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.20" apply false
+ }
+ dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+ include(":compose", ":views")
+diff --git a/apps/kotlin/views/build.gradle.kts b/apps/kotlin/views/build.gradle.kts
+index 5cc8b87..acf9821 100644
+--- a/apps/kotlin/views/build.gradle.kts
++++ b/apps/kotlin/views/build.gradle.kts
+@@ -1,5 +1,6 @@
+ plugins {
+     id("com.android.application")
++    id("org.jetbrains.kotlin.plugin.serialization")
+     
+ }
+ android {
+@@ -20,4 +21,5 @@ android {
+ }
+ dependencies {
+     implementation("androidx.recyclerview:recyclerview:1.3.2")
++    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+ }
+diff --git a/apps/kotlin/views/src/main/AndroidManifest.xml b/apps/kotlin/views/src/main/AndroidManifest.xml
+index 899ea03..6407612 100644
+--- a/apps/kotlin/views/src/main/AndroidManifest.xml
++++ b/apps/kotlin/views/src/main/AndroidManifest.xml
+@@ -1,5 +1,6 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+-    <application android:label="Kotlin views" android:theme="@style/App">
++    <uses-permission android:name="android.permission.INTERNET"/>
++    <application android:usesCleartextTraffic="true" android:label="Kotlin views" android:theme="@style/App">
+         <profileable android:shell="true"/>
+         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
+             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+diff --git a/apps/kotlin/views/src/main/java/bench/saldoa/Loading.kt b/apps/kotlin/views/src/main/java/bench/saldoa/Loading.kt
+new file mode 100644
+index 0000000..6c95c54
+--- /dev/null
++++ b/apps/kotlin/views/src/main/java/bench/saldoa/Loading.kt
+@@ -0,0 +1,60 @@
++// The loading test: Activity's transactions come from the network, sixteen pages one after the other.
++package bench.saldoa
++
++import android.os.Handler
++import android.os.Looper
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.json.Json
++import java.net.HttpURLConnection
++import java.net.URL
++import java.util.concurrent.Executors
++
++@Serializable
++class ApiTx(val id: Int, val merchant: String, val category: String, val amount: Int, val income: Boolean, val needsReview: Boolean, val time: String)
++
++@Serializable
++class ApiPage(val page: Int, val transactions: List<ApiTx>)
++
++/** What a row shows, made on the worker with the page. */
++class Loaded(t: ApiTx) {
++    val income = t.income
++    val merchant = t.merchant
++    val value = t.amount
++    val initials = t.merchant.substring(0, 2).uppercase()
++    val meta = (if (t.needsReview) "Needs a category" else t.category) + " · " + t.time
++    val amount = signed(t.amount)
++}
++
++private val json = Json { ignoreUnknownKeys = true }
++private val worker = Executors.newSingleThreadExecutor()
++private val main = Handler(Looper.getMainLooper())
++
++/** Downloads and decodes the pages on a worker; [onPage] is called on the main thread. */
++fun loadPages(onPage: (Int, List<Loaded>) -> Unit) = worker.execute {
++    for (p in 0 until 16) {
++        val connection = URL("http://127.0.0.1:8787/transactions?page=$p").openConnection() as HttpURLConnection
++        val body = connection.inputStream.use { it.readBytes() }.decodeToString()
++        val page = json.decodeFromString<ApiPage>(body).transactions.map(::Loaded)
++        main.post { onPage(p, page) }
++    }
++}
++
++/** Activity's list as it grows: a page's days go after what is there. */
++class Growing {
++    val transactions = ArrayList<Loaded>()
++    var kind = IntArray(12000); var ref = IntArray(12000); val label = arrayOfNulls<String>(12000)
++    var length = 0
++    private fun add(k: Int, r: Int, l: String?) { kind[length] = k; ref[length] = r; label[length] = l; length++ }
++
++    fun add(page: List<Loaded>) {
++        val from = transactions.size
++        transactions.addAll(page)
++        if (from == 0) { add(SUMMARY, 0, null); add(REVIEW_HEADER, 0, "2"); add(REVIEW_ROW or FIRST, 6, null); add(REVIEW_ROW or LAST, 19, null) }
++        for (i in from until transactions.size step 6) {
++            var total = 0
++            for (j in i until i + 6) total += transactions[j].value
++            add(DAY_HEADER, i / 6, signed(total))
++            for (j in i until i + 6) add(ROW or (if (j == i) FIRST else 0) or (if (j == i + 5) LAST else 0), j, null)
++        }
++    }
++}
+diff --git a/apps/kotlin/views/src/main/java/bench/saldoa/MainActivity.kt b/apps/kotlin/views/src/main/java/bench/saldoa/MainActivity.kt
+index 823791e..a5e58b0 100644
+--- a/apps/kotlin/views/src/main/java/bench/saldoa/MainActivity.kt
++++ b/apps/kotlin/views/src/main/java/bench/saldoa/MainActivity.kt
+@@ -680,7 +680,7 @@ class MainActivity : Activity() {
+         }, at(FILL, FILL, Gravity.TOP, dp(16), 0, dp(16)))
+     }
+ 
+-    private inner class Rows(var items: Items) : RecyclerView.Adapter<Holder>() {
++    private inner class Rows(val items: Growing) : RecyclerView.Adapter<Holder>() {
+         override fun getItemCount() = items.length + 2
+         override fun getItemViewType(position: Int) = when {
+             position == 0 -> 9
+@@ -706,7 +706,7 @@ class MainActivity : Activity() {
+                     view.show(if (review) "To review" else dayLabel(items.ref[position - 1]), items.label[position - 1]!!, review)
+                 }
+                 is CardRow -> {
+-                    val t = transactions[items.ref[position - 1]]
++                    val t = items.transactions[items.ref[position - 1]]
+                     val last = k and LAST != 0
+                     view.row.show(t.initials, t.merchant, t.meta, t.amount, t.income)
+                     view.look(k and 7 == REVIEW_ROW, k and FIRST != 0, last)
+@@ -720,7 +720,7 @@ class MainActivity : Activity() {
+     private fun activity(): View {
+         var filter = 0
+         var query = ""
+-        val rows = Rows(Items.build(0, ""))
++        val rows = Rows(Growing())
+         val manager = LinearLayoutManager(this)
+         val list = RecyclerView(this).apply {
+             // The list's own background is the magenta sentinel: any of it on screen is a part not drawn yet.
+@@ -746,10 +746,14 @@ class MainActivity : Activity() {
+             if (i == 3) mark.visibility = if (on) View.GONE else View.VISIBLE
+         }
+         fun update() {
+-            rows.items = Items.build(filter, query)
+-            rows.notifyDataSetChanged()
+             manager.scrollToPositionWithOffset(0, 0)
+         }
++        loadPages { p, page ->
++            val before = rows.items.length
++            rows.items.add(page)
++            rows.notifyItemRangeInserted(1 + before, rows.items.length - before)
++            markAfterDraw(list, "page_$p"); list.invalidate()
++        }
+         paint()
+         holders.forEachIndexed { i, h -> h.setOnClickListener { filter = i; paint(); update() } }
+         val search = EditText(this).apply {

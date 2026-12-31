@@ -1,0 +1,669 @@
+diff --git a/apps/dartnative/android/app/src/main/AndroidManifest.xml b/apps/dartnative/android/app/src/main/AndroidManifest.xml
+index f4b426f..ffbf6bf 100644
+--- a/apps/dartnative/android/app/src/main/AndroidManifest.xml
++++ b/apps/dartnative/android/app/src/main/AndroidManifest.xml
+@@ -3,6 +3,7 @@
+          need it, and so does any request the app makes. -->
+     <uses-permission android:name="android.permission.INTERNET"/>
+     <application
++        android:usesCleartextTraffic="true"
+         android:label="dartnative_bench"
+         android:name=".Application"
+         android:icon="@mipmap/ic_launcher">
+diff --git a/apps/dartnative/lib/data.dart b/apps/dartnative/lib/data.dart
+index a72077f..3c23dc0 100644
+--- a/apps/dartnative/lib/data.dart
++++ b/apps/dartnative/lib/data.dart
+@@ -33,21 +33,25 @@ class Tx {
+       review = i % 13 == 6,
+       merchant = i % 9 == 4 ? 'Salary credit' : merchants[(i * 7) % 20],
+       category = i % 9 == 4 ? 'Income' : categories[(i * 5) % 8],
+-      value = i % 9 == 4 ? 20000 + (i * 7919) % 60000 : -(40 + (i * 7919) % 4960) {
+-    initials = merchant.substring(0, 2).toUpperCase();
+-    final time = '${1 + (i * 5) % 12}:${((i * 17) % 60).toString().padLeft(2, '0')} ${i % 2 == 0 ? 'pm' : 'am'}';
+-    meta = review ? 'Needs a category · $time' : '$category · $time';
+-    amount = signed(value);
+-    search = '${merchant.toLowerCase()}\n${category.toLowerCase()}';
+-  }
++      value = i % 9 == 4 ? 20000 + (i * 7919) % 60000 : -(40 + (i * 7919) % 4960),
++      time = '${1 + (i * 5) % 12}:${((i * 17) % 60).toString().padLeft(2, '0')} ${i % 2 == 0 ? 'pm' : 'am'}';
+   final int id;
+   final bool income, review;
+-  final String merchant, category;
++  final String merchant, category, time;
+   final int value;
+-  late final String initials, meta, amount, search;
++  late final String initials = merchant.substring(0, 2).toUpperCase();
++  late final String meta = review ? 'Needs a category · $time' : '$category · $time';
++  late final String amount = signed(value);
++  late final String search = '${merchant.toLowerCase()}\n${category.toLowerCase()}';
++
++  /// A transaction as the API gives it. Its texts are made when a row first shows them.
++  Tx.fromJson(Map<String, dynamic> m)
++    : id = m['id'] as int, income = m['income'] as bool, review = m['needsReview'] as bool, merchant = m['merchant'] as String,
++      category = m['category'] as String, value = m['amount'] as int, time = m['time'] as String;
+ }
+ 
+-final List<Tx> transactions = List.generate(transactionCount, Tx.new, growable: false);
++/// The loading test: filled by [Growing], page after page.
++final List<Tx> transactions = [];
+ 
+ String dayLabel(int g) => switch (g) {
+   0 => 'Today',
+@@ -70,11 +74,11 @@ const kFirst = 8, kLast = 16;
+ 
+ /// Activity's list as flat arrays: what each item is, and its transaction or group.
+ class Items {
+-  Items(this.kind, this.ref, this.label);
+-  final Uint8List kind;
+-  final Int32List ref;
++  Items(this.kind, this.ref, this.label, [int? length]) : length = length ?? kind.length;
++  final List<int> kind;
++  final List<int> ref;
+   final List<String?> label; // header totals, by item
+-  int get length => kind.length;
++  final int length;
+ 
+   static Items build(int filter, String query) {
+     final q = query.trim().toLowerCase();
+@@ -93,10 +97,10 @@ class Items {
+       card(const [6, 19], kReviewRow);
+     }
+     final ids = <int>[];
+-    for (var g = 0; g * 6 < transactionCount; g++) {
++    for (var g = 0; g * 6 < transactions.length; g++) {
+       ids.clear();
+       var total = 0;
+-      for (var i = g * 6; i < g * 6 + 6 && i < transactionCount; i++) {
++      for (var i = g * 6; i < g * 6 + 6 && i < transactions.length; i++) {
+         final t = transactions[i];
+         if (!passes(t, filter) || (q.isNotEmpty && !t.search.contains(q))) continue;
+         ids.add(i);
+@@ -109,3 +113,28 @@ class Items {
+     return Items(Uint8List.fromList(kinds), Int32List.fromList(refs), labels);
+   }
+ }
++
++/// The list as it grows: a page's days go after what is there, and nothing before them is made again.
++class Growing {
++  final _kind = <int>[], _ref = <int>[], _label = <String?>[];
++
++  Items add(List<Tx> page) {
++    void item(int kind, int ref, String? label) { _kind.add(kind); _ref.add(ref); _label.add(label); }
++    void row(int id, int kind, bool first, bool last) => item(kind | (first ? kFirst : 0) | (last ? kLast : 0), id, null);
++    final from = transactions.length;
++    transactions.addAll(page);
++    if (from == 0) {
++      item(kSummary, 0, null);
++      item(kReviewHeader, 0, '2');
++      row(6, kReviewRow, true, false);
++      row(19, kReviewRow, false, true);
++    }
++    for (var i = from; i < transactions.length; i += 6) {
++      var total = 0;
++      for (var j = i; j < i + 6; j++) { total += transactions[j].value; }
++      item(kDayHeader, i ~/ 6, signed(total));
++      for (var j = i; j < i + 6; j++) { row(j, kRow, j == i, j == i + 5); }
++    }
++    return Items(_kind, _ref, _label, _kind.length);
++  }
++}
+diff --git a/apps/dartnative/lib/main.dart b/apps/dartnative/lib/main.dart
+index c22693b..dd32759 100644
+--- a/apps/dartnative/lib/main.dart
++++ b/apps/dartnative/lib/main.dart
+@@ -5,6 +5,7 @@
+ // StatelessWidgets instead of helper functions, rounded decorations instead of clips, and the Activity list on
+ // FastList (RecyclerView) with row recycling, as DartNative's own scrollable benchmark uses it. See README.md, "v3".
+ import 'package:dartnative/dartnative.dart';
++import 'package:dartnative_http/http.dart';
+ 
+ import 'dartnative_plugin_registrant.dart';
+ import 'data.dart';
+@@ -878,7 +879,7 @@ class Activity extends StatefulWidget {
+ /// chips row and the list listen to them.
+ class _ActivityState extends State<Activity> {
+   final filter = ValueNotifier(0);
+-  final items = ValueNotifier(Items.build(0, ''));
++  final items = ValueNotifier(Items(const [], const [], const []));
+   final search = TextEditingController();
+   final focus = FocusNode();
+   final scroll = FastListController();
+@@ -887,6 +888,19 @@ class _ActivityState extends State<Activity> {
+   void initState() {
+     super.initState();
+     mark('activity_ready');
++    _load();
++  }
++
++  /// The loading test: sixteen pages, one after the other. getJson downloads and decodes off the UI thread.
++  Future<void> _load() async {
++    final client = NativeHttpClient(), growing = Growing();
++    for (var p = 0; p < 16; p++) {
++      final r = await client.getJson(Uri.parse('http://127.0.0.1:8787/transactions?page=$p'));
++      final page = (r.json as Map<String, dynamic>)['transactions'] as List;
++      if (!mounted) return;
++      items.value = growing.add([for (final m in page) Tx.fromJson(m as Map<String, dynamic>)]);
++      mark('page_$p');
++    }
+   }
+ 
+   @override
+diff --git a/apps/dartnative/pubspec.yaml b/apps/dartnative/pubspec.yaml
+index bca426c..cbfe78d 100644
+--- a/apps/dartnative/pubspec.yaml
++++ b/apps/dartnative/pubspec.yaml
+@@ -12,6 +12,7 @@ dependencies:
+   dartnative: ^1.0.0
+   dartnative_ios: ^1.0.0
+   dartnative_android: ^1.0.0
++  dartnative_http: ^1.0.0
+   # Skia GPU canvas: SkSL runtime shaders and rich shaped text. Adds about
+   # 9 MB to an iPhone app; on Android the library is already in the platform
+   # binding. For shapes, paths and charts use CustomPaint, which is native
+diff --git a/apps/flutter/android/app/src/main/AndroidManifest.xml b/apps/flutter/android/app/src/main/AndroidManifest.xml
+index d58079a..d366cd4 100644
+--- a/apps/flutter/android/app/src/main/AndroidManifest.xml
++++ b/apps/flutter/android/app/src/main/AndroidManifest.xml
+@@ -1,5 +1,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
++    <uses-permission android:name="android.permission.INTERNET"/>
+     <application
++        android:usesCleartextTraffic="true"
+         android:label="saldoa_bench"
+         android:name="${applicationName}"
+         android:icon="@mipmap/ic_launcher">
+diff --git a/apps/flutter/lib/data.dart b/apps/flutter/lib/data.dart
+index a72077f..3c23dc0 100644
+--- a/apps/flutter/lib/data.dart
++++ b/apps/flutter/lib/data.dart
+@@ -33,21 +33,25 @@ class Tx {
+       review = i % 13 == 6,
+       merchant = i % 9 == 4 ? 'Salary credit' : merchants[(i * 7) % 20],
+       category = i % 9 == 4 ? 'Income' : categories[(i * 5) % 8],
+-      value = i % 9 == 4 ? 20000 + (i * 7919) % 60000 : -(40 + (i * 7919) % 4960) {
+-    initials = merchant.substring(0, 2).toUpperCase();
+-    final time = '${1 + (i * 5) % 12}:${((i * 17) % 60).toString().padLeft(2, '0')} ${i % 2 == 0 ? 'pm' : 'am'}';
+-    meta = review ? 'Needs a category · $time' : '$category · $time';
+-    amount = signed(value);
+-    search = '${merchant.toLowerCase()}\n${category.toLowerCase()}';
+-  }
++      value = i % 9 == 4 ? 20000 + (i * 7919) % 60000 : -(40 + (i * 7919) % 4960),
++      time = '${1 + (i * 5) % 12}:${((i * 17) % 60).toString().padLeft(2, '0')} ${i % 2 == 0 ? 'pm' : 'am'}';
+   final int id;
+   final bool income, review;
+-  final String merchant, category;
++  final String merchant, category, time;
+   final int value;
+-  late final String initials, meta, amount, search;
++  late final String initials = merchant.substring(0, 2).toUpperCase();
++  late final String meta = review ? 'Needs a category · $time' : '$category · $time';
++  late final String amount = signed(value);
++  late final String search = '${merchant.toLowerCase()}\n${category.toLowerCase()}';
++
++  /// A transaction as the API gives it. Its texts are made when a row first shows them.
++  Tx.fromJson(Map<String, dynamic> m)
++    : id = m['id'] as int, income = m['income'] as bool, review = m['needsReview'] as bool, merchant = m['merchant'] as String,
++      category = m['category'] as String, value = m['amount'] as int, time = m['time'] as String;
+ }
+ 
+-final List<Tx> transactions = List.generate(transactionCount, Tx.new, growable: false);
++/// The loading test: filled by [Growing], page after page.
++final List<Tx> transactions = [];
+ 
+ String dayLabel(int g) => switch (g) {
+   0 => 'Today',
+@@ -70,11 +74,11 @@ const kFirst = 8, kLast = 16;
+ 
+ /// Activity's list as flat arrays: what each item is, and its transaction or group.
+ class Items {
+-  Items(this.kind, this.ref, this.label);
+-  final Uint8List kind;
+-  final Int32List ref;
++  Items(this.kind, this.ref, this.label, [int? length]) : length = length ?? kind.length;
++  final List<int> kind;
++  final List<int> ref;
+   final List<String?> label; // header totals, by item
+-  int get length => kind.length;
++  final int length;
+ 
+   static Items build(int filter, String query) {
+     final q = query.trim().toLowerCase();
+@@ -93,10 +97,10 @@ class Items {
+       card(const [6, 19], kReviewRow);
+     }
+     final ids = <int>[];
+-    for (var g = 0; g * 6 < transactionCount; g++) {
++    for (var g = 0; g * 6 < transactions.length; g++) {
+       ids.clear();
+       var total = 0;
+-      for (var i = g * 6; i < g * 6 + 6 && i < transactionCount; i++) {
++      for (var i = g * 6; i < g * 6 + 6 && i < transactions.length; i++) {
+         final t = transactions[i];
+         if (!passes(t, filter) || (q.isNotEmpty && !t.search.contains(q))) continue;
+         ids.add(i);
+@@ -109,3 +113,28 @@ class Items {
+     return Items(Uint8List.fromList(kinds), Int32List.fromList(refs), labels);
+   }
+ }
++
++/// The list as it grows: a page's days go after what is there, and nothing before them is made again.
++class Growing {
++  final _kind = <int>[], _ref = <int>[], _label = <String?>[];
++
++  Items add(List<Tx> page) {
++    void item(int kind, int ref, String? label) { _kind.add(kind); _ref.add(ref); _label.add(label); }
++    void row(int id, int kind, bool first, bool last) => item(kind | (first ? kFirst : 0) | (last ? kLast : 0), id, null);
++    final from = transactions.length;
++    transactions.addAll(page);
++    if (from == 0) {
++      item(kSummary, 0, null);
++      item(kReviewHeader, 0, '2');
++      row(6, kReviewRow, true, false);
++      row(19, kReviewRow, false, true);
++    }
++    for (var i = from; i < transactions.length; i += 6) {
++      var total = 0;
++      for (var j = i; j < i + 6; j++) { total += transactions[j].value; }
++      item(kDayHeader, i ~/ 6, signed(total));
++      for (var j = i; j < i + 6; j++) { row(j, kRow, j == i, j == i + 5); }
++    }
++    return Items(_kind, _ref, _label, _kind.length);
++  }
++}
+diff --git a/apps/flutter/lib/main.dart b/apps/flutter/lib/main.dart
+index 7a6e6d4..1148fc5 100644
+--- a/apps/flutter/lib/main.dart
++++ b/apps/flutter/lib/main.dart
+@@ -5,8 +5,12 @@
+ // const widgets and styles, state localised to the widgets that change, small StatelessWidgets instead of helper
+ // functions, no Opacity/ClipRRect/saveLayer where a colour or decoration does the job, a lazy ListView.builder with
+ // every item's extent known up front (itemExtentBuilder), Impeller (the default renderer).
++import 'dart:convert';
++import 'dart:isolate';
++
+ import 'package:flutter/services.dart';
+ import 'package:flutter/widgets.dart';
++import 'package:http/http.dart' as http;
+ 
+ import 'data.dart';
+ 
+@@ -904,7 +908,7 @@ class Activity extends StatefulWidget {
+ /// chips row and the list listen to them.
+ class _ActivityState extends State<Activity> {
+   final filter = ValueNotifier(0);
+-  final items = ValueNotifier(Items.build(0, ''));
++  final items = ValueNotifier(Items(const [], const [], const []));
+   final search = TextEditingController();
+   final focus = FocusNode();
+   final scroll = ScrollController();
+@@ -913,6 +917,26 @@ class _ActivityState extends State<Activity> {
+   void initState() {
+     super.initState();
+     mark('activity_ready');
++    _load();
++  }
++
++  /// The loading test: sixteen pages, one after the other.
++  Future<void> _load() async {
++    final growing = Growing();
++    for (var p = 0; p < 16; p++) {
++      final page = await Isolate.run(() => _page(p));
++      if (!mounted) return;
++      items.value = growing.add(page);
++      mark('page_$p');
++    }
++  }
++
++  /// The request, Dart's fastest JSON decoder (UTF-8 and JSON in one step) and the transactions, all on an isolate of
++  /// its own: its result moves to the UI isolate without a copy.
++  static Future<List<Tx>> _page(int p) async {
++    final r = await http.get(Uri.parse('http://127.0.0.1:8787/transactions?page=$p'));
++    final json = const Utf8Decoder().fuse(const JsonDecoder()).convert(r.bodyBytes) as Map<String, dynamic>;
++    return [for (final m in json['transactions'] as List) Tx.fromJson(m as Map<String, dynamic>)];
+   }
+ 
+   @override
+diff --git a/apps/flutter/pubspec.yaml b/apps/flutter/pubspec.yaml
+index 8b2fd5b..6b06023 100644
+--- a/apps/flutter/pubspec.yaml
++++ b/apps/flutter/pubspec.yaml
+@@ -9,6 +9,7 @@ environment:
+ dependencies:
+   flutter:
+     sdk: flutter
++  http: ^1.5.0
+ 
+ dev_dependencies:
+   flutter_lints: ^6.0.0
+diff --git a/apps/nsh-rust/Cargo.toml b/apps/nsh-rust/Cargo.toml
+index b9eb0c3..f34c3cd 100644
+--- a/apps/nsh-rust/Cargo.toml
++++ b/apps/nsh-rust/Cargo.toml
+@@ -9,6 +9,8 @@ publish = false
+ [dependencies]
+ nsh-core = "0.11.1"
+ log = "0.4"
++serde = { version = "1", features = ["derive"] }
++serde_json = "1"
+ 
+ # The release profile NSH builds its own prebuilt runtimes with (longbridge/nsh Cargo.toml): this app's package
+ # compiles the runtime together with the app crate, so it gets the same.
+diff --git a/apps/nsh-rust/nsh.json b/apps/nsh-rust/nsh.json
+index f8b82dd..476f9e5 100644
+--- a/apps/nsh-rust/nsh.json
++++ b/apps/nsh-rust/nsh.json
+@@ -1 +1 @@
+-{ "name": "Saldoa NSH Rust", "id": "in.saldoa.bench.nshrust", "version": "1.0.0", "build": 1, "appearance": "light", "rust": ".", "root": "App" }
++{ "name": "Saldoa NSH Rust", "id": "in.saldoa.bench.nshrust", "version": "1.0.0", "build": 1, "appearance": "light", "android": { "usesCleartextTraffic": true }, "rust": ".", "root": "App" }
+diff --git a/apps/nsh-rust/src/data.rs b/apps/nsh-rust/src/data.rs
+index c54bb67..e93f12f 100644
+--- a/apps/nsh-rust/src/data.rs
++++ b/apps/nsh-rust/src/data.rs
+@@ -1,22 +1,13 @@
+ //! SPEC2.md, Data: the same generator as apps/reactnative/src/data.ts.
+ use std::sync::OnceLock;
+ 
+-const MERCHANTS: [&str; 20] = [
+-    "Swiggy", "Zomato", "BigBasket", "Amazon", "Flipkart", "Uber", "Ola", "IRCTC", "Airtel", "Jio",
+-    "BESCOM", "Netflix", "Spotify", "Apollo", "Decathlon", "Croma", "Blinkit", "Zepto",
+-    "MakeMyTrip", "PVR",
+-];
+-const CATEGORIES: [&str; 8] = [
+-    "Food and dining", "Groceries", "Shopping", "Transport", "Bills", "Health", "Entertainment", "Transfers",
+-];
+ const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+-pub const COUNT: usize = 10_000;
+ pub const FILTERS: [&str; 4] = ["All", "Money out", "Money in", "To review · 769"];
+ 
+ pub struct Tx {
+     pub income: bool,
+     pub review: bool,
+-    pub merchant: &'static str,
++    pub merchant: String,
+     pub initials: String,
+     pub meta: String,
+     pub amount: String,
+@@ -43,28 +34,60 @@ pub fn signed(v: i64) -> String {
+     format!("{}{}", if v < 0 { "−" } else { "+" }, inr(v.abs()))
+ }
+ 
+-fn make(i: usize) -> Tx {
+-    let income = i % 9 == 4;
+-    let review = i % 13 == 6;
+-    let merchant = if income { "Salary credit" } else { MERCHANTS[(i * 7) % 20] };
+-    let category = if income { "Income" } else { CATEGORIES[(i * 5) % 8] };
+-    let value = if income { 20000 + ((i * 7919) % 60000) as i64 } else { -(40 + ((i * 7919) % 4960) as i64) };
+-    let time = format!("{}:{:02} {}", 1 + (i * 5) % 12, (i * 17) % 60, if i % 2 == 0 { "pm" } else { "am" });
+-    Tx {
+-        income,
+-        review,
+-        merchant,
+-        value,
+-        initials: merchant.chars().take(2).collect::<String>().to_uppercase(),
+-        meta: if review { format!("Needs a category · {time}") } else { format!("{category} · {time}") },
+-        amount: signed(value),
+-        search: format!("{}\n{}", merchant.to_lowercase(), category.to_lowercase()),
+-    }
++/// A transaction as the API gives it.
++#[derive(serde::Deserialize)]
++#[serde(rename_all = "camelCase")]
++struct ApiTx {
++    merchant: String,
++    category: String,
++    amount: i64,
++    income: bool,
++    needs_review: bool,
++    time: String,
++}
++
++#[derive(serde::Deserialize)]
++struct ApiPage {
++    transactions: Vec<ApiTx>,
++}
++
++/// The loading test: the pages as they came, each kept for the app's life.
++pub const PAGES: usize = 16;
++pub const PAGE: usize = 600;
++static LOADED: [OnceLock<Vec<Tx>>; PAGES] = [const { OnceLock::new() }; PAGES];
++
++pub fn transaction(id: usize) -> &'static Tx {
++    &LOADED[id / PAGE].get().expect("a row is shown once its page is in")[id % PAGE]
+ }
+ 
+-pub fn transactions() -> &'static [Tx] {
+-    static TX: OnceLock<Vec<Tx>> = OnceLock::new();
+-    TX.get_or_init(|| (0..COUNT).map(make).collect())
++/// Decodes page `p` and makes its part of the list. Runs on a blocking thread.
++pub fn decode_page(p: usize, body: &[u8]) -> Vec<Item> {
++    let page: ApiPage = serde_json::from_slice(body).expect("the page is JSON");
++    let tx = page.transactions.into_iter().map(|t| Tx {
++        initials: t.merchant.chars().take(2).collect::<String>().to_uppercase(),
++        meta: format!("{} · {}", if t.needs_review { "Needs a category" } else { &t.category }, t.time),
++        amount: signed(t.amount),
++        search: format!("{}\n{}", t.merchant.to_lowercase(), t.category.to_lowercase()),
++        income: t.income,
++        review: t.needs_review,
++        value: t.amount,
++        merchant: t.merchant,
++    });
++    let _ = LOADED[p].set(tx.collect());
++    let mut items = Vec::with_capacity(PAGE / 6 * 7 + 4);
++    let row = |id: usize, first, last, review, prefix: &str| Item::Row { key: format!("{prefix}{id}"), id, first, last, review };
++    if p == 0 {
++        items.push(Item::Summary);
++        items.push(Item::Header { key: "review".into(), title: "To review".into(), total: "2".into(), review: true });
++        items.push(row(6, true, false, true, "r"));
++        items.push(row(19, false, true, true, "r"));
++    }
++    for g in p * PAGE / 6..(p + 1) * PAGE / 6 {
++        let total = (g * 6..g * 6 + 6).map(|i| transaction(i).value).sum();
++        items.push(Item::Header { key: format!("g{g}"), title: day_label(g), total: signed(total), review: false });
++        items.extend((0..6).map(|j| row(g * 6 + j, j == 0, j == 5, false, "t")));
++    }
++    items
+ }
+ 
+ pub fn day_label(g: usize) -> String {
+@@ -75,15 +98,6 @@ pub fn day_label(g: usize) -> String {
+     }
+ }
+ 
+-fn passes(t: &Tx, f: usize) -> bool {
+-    match f {
+-        1 => !t.income,
+-        2 => t.income,
+-        3 => t.review,
+-        _ => true,
+-    }
+-}
+-
+ #[derive(Clone, PartialEq)]
+ pub enum Item {
+     Summary,
+@@ -107,38 +121,3 @@ impl Item {
+         }
+     }
+ }
+-
+-pub fn build_items(filter: usize, query: &str) -> Vec<Item> {
+-    let q = query.trim().to_lowercase();
+-    let tx = transactions();
+-    let mut items = Vec::new();
+-    let card = |items: &mut Vec<Item>, ids: &[usize], review: bool, prefix: &str| {
+-        for (j, &id) in ids.iter().enumerate() {
+-            items.push(Item::Row { key: format!("{prefix}{id}"), id, first: j == 0, last: j == ids.len() - 1, review });
+-        }
+-    };
+-    if filter == 0 && q.is_empty() {
+-        items.push(Item::Summary);
+-        items.push(Item::Header { key: "review".into(), title: "To review".into(), total: "2".into(), review: true });
+-        card(&mut items, &[6, 19], true, "r");
+-    }
+-    let mut g = 0;
+-    while g * 6 < COUNT {
+-        let mut ids = Vec::new();
+-        let mut total = 0;
+-        for i in g * 6..(g * 6 + 6).min(COUNT) {
+-            let t = &tx[i];
+-            if !passes(t, filter) || (!q.is_empty() && !t.search.contains(&q)) {
+-                continue;
+-            }
+-            ids.push(i);
+-            total += t.value;
+-        }
+-        if !ids.is_empty() {
+-            items.push(Item::Header { key: format!("g{g}"), title: day_label(g), total: signed(total), review: false });
+-            card(&mut items, &ids, false, "t");
+-        }
+-        g += 1;
+-    }
+-    items
+-}
+diff --git a/apps/nsh-rust/src/lib.rs b/apps/nsh-rust/src/lib.rs
+index 21579d0..b0cfb4a 100644
+--- a/apps/nsh-rust/src/lib.rs
++++ b/apps/nsh-rust/src/lib.rs
+@@ -4,7 +4,7 @@ mod data;
+ use std::rc::Rc;
+ use std::sync::OnceLock;
+ 
+-use data::{FILTERS, Item, build_items, transactions};
++use data::{FILTERS, Item, PAGES, decode_page, transaction};
+ use nsh_core::prelude::*;
+ 
+ // Tokens
+@@ -747,7 +747,7 @@ fn item_view(item: impl Fn() -> Item + Copy + 'static) -> View {
+             _ => (0, false, false, false),
+         })
+     };
+-    let tx = move || &transactions()[row_of().0];
++    let tx = move || transaction(row_of().0);
+     let r = 16.0;
+     let summary = || {
+         view().px(px(16.0)).child(
+@@ -818,7 +818,7 @@ fn item_view(item: impl Fn() -> Item + Copy + 'static) -> View {
+                             view()
+                                 .flex_1()
+                                 .mx(px(12.0))
+-                                .child(body(move || tx().merchant, 500, 16.0, 24.0, TEXT).number_of_lines(1_u32))
++                                .child(body(move || tx().merchant.clone(), 500, 16.0, 24.0, TEXT).number_of_lines(1_u32))
+                                 .child(body(move || tx().meta.clone(), 400, 14.0, 20.0, MUTED).number_of_lines(1_u32)),
+                         )
+                         .child(
+@@ -837,7 +837,18 @@ fn activity() -> impl IntoElement {
+     mark("activity_ready");
+     let filter = signal(0_usize);
+     let query = signal(String::new());
+-    let items = computed(move || Rc::new(build_items(filter.get(), &query.get())));
++    // The loading test: sixteen pages, one after the other, decoded on a blocking thread.
++    let items = signal(Vec::<Item>::new());
++    spawn(async move {
++        for p in 0..PAGES {
++            // The answers say nothing about being kept, so they never come from a cache; iOS would still write each to disk.
++            let request = HttpRequest::get(format!("http://127.0.0.1:8787/transactions?page={p}")).cache(nsh_core::platform::HttpCache::NoStore);
++            let response = fetch(request).await.expect("the server answers");
++            let page = blocking(move || decode_page(p, &response.body)).await.expect("the page decodes");
++            items.update(|all| all.extend(page));
++            log_marker(format!("page_{p}").leak());
++        }
++    });
+     let list_ref = element_ref();
+     let update = move |f: usize, q: String| {
+         filter.set(f);
+diff --git a/apps/reactnative/android/app/src/main/AndroidManifest.xml b/apps/reactnative/android/app/src/main/AndroidManifest.xml
+index fb78f39..89ac1d1 100644
+--- a/apps/reactnative/android/app/src/main/AndroidManifest.xml
++++ b/apps/reactnative/android/app/src/main/AndroidManifest.xml
+@@ -9,7 +9,7 @@
+       android:roundIcon="@mipmap/ic_launcher_round"
+       android:allowBackup="false"
+       android:theme="@style/AppTheme"
+-      android:usesCleartextTraffic="${usesCleartextTraffic}"
++      android:usesCleartextTraffic="true"
+       android:supportsRtl="true">
+       <activity
+         android:name=".MainActivity"
+diff --git a/apps/reactnative/src/App.tsx b/apps/reactnative/src/App.tsx
+index 8b57379..8004032 100644
+--- a/apps/reactnative/src/App.tsx
++++ b/apps/reactnative/src/App.tsx
+@@ -6,7 +6,7 @@ import {
+ } from 'react-native';
+ import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+ import { LegendList, type LegendListRef } from '@legendapp/list/react-native';
+-import { buildItems, dayLabel, FILTERS, HEIGHT, type Item, type ItemType, itemType } from './data';
++import { pageItems, dayLabel, FILTERS, HEIGHT, type Item, type ItemType, itemType } from './data';
+ 
+ // Tokens
+ const bg = '#F1EFE7', surface = '#F8F7F1', sunken = '#E6E3D9', border = '#D6D2C6';
+@@ -489,7 +489,20 @@ function Activity() {
+   const win = useWindowDimensions();
+   const [filter, setFilter] = useState(0);
+   const [query, setQuery] = useState('');
+-  const items = useMemo(() => buildItems(filter, query), [filter, query]);
++  // The loading test: sixteen pages, one after the other. fetch downloads off the JS thread, json() decodes on it.
++  const [items, setItems] = useState<Item[]>([]);
++  useEffect(() => {
++    let on = true;
++    (async () => {
++      for (let p = 0; p < 16 && on; p++) {
++        const response = await fetch(`http://127.0.0.1:8787/transactions?page=${p}`);
++        const page = pageItems(p, (await response.json()).transactions);
++        setItems(all => all.concat(page));
++        requestAnimationFrame(() => console.info(`SALDOABENCH page_${p}`));
++      }
++    })();
++    return () => { on = false; };
++  }, []);
+   const list = useRef<LegendListRef>(null);
+   // First-render hint for the list's viewport: the window less the header above it and the tab bar below it.
+   const listSize = useMemo(
+diff --git a/apps/reactnative/src/data.ts b/apps/reactnative/src/data.ts
+index 2e3576f..8dab819 100644
+--- a/apps/reactnative/src/data.ts
++++ b/apps/reactnative/src/data.ts
+@@ -47,7 +47,7 @@ function make(i: number): Tx {
+   };
+ }
+ 
+-export const TRANSACTIONS: Tx[] = Array.from({ length: COUNT }, (_, i) => make(i));
++export const TRANSACTIONS: Tx[] = [];
+ 
+ export function dayLabel(g: number): string {
+   if (g === 0) return 'Today';
+@@ -97,3 +97,34 @@ export function buildItems(filter: number, query: string): Item[] {
+   }
+   return items;
+ }
++
++/** A transaction as the API gives it. */
++interface ApiTx { merchant: string; category: string; amount: number; income: boolean; needsReview: boolean; time: string }
++
++/** The loading test: a page's days, to go after what is there. */
++export function pageItems(p: number, page: ApiTx[]): Item[] {
++  const tx: Tx[] = page.map(t => ({
++    income: t.income, review: t.needsReview, merchant: t.merchant, value: t.amount,
++    initials: t.merchant.slice(0, 2).toUpperCase(),
++    meta: `${t.needsReview ? 'Needs a category' : t.category} · ${t.time}`,
++    amount: signed(t.amount),
++    search: '',
++  }));
++  const items: Item[] = [];
++  const row = (id: number, first: boolean, last: boolean, review: boolean, prefix: string) =>
++    items.push({ kind: 'row', key: `${prefix}${p * 600 + id}`, tx: tx[id], first, last, review });
++  if (p === 0) {
++    items.push({ kind: 'summary', key: 'summary' });
++    items.push({ kind: 'header', key: 'review', title: 'To review', total: '2', review: true });
++    row(6, true, false, true, 'r');
++    row(19, false, true, true, 'r');
++  }
++  for (let i = 0; i < tx.length; i += 6) {
++    const g = (p * 600 + i) / 6;
++    let total = 0;
++    for (let j = i; j < i + 6; j++) total += tx[j].value;
++    items.push({ kind: 'header', key: `g${g}`, title: dayLabel(g), total: signed(total), review: false });
++    for (let j = i; j < i + 6; j++) row(j, j === i, j === i + 5, false, 't');
++  }
++  return items;
++}

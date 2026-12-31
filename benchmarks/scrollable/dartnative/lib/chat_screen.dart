@@ -212,7 +212,7 @@ class _ChatScreenState extends State<ChatScreen> {
           title: const Text('Chat (DN)'),
           actions: [
             IconButton(
-              icon: const Icon(Icons.arrow_upward),
+              icon: const Icon(MaterialIcons.arrow_upward),
               tooltip: 'Scroll',
               onPressed: _scroll,
             ),

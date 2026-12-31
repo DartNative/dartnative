@@ -38,6 +38,9 @@ class _ImageCropBasicState extends State<ImageCropBasic> {
 
   bool _isLoading = false;
 
+  /// Rectangle or circle, by the button above the others.
+  bool _round = false;
+
   @override
   void dispose() {
     _file?.delete();
@@ -163,6 +166,12 @@ class _ImageCropBasicState extends State<ImageCropBasic> {
                   children: [
                     Expanded(child: _buildImageArea()),
                     const SizedBox(height: 16),
+                    Button(
+                      title: _round ? 'Circle' : 'Rectangle',
+                      variant: ButtonVariant.bordered,
+                      onPressed: () => setState(() => _round = !_round),
+                    ),
+                    const SizedBox(height: 12),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -210,6 +219,7 @@ class _ImageCropBasicState extends State<ImageCropBasic> {
             : Crop(
                 key: _cropKey,
                 file: _sample!,
+                shape: _round ? BoxShape.circle : BoxShape.rectangle,
                 // Set aspectRatio to null to allow the user to drag corner handles to
                 // make the crop rect any width/height they want.
                 // aspectRatio: 1.0, // 1.0 for square-only cropping

@@ -1,0 +1,13 @@
+diff --git a/apps/flutter/lib/main.dart b/apps/flutter/lib/main.dart
+index 7a6e6d4..89ded49 100644
+--- a/apps/flutter/lib/main.dart
++++ b/apps/flutter/lib/main.dart
+@@ -1081,7 +1081,7 @@ class ActivityList extends StatelessWidget {
+         kSummary => const SummaryItem(),
+         kReviewHeader => HeaderItem('To review', items.label[j]!, review: true),
+         kDayHeader => HeaderItem(dayLabel(items.ref[j]), items.label[j]!),
+-        _ => RowItem(transactions[items.ref[j]], review: (k & 7) == kReviewRow, first: (k & kFirst) != 0, last: (k & kLast) != 0),
++        _ => GestureDetector(onTap: () {}, child: RowItem(transactions[items.ref[j]], review: (k & 7) == kReviewRow, first: (k & kFirst) != 0, last: (k & kLast) != 0)),
+       };
+     },
+   );

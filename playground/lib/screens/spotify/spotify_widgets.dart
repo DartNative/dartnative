@@ -141,7 +141,12 @@ class _SpMarqueeState extends State<SpMarquee> {
         child: Text(widget.text, style: _style, maxLines: 1, softWrap: false),
       );
     }
-    final line = Stack(children: [_copy(0), _copy(_textWidth + _gap)]);
+    // The copies stand past the box's edge and come in as the line moves, so
+    // the Stack must not cut them there: the mask around the box does.
+    final line = Stack(
+      clipBehavior: Clip.none,
+      children: [_copy(0), _copy(_textWidth + _gap)],
+    );
     return ValueListenableBuilder<double>(
       valueListenable: _offset,
       child: line,

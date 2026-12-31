@@ -7,7 +7,6 @@ import 'package:dartnative/dartnative.dart';
 
 import '../home/demo_ui.dart';
 
-/// The ⋮ action must be the bar's ONLY action.
 class M3MenusDemo extends StatefulWidget {
   const M3MenusDemo({super.key});
 

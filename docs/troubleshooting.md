@@ -232,30 +232,25 @@ and your assets into it.
 
 ---
 
-## Icons rendering as "?" (CupertinoIcons / Material Symbols)
+## Icons rendering as "?"
 
 ### Symptom
 
-`Icon(Icons.*)` renders as `?` on device.
+An `Icon` shows a `?` or an empty box on the device.
 
 ### Root cause
 
-`Icons.*` constants use Flutter's classic Material Icons font, which DartNative
-does not bundle. DartNative ships and registers `CupertinoIcons` and the
-Material Symbols families; nothing else resolves.
+The icon comes from a font the app does not have. DartNative ships the fonts of
+`MaterialIcons`, `MaterialSymbolsRounded` and `CupertinoIcons`. An `IconData`
+with another `fontFamily`, or a class of the sharp or outlined styles, draws
+from a font that is not in the app.
 
 ### Fix
 
-Replace `Icons.*` with the shipped classes:
-
-| Instead of | Use |
-|---|---|
-| `Icons.close` | `CupertinoIcons.xmark` |
-| `Icons.person` | `CupertinoIcons.person` |
-| `Icons.arrow_back` | `CupertinoIcons.chevron_left` |
-| `Icons.add` | `CupertinoIcons.add` |
-| `Icons.delete` | `CupertinoIcons.trash` |
-| any `Icons.*` | look up the same name in `MaterialSymbolsRounded.*` |
+- Use `MaterialIcons` or `CupertinoIcons`.
+- For `MaterialSymbolsSharp`, add the `dartnative_symbols_sharp` package.
+- For your own icon font, declare it under `flutter: fonts:` in `pubspec.yaml`
+  and give its family name to `IconData`.
 
 ---
 

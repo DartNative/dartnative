@@ -12,7 +12,8 @@ platforms.
 - **One surface, both platforms** — the same `Permission` and `PermissionStatus` on iOS and
   Android; the plugin maps each to the right native API and OS version.
 - **Honest statuses** — `granted`, `denied`, `permanentlyDenied`, `restricted`, plus
-  `limited` for iOS 14+ and Android 14+ partial photo access.
+  `limited` when the user shares only some of their photos (iOS 14+, Android 14+) or
+  contacts (iOS 18+).
 
 ## Highlights
 
@@ -67,18 +68,24 @@ final status = await Permission.camera.status;
 if (status.isPermanentlyDenied) openAppSettings();
 ```
 
-Handle partial photo access:
+Handle partial access to photos or contacts:
 
 ```dart
 final photos = await Permission.photos.request();
 if (photos.isLimited) {
   // user shared a selected subset of their library
 }
+
+final contacts = await Permission.contacts.request();
+if (contacts.isGranted || contacts.isLimited) {
+  // read the contacts: all of them, or the ones the user chose
+}
 ```
 
 > `limited` means partial access: on iOS 14+ the user shared a selected subset of their
-> photo library; on Android 14+ they granted "Selected photos" access. Treat it like
-> `granted` for the photos the user picked.
+> photo library; on Android 14+ they granted "Selected photos" access; on iOS 18+ they shared
+> only some of their contacts. Treat it like `granted` for the photos or contacts the user
+> picked.
 
 ## Platform setup
 

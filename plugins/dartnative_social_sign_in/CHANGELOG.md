@@ -1,3 +1,9 @@
+## 1.2.0
+
+- On Android `serverClientId` can be left out in an app that has Firebase's
+  `google-services.json`: `signIn()` takes the web client ID from it, as
+  google_sign_in does.
+
 ## 1.1.1
 
 - For DartNative 1.16.0 and later, which come with Dart 3.14.4:

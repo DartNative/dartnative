@@ -21,6 +21,7 @@ import '../carousel_demo.dart';
 import '../text_typewriter_demo.dart';
 import '../hero_demo.dart';
 import '../staggered_cards_demo.dart';
+import '../whatsapp/whatsapp_demo.dart';
 import 'demo_ui.dart';
 
 class ShowcaseTab extends StatelessWidget {
@@ -50,7 +51,23 @@ class ShowcaseTab extends StatelessWidget {
             ),
           ),
           ShowcaseCard(
-            gradient: const [Color(0xFF1ED760), Color(0xFF0C3B1E)],
+            gradient: const [Color(0xFF25D366), Color(0xFF1DAA61)],
+            icon: CupertinoIcons.chat_bubble_2_fill,
+            title: 'WhatsApp',
+            pitch: 'The list of chats and a chat, on the system\'s own bars. '
+                'Open a chat and the buttons at the top turn into its call '
+                'buttons.',
+            tags: const ['native bars', 'button morph', 'keyboard'],
+            onTap: (ctx) => Navigator.push(
+              ctx,
+              PageRoute(
+                builder: (_) => const WhatsAppDemo(),
+                settings: '/whatsapp',
+              ),
+            ),
+          ),
+          ShowcaseCard(
+            gradient: const [Color(0xFF3D3D3D), Color(0xFF121212)],
             icon: CupertinoIcons.music_mic,
             title: 'Spotify demo',
             pitch: 'The now-playing screen, recreated: a looping video behind '

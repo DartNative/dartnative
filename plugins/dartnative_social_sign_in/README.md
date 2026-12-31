@@ -29,7 +29,7 @@ on iOS. Backed by the platform's own auth flows (GoogleSignIn / Android Credenti
 
 ```yaml
 dependencies:
-  dartnative_social_sign_in: ^1.1.0   # from dartpub.dev
+  dartnative_social_sign_in: ^1.2.0   # from dartpub.dev
 ```
 
 ```bash
@@ -193,7 +193,9 @@ client for access tokens: no config file needed, but two OAuth clients must exis
 Cloud project:
 
 1. A **web** client: pass its ID as `serverClientId` in code (the ID token is addressed to
-   your server, which is what verifies it). `signIn()` needs it; the other calls do not.
+   your server, which is what verifies it). `signIn()` needs it; the other calls do not. An app
+   with Firebase's `google-services.json` and the `com.google.gms.google-services` Gradle plugin
+   can leave it out: the plugin takes the web client of that file.
 2. An **Android** client matching your app's package name and **SHA-1 signing fingerprint**
    (`./gradlew signingReport` prints the debug SHA-1; in Firebase: Project settings → your
    Android app → *Add fingerprint*). Without it Google recognizes no app and issues no

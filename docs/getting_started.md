@@ -11,9 +11,9 @@ DartNative supports two target platforms. Your development machine requirements 
 | Target | Development OS | Required tooling |
 |---|---|---|
 | iOS | macOS only | Xcode 26.3 or newer, a physical device or simulator |
-| Android | macOS, Windows, or Linux | **Android SDK 36** + build-tools, a device or emulator |
+| Android | macOS, Windows, or Linux (Intel or AMD) | **Android SDK 36** + build-tools, a device or emulator |
 
-> iOS builds require macOS because Xcode only runs on macOS. Android builds are cross-platform, so you can develop for Android on Windows or Linux with no macOS involvement.
+> iOS builds require macOS because Xcode only runs on macOS. Android builds are cross-platform, so you can develop for Android on Windows or Linux with no macOS involvement. On Linux you need an Intel or AMD processor (x86_64); ARM Linux is not supported yet.
 
 > **`dn` requires Android SDK 36.** It builds against API 36 and refuses an
 > older platform outright (`DartNative requires Android SDK 36`). Install it
@@ -131,7 +131,7 @@ dependencies:
   dartnative: ^1.0.0          # core
   dartnative_ios: ^1.0.0      # iOS bindings
   dartnative_android: ^1.0.0  # Android bindings
-  # dartnative_skia: ^1.0.0   # GPU canvas, about 9 MB on iPhone; two steps, see the Skia guide
+  # dartnative_skia: ^1.0.0   # GPU canvas, 7 to 9 MB; two steps, see the Skia guide
 ```
 
 Add a package with `dn pub add`: `dn pub add http` for a pub.dev package,
@@ -258,7 +258,8 @@ bindings at 4.0 MB, where Flutter's carries a rendering engine as well at
 8.6 MB. Your widgets are real platform views, so there is nothing to paint
 them with.
 
-Adding a GPU canvas with [`dartnative_skia`](skia.md) adds about 9 MB.
+Adding a GPU canvas with [`dartnative_skia`](skia.md) adds about 9 MB to an
+iPhone app, and 7 MB to the download of an Android app.
 That is the one large option, and it is off unless you ask for it.
 
 ---

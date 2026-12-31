@@ -1,142 +1,242 @@
 {
- "flutter": {
-  "eye_p50": 43.343904,
-  "eye_p95": 49.655479,
-  "eye_p99": 49.796146,
-  "chip_p50": 59.008329,
-  "chip_p95": 67.356856,
-  "chip_p99": 69.177749,
-  "rounds": 6,
-  "tap_n": 240,
-  "tap_p50": 48.15855,
-  "tap_p95": 65.370124,
-  "tap_p99": 68.193902,
-  "tap_round_lo": 47.1104375,
-  "tap_round_hi": 49.45315050000001,
-  "build_p50": 24.594121,
-  "build_p95": 40.839641,
-  "login_p50": 88.639502,
-  "tab_p50": 84.1776825,
-  "fling_p50": 11.099219,
-  "fling_p95": 11.120781,
-  "fling_p99": 11.184531,
-  "fling_max": 22.261042,
-  "fling_missed_pct": 0.0,
-  "fling_dropped_per": 0.0,
-  "fling_frames_per": 112.0,
-  "drag_p95": 11.13526,
-  "drag_p99": 11.17151,
-  "drag_missed_pct": 0.0,
-  "launch_p50": 352.5,
-  "eye_cpu_ms": 11.5,
-  "chip_cpu_ms": 27.0,
-  "fling_cpu_ms": 477.5,
-  "pss_home": 115.9541015625,
-  "pss_scrolled": 142.6240234375
+ "apps": {
+  "dartnative": "DartNative",
+  "flutter": "Flutter",
+  "nshrust": "NativeShell",
+  "reactnative": "React Native",
+  "views": "Kotlin"
  },
- "nshrust": {
-  "eye_p50": 48.020427,
-  "eye_p95": 53.165073,
-  "eye_p99": 54.153773,
-  "chip_p50": 57.221792,
-  "chip_p95": 72.879697,
-  "chip_p99": 76.981557,
-  "rounds": 6,
-  "tap_n": 240,
-  "tap_p50": 51.658451,
-  "tap_p95": 67.149448,
-  "tap_p99": 75.416677,
-  "tap_round_lo": 48.7329245,
-  "tap_round_hi": 52.705791500000004,
-  "build_p50": 28.593658,
-  "build_p95": 45.430209,
-  "login_p50": 139.09817,
-  "tab_p50": 124.635255,
-  "fling_p50": 11.101302,
-  "fling_p95": 11.12,
-  "fling_p99": 11.165156,
-  "fling_max": 11.735781,
-  "fling_missed_pct": 0.0,
-  "fling_dropped_per": 0.0,
-  "fling_frames_per": 134.0,
-  "drag_p95": 11.116823,
-  "drag_p99": 11.144948,
-  "drag_missed_pct": 0.0,
-  "launch_p50": 263.5,
-  "eye_cpu_ms": 15.0,
-  "chip_cpu_ms": 39.75,
-  "fling_cpu_ms": 1069.375,
-  "pss_home": 93.41796875,
-  "pss_scrolled": 136.27685546875
+ "fling_seconds": {
+  "dartnative": 2.3777777777777778,
+  "flutter": 1.2444444444444445,
+  "nshrust": 1.488888888888889,
+  "reactnative": 2.3777777777777778,
+  "views": 2.3666666666666667
  },
- "reactnative": {
-  "eye_p50": 66.412974,
-  "eye_p95": 69.751894,
-  "eye_p99": 70.641005,
-  "chip_p50": 72.182213,
-  "chip_p95": 90.563147,
-  "chip_p99": 93.912455,
-  "rounds": 6,
-  "tap_n": 240,
-  "tap_p50": 67.506138,
-  "tap_p95": 89.794655,
-  "tap_p99": 93.496361,
-  "tap_round_lo": 66.67794599999999,
-  "tap_round_hi": 69.3100445,
-  "build_p50": 44.471838,
-  "build_p95": 67.610455,
-  "login_p50": 160.7655805,
-  "tab_p50": 141.307084,
-  "fling_p50": 11.100781,
-  "fling_p95": 11.127969,
-  "fling_p99": 11.185313,
-  "fling_max": 11.700833,
-  "fling_missed_pct": 0.0,
-  "fling_dropped_per": 0.0,
-  "fling_frames_per": 214.0,
-  "drag_p95": 11.128385,
-  "drag_p99": 11.189791,
-  "drag_missed_pct": 0.04414361389052384,
-  "launch_p50": 340.676689,
-  "eye_cpu_ms": 46.0,
-  "chip_cpu_ms": 74.5,
-  "fling_cpu_ms": 1488.125,
-  "pss_home": 98.39892578125,
-  "pss_scrolled": 166.9765625
- },
- "dartnative": {
-  "eye_p50": 44.077317,
-  "eye_p95": 49.74015,
-  "eye_p99": 50.54342,
-  "chip_p50": 56.087596,
-  "chip_p95": 66.814537,
-  "chip_p99": 68.658978,
-  "rounds": 6,
-  "tap_n": 240,
-  "tap_p50": 47.163171,
-  "tap_p95": 64.373127,
-  "tap_p99": 67.810796,
-  "tap_round_lo": 44.3735755,
-  "tap_round_hi": 48.240331499999996,
-  "build_p50": 23.036603,
-  "build_p95": 40.768897,
-  "login_p50": 130.9605745,
-  "tab_p50": 111.9107435,
-  "fling_p50": 11.101667,
-  "fling_p95": 11.118854,
-  "fling_p99": 11.154375,
-  "fling_max": 22.321094,
-  "fling_missed_pct": 0.0,
-  "fling_dropped_per": 0.0,
-  "fling_frames_per": 214.0,
-  "drag_p95": 11.121667,
-  "drag_p99": 11.162083,
-  "drag_missed_pct": 0.0,
-  "launch_p50": 298.0,
-  "eye_cpu_ms": 16.5,
-  "chip_cpu_ms": 36.5,
-  "fling_cpu_ms": 1613.4375,
-  "pss_home": 99.900390625,
-  "pss_scrolled": 133.59716796875
- }
+ "panels": [
+  [
+   "Launch time",
+   0,
+   {
+    "dartnative": 282.32734300000004,
+    "flutter": 363.5,
+    "nshrust": 275.0,
+    "reactnative": 361.632491,
+    "views": 267.495355
+   },
+   "Until the app draws its first screen"
+  ],
+  [
+   "Cold start to content",
+   0,
+   {
+    "dartnative": {
+     "v": 460.43032800000003,
+     "struck": 617.0303279999999,
+     "mark": "1"
+    },
+    "flutter": {
+     "v": 724.1852420000001,
+     "struck": 691.9852420000001,
+     "mark": "1"
+    },
+    "nshrust": {
+     "v": 593.6962805,
+     "struck": 510.07792199999994,
+     "mark": "1"
+    },
+    "reactnative": {
+     "v": 634.2885175000001,
+     "struck": 782.7385175000002,
+     "mark": "1"
+    },
+    "views": 588.9285325000002
+   },
+   "Until you see the first screen\u2019s content"
+  ],
+  [
+   "Cold start to a working tap",
+   0,
+   {
+    "dartnative": 526.966614,
+    "flutter": 552.254739,
+    "nshrust": 502.354479,
+    "reactnative": 548.694532,
+    "views": 552.29078
+   },
+   "Until the first screen answers a tap"
+  ],
+  [
+   "Log in to the dashboard",
+   0,
+   {
+    "dartnative": 76.69,
+    "flutter": 77.205597,
+    "nshrust": 132.364278,
+    "reactnative": 142.696624,
+    "views": 112.801896
+   }
+  ],
+  [
+   "Opening the Activity tab",
+   0,
+   {
+    "dartnative": 96.409003,
+    "flutter": 95.1923,
+    "nshrust": 140.881863,
+    "reactnative": 207.402871,
+    "views": 99.115107
+   }
+  ],
+  [
+   "Filter tap",
+   0,
+   {
+    "dartnative": 42.334012,
+    "flutter": 50.516772,
+    "nshrust": 67.384057,
+    "reactnative": 88.4873825,
+    "views": 52.726767499999994
+   }
+  ],
+  [
+   "Slowest number taps (P95)",
+   0,
+   {
+    "dartnative": 47.342575,
+    "flutter": 48.492298,
+    "nshrust": 53.833225,
+    "reactnative": 70.687292,
+    "views": 48.798883
+   }
+  ],
+  [
+   "Slowest filter taps (P95)",
+   0,
+   {
+    "dartnative": 49.394379,
+    "flutter": 59.419192,
+    "nshrust": 77.396034,
+    "reactnative": 109.373888,
+    "views": 58.848107
+   }
+  ],
+  [
+   "Behind the finger, slow drag",
+   0,
+   {
+    "dartnative": 29.65639802131199,
+    "flutter": {
+     "v": 27.759636542030627,
+     "struck": 0.057313237400450134,
+     "mark": "2"
+    },
+    "nshrust": 36.76206615849687,
+    "reactnative": 38.29346930216389,
+    "views": 30.886633623194122
+   }
+  ],
+  [
+   "Late frames in flings, %",
+   1,
+   {
+    "dartnative": 0.0546239143497023,
+    "flutter": 0.4067993607438617,
+    "nshrust": 0.0,
+    "reactnative": 0.09488791365199857,
+    "views": 0.07638585770405937
+   }
+  ],
+  [
+   "Empty rows, hardest flings, %",
+   1,
+   {
+    "dartnative": 0.0,
+    "flutter": 0.0,
+    "nshrust": 0.0,
+    "reactnative": 1.0241498824318236,
+    "views": 0.0
+   }
+  ],
+  [
+   "Memory after scrolling, MB",
+   0,
+   {
+    "dartnative": 122.5498046875,
+    "flutter": 128.65234375,
+    "nshrust": 111.3212890625,
+    "reactnative": 178.2001953125,
+    "views": 76.59765625
+   }
+  ],
+  [
+   "CPU per number tap, ms",
+   0,
+   {
+    "dartnative": 11.0,
+    "flutter": 12.75,
+    "nshrust": 16.0,
+    "reactnative": 49.5,
+    "views": 12.5
+   }
+  ],
+  [
+   "CPU per filter tap, ms",
+   0,
+   {
+    "dartnative": 23.0,
+    "flutter": 25.0,
+    "nshrust": 45.25,
+    "reactnative": 115.0,
+    "views": 21.25
+   }
+  ],
+  [
+   "CPU per second of fling, ms|3",
+   0,
+   {
+    "dartnative": 528.1980140186915,
+    "flutter": 400.27901785714283,
+    "nshrust": 771.758395522388,
+    "reactnative": 465.24532710280374,
+    "views": 559.1989436619718
+   }
+  ],
+  [
+   "Late frames while rows load, %|4",
+   1,
+   {
+    "dartnative": 0.0,
+    "flutter": 0.0,
+    "nshrust": 0.0,
+    "reactnative": 0.0,
+    "views": 0.0
+   },
+   "Pages of 600 rows arrive during a fling"
+  ],
+  [
+   "CPU per page of new rows, ms|4",
+   0,
+   {
+    "dartnative": 14.024742428571427,
+    "flutter": 22.911819535714287,
+    "nshrust": 39.418944249999996,
+    "reactnative": 50.64118567857143,
+    "views": 25.75119742857143
+   },
+   "To fetch a page, read it and add its rows"
+  ],
+  [
+   "App size on the phone, MB|5",
+   1,
+   {
+    "dartnative": 15.381501,
+    "flutter": 15.373388,
+    "nshrust": 24.693473,
+    "reactnative": 15.97684,
+    "views": 0.859869
+   },
+   "The app alone, without its data"
+  ]
+ ]
 }

@@ -1234,7 +1234,7 @@ class _SystemComponentsDemoState extends State<SystemComponentsDemo> {
             _SectionHeader('Icon'),
             const SizedBox(height: 4),
             _SectionSubtitle(
-              'CupertinoIcons · MaterialSymbolsRounded · both fonts registered',
+              'CupertinoIcons · MaterialIcons',
             ),
             const SizedBox(height: 12),
             Container(
@@ -1274,7 +1274,7 @@ class _SystemComponentsDemoState extends State<SystemComponentsDemo> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'MaterialSymbolsRounded',
+                    'MaterialIcons',
                     style: TextStyle(
                       color: kTextSecondary,
                       fontSize: 12,
@@ -1285,19 +1285,19 @@ class _SystemComponentsDemoState extends State<SystemComponentsDemo> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      Icon(MaterialSymbolsRounded.home,
+                      Icon(MaterialIcons.home,
                           color: kTextPrimary, size: 24),
-                      Icon(MaterialSymbolsRounded.favorite,
+                      Icon(MaterialIcons.favorite,
                           color: Color(0xFFFF3B30), size: 24),
-                      Icon(MaterialSymbolsRounded.star,
+                      Icon(MaterialIcons.star,
                           color: Color(0xFFFFCC00), size: 24),
-                      Icon(MaterialSymbolsRounded.check,
+                      Icon(MaterialIcons.check,
                           color: Color(0xFF34C759), size: 24),
-                      Icon(MaterialSymbolsRounded.close,
+                      Icon(MaterialIcons.close,
                           color: kTextSecondary, size: 24),
-                      Icon(MaterialSymbolsRounded.person,
+                      Icon(MaterialIcons.person,
                           color: kTextPrimary, size: 24),
-                      Icon(MaterialSymbolsRounded.settings,
+                      Icon(MaterialIcons.settings,
                           color: kTextPrimary, size: 24),
                     ],
                   ),
@@ -1310,7 +1310,7 @@ class _SystemComponentsDemoState extends State<SystemComponentsDemo> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'Note: plain Icons.* (MaterialIcons font) is not registered — use CupertinoIcons or MaterialSymbolsRounded instead.',
+                      'MaterialSymbolsRounded has the same icons as outlines. Every set looks the same on iPhone and Android.',
                       style: TextStyle(color: kTextSecondary, fontSize: 12),
                     ),
                   ),

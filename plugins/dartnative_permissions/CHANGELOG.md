@@ -1,3 +1,9 @@
+## 1.0.3
+
+- On iOS 18 and later, `Permission.contacts` answers `limited` when the user
+  shares only some of their contacts, both from `status` and from `request()`.
+  Treat it like `granted`: the app reads the contacts the user chose.
+
 ## 1.0.2
 
 - On iOS every permission now asks and answers. Before, each one answered
