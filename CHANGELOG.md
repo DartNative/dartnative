@@ -3,6 +3,98 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## Bug fixes and plugin updates
+
+1.18.0 (2026-12-31)
+
+This release fixes a few layout, keyboard and text field issues, and updates
+five plugins.
+
+**How to update.** Run `dn upgrade`, then `dn pub upgrade` for the new plugin
+versions. DartNative 1.18.0 comes with a new engine and a new `dn`, and one
+`dn upgrade` installs both. If your `dn` is older than 1.6.0, it prints the
+install command instead: run it, then `dn upgrade` again. The Dart version
+stays 3.14.4. `dn downgrade` takes you back to the release you used before.
+
+**Code push.** After you update, the fixes you send reach only apps released
+with 1.18.0. Make a new release of your app before you send fixes. To send a
+fix to an app you released with an earlier version, run `dn use` with that
+version first, for example `dn use 1.17.0`.
+
+### New
+
+- Any button of an app bar can open a menu, not only the last one.
+- On iPhone with iOS 26, `AppBar.largeTitle` is Apple's own large title, and a
+  `searchBar` next to it sits under the title and folds away as you scroll.
+- `Border` draws each side with its own width and color, so
+  `Border(bottom: BorderSide(color: line))` is a line under a row.
+- A tab in the bottom bar can show a photo, and its badge can have your own
+  colors.
+- `Color` has more functions: `Color.from`, `toARGB32`, `computeLuminance`,
+  `withRed`, `withGreen` and `withBlue`. `withValues` can change every part.
+- `Icons` is used for Flutter compatibility. The playground uses `MaterialIcons`
+  and `CupertinoIcons`.
+- The playground has a WhatsApp demo, with a look of its own on iPhone and on
+  Android.
+
+### Fixed
+
+- Input bars, bottom sheets and dialogs stay in place when the keyboard opens
+  or the phone is turned.
+- On Android 11 and later, a phone on its side shows the page's color beside
+  the camera instead of a black strip. Your content stays where it was.
+- On iPhone, `FastGridController.animateToItem` now scrolls to the item.
+- The icon of a `FloatingActionButton` keeps its own color, and changes when you
+  give the button another one.
+- Hero animations on Android close as smoothly as they open.
+- Content that grows inside a centered `Stack` no longer disappears.
+- Icons line up with the text beside them, also in text fields, tabs and bars,
+  and stand in the middle of a box larger than themselves.
+- On iPhone, a tap opens the keyboard on a multi-line text field without a
+  hint.
+- On Android, the title of an app bar uses its `fontWeight`.
+- An image with only a width or only a height keeps its proportions
+  everywhere.
+
+### Plugins
+
+- **`dartnative_http` 1.4.1.** On iPhone, a request takes about half the
+  processor time.
+- **`dartnative_lottie` 1.3.6.** On Android, a screen full of stickers no
+  longer stops the app when you scroll it fast.
+- **`dartnative_image_crop` 1.1.0.** `Crop` can cut a round picture for a
+  profile photo.
+- **`dartnative_social_sign_in` 1.2.0.** On Android, Google sign-in works
+  without a `serverClientId` in an app that has Firebase's
+  `google-services.json`.
+- **`dartnative_permissions` 1.0.3.** On iOS 18 and later, the contacts
+  permission tells you when someone shares only some of their contacts.
+
+### What you may notice in an existing app
+
+- An image without a `fit` now shows the whole picture instead of cropping it,
+  and a small picture keeps its own size. Add `fit: BoxFit.cover` where it
+  should fill its box, or `BoxFit.contain` to enlarge it.
+- `BoxFit.none` no longer stretches a picture. `BoxFit.fitWidth` and
+  `fitHeight` fill that side and cut the other.
+- `CupertinoIcons` stand 1 to 2 points lower, in the middle of their box. If
+  you moved an icon down by hand to line it up with a text, remove that.
+- A `Stack` is as large as its largest child, so a screen that relied on the
+  old size may move a little.
+- A `Column` inside a `Center` always starts at the top. On some screen sizes
+  it stood in the middle. For that, use `mainAxisSize: MainAxisSize.min`.
+- A box with a border on some sides only now shows exactly those sides.
+- `pushReplacement` also replaces the first screen of the app, so the new
+  screen has no back arrow and the old one is closed.
+- On iPhone, a multi-line text field without its own `style` uses the
+  system's text size, 17 instead of 12. For the old look, set `fontSize: 12`.
+- On Android, a filled text field with an `OutlineInputBorder` shows that
+  outline instead of a line at the bottom, and a `TextButton` without its own
+  padding is a little narrower.
+- On Android 10 and older, apps draw to the edges of the screen.
+
+---
+
 ## Code push on iPhone can now fix any of your Dart code
 
 1.17.0 (2026-12-22)
