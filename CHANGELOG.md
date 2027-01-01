@@ -3,6 +3,30 @@
 <!-- Generated file: edits here are overwritten on the next release.
      The changelog is maintained at https://dartnative.com/changelog -->
 
+## iPhone bug fix
+
+1.18.1 (2027-01-01)
+
+This release fixes a small iPhone regression introduced in 1.18.0. Earlier
+versions don't have it.
+
+**How to update.** Run `dn upgrade`. If your `dn` is older than 1.6.0, it prints
+the install command instead: run it, then `dn upgrade` again. The Dart version
+stays 3.14.4. `dn downgrade` takes you back to the release you used before.
+
+**Code push.** After you update, the fixes you send reach only apps released
+with 1.18.1. Make a new release of your app before you send fixes. To send a
+fix to an app you released with an earlier version, run `dn use` with that
+version first, for example `dn use 1.18.0`.
+
+### Fixed
+
+- On iPhone, an app may crash when the child of a `ClipOval`, `ClipRRect` or
+  `ClipRect` inside a `SizedBox` changes, for example when a profile picture
+  replaces the initials. This is fixed.
+
+---
+
 ## Bug fixes and plugin updates
 
 1.18.0 (2026-12-31)
